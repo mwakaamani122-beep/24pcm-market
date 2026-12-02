@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>24PCM Marketplace</title>
+<style>
+:root{--bg:#0b0d12;--card:#141824;--line:#232a3b;--tx:#e8ecf5;--mut:#8b94a8;--blue:#3b82f6;--gold:#e6b450;--ok:#22c55e;--bad:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5}
+a{color:var(--blue)}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px}.logo b{color:var(--gold)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+h1{font-size:26px;margin-bottom:6px}h2{font-size:18px;margin:18px 0 10px}
+.sub{color:var(--mut);margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.ico{font-size:34px}
+.badge{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);width:fit-content}
+.badge.ok{color:var(--ok);border-color:var(--ok)}.badge.sold{color:var(--bad);border-color:var(--bad)}.badge.gold{color:var(--gold);border-color:var(--gold)}
+.price{color:var(--gold);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+button,.btn{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt,.btn.alt{background:transparent;border:1px solid var(--line);color:var(--tx)}
+button.gold{background:var(--gold);color:#111;font-weight:700}
+button.danger{background:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{width:100%;background:#0e121c;border:1px solid var(--line);color:var(--tx);border-radius:9px;padding:9px 11px;font-size:14px;margin-bottom:8px}
+label{font-size:12px;color:var(--mut)}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
+.overlay{position:fixed;inset:0;background:#000d;z-index:20;display:flex;flex-direction:column}
+.obar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+.timer{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+iframe{flex:1;border:0;background:#fff;width:100%}
+.lock{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px}
+.modal{position:fixed;inset:0;background:#000b;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{background:transparent;border:1px solid var(--line)}.tabs button.on{background:var(--blue);border-color:var(--blue)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{font-size:24px;display:block}
+.tablewrap{overflow-x:auto}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:50}
+.code{font-family:monospace;color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><a href="index.html" style="color:inherit;text-decoration:none">24<b>PCM</b></a> <span style="font-weight:400;color:var(--mut);font-size:13px" id="hdrTag">Marketplace</span></div>
+  <div id="hdrRight"></div>
+</header>
+<div class="wrap" id="app"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y",
+  authDomain: "pcm-control-panel.firebaseapp.com",
+  databaseURL: "https://pcm-control-panel-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "pcm-control-panel",
+  storageBucket: "pcm-control-panel.firebasestorage.app",
+  messagingSenderId: "770132424364",
+  appId: "1:770132424364:web:ea7f471a4eddc672cb5109",
+  measurementId: "G-6E0HVWPF4Z"
+};
+const WHATSAPP = "254740185347";
+const DEMO_MINUTES = 30;
+
+const fb = initializeApp(firebaseConfig);
+const db = getFirestore(fb);
+const auth = getAuth(fb);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const toast = m => { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); };
+
+// ---------- device id + demo timers (per device) ----------
+function lsGet(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+let deviceId = lsGet("pcm_device", null);
+if (!deviceId) { deviceId = "d_" + Math.random().toString(36).slice(2) + Date.now().toString(36); lsSet("pcm_device", deviceId); }
+const usedMs = id => (lsGet("pcm_demo_used", {})[id] || 0);
+const addUsed = (id, ms) => { const u = lsGet("pcm_demo_used", {}); u[id] = (u[id] || 0) + ms; lsSet("pcm_demo_used", u); };
+
+let apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [] };
+
+// ---------- routing ----------
+const isAdminRoute = () => location.hash === "#admin";
+window.addEventListener("hashchange", render);
+onAuthStateChanged(auth, u => { isAdmin = !!u; render(); });
+
+async function loadApps(){
+  try {
+    const snap = await getDocs(collection(db, "apps"));
+    apps = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  } catch (e) { console.error(e); apps = []; toast("Could not load apps. Check Firestore rules."); }
+}
+
+async function render(){
+  $("#hdrTag").textContent = isAdminRoute() ? "Control Panel" : "Marketplace";
+  $("#hdrRight").innerHTML = isAdminRoute()
+    ? (isAdmin ? `<button class="alt" id="lo">Log out</button> <a class="btn alt" href="#">Marketplace</a>` : `<a class="btn alt" href="#">Marketplace</a>`)
+    : "";
+  if (isAdminRoute() && isAdmin) $("#lo").onclick = () => signOut(auth);
+  await loadApps();
+  if (isAdminRoute()) return isAdmin ? renderAdmin() : renderLogin();
+  renderMarket();
+}
+
+// ---------- MARKETPLACE ----------
+function renderMarket(){
+  const list = apps.filter(a => a.visible !== false);
+  $("#app").innerHTML = `
+    <h1>Ready-made business systems</h1>
+    <p class="sub">Try any system for ${DEMO_MINUTES} minutes. Like it? Request it and get your own private copy.</p>
+    ${list.length ? `<div class="grid">${list.map(card).join("")}</div>` :
+      `<div class="empty">No systems listed yet. Check back soon.</div>`}
+    <p class="sub" style="margin-top:30px;text-align:center">Need a system we don't have? <a href="#" id="custom">Tell us what you need</a></p>`;
+  list.forEach(a => {
+    const d = $(`[data-demo="${a.id}"]`), b = $(`[data-buy="${a.id}"]`);
+    if (d) d.onclick = () => openDemo(a);
+    if (b) b.onclick = () => buy(a);
+  });
+  $("#custom").onclick = e => { e.preventDefault(); customRequest(); };
+}
+function card(a){
+  const sold = a.status === "sold";
+  return `<div class="card">
+    <div class="ico">${esc(a.icon || "📦")}</div>
+    <b>${esc(a.name)}</b>
+    <span class="badge ${sold ? "sold" : "ok"}">${sold ? "Sold" : "Available"}</span>
+    <span class="sub" style="margin:0;font-size:13px">${esc(a.description || "")}</span>
+    ${a.price ? `<span class="price">${esc(a.price)}</span>` : ""}
+    <div class="row">
+      ${sold
+        ? `<button data-buy="${a.id}" class="gold">Request similar</button>`
+        : `<button data-demo="${a.id}">Try demo</button><button data-buy="${a.id}" class="gold">Buy</button>`}
+    </div></div>`;
+}
+
+async function logDemoStart(a){
+  try { await addDoc(collection(db, "demoSessions"), { appId: a.id, appName: a.name, deviceId, startedAt: serverTimestamp() }); } catch (e) { console.error(e); }
+}
+
+function openDemo(a){
+  if (!a.demoUrl) return toast("Demo coming soon for this system");
+  const total = DEMO_MINUTES * 60000;
+  if (usedMs(a.id) >= total) return showLocked(a);
+  logDemoStart(a);
+  const ov = document.createElement("div"); ov.className = "overlay";
+  const sep = a.demoUrl.includes("?") ? "&" : "?";
+  ov.innerHTML = `<div class="obar"><b>${esc(a.name)} · Demo</b><span class="timer" id="tm"></span>
+    <span><button class="gold" id="ob">Buy this</button> <button class="alt" id="oc">Close</button></span></div>
+    <iframe src="${esc(a.demoUrl + sep)}demo=1" allow="clipboard-write"></iframe>`;
+  document.body.appendChild(ov);
+  let last = Date.now();
+  const tick = () => {
+    const now = Date.now(); addUsed(a.id, now - last); last = now;
+    const left = total - usedMs(a.id);
+    if (left <= 0) { clearInterval(iv); ov.remove(); showLocked(a); return; }
+    const m = Math.floor(left / 60000), s = Math.floor(left % 60000 / 1000);
+    $("#tm").textContent = `${m}:${String(s).padStart(2, "0")} left`;
+  };
+  const iv = setInterval(tick, 1000); tick();
+  const close = () => { tick(); clearInterval(iv); ov.remove(); };
+  $("#oc").onclick = close;
+  $("#ob").onclick = () => { close(); buy(a); };
+}
+function showLocked(a){
+  const ov = document.createElement("div"); ov.className = "overlay";
+  ov.innerHTML = `<div class="lock"><div class="ico">🔒</div><h2>Your ${DEMO_MINUTES}-minute demo has ended</h2>
+    <p class="sub">Want the real thing? Request ${esc(a.name)} and we'll set it up for you.</p>
+    <div><button class="gold" id="lb">Request to buy</button> <button class="alt" id="lc">Back</button></div></div>`;
+  document.body.appendChild(ov);
+  $("#lc").onclick = () => ov.remove();
+  $("#lb").onclick = () => { ov.remove(); buy(a); };
+}
+
+function modal(html){
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = `<div class="mbox">${html}</div>`;
+  m.addEventListener("click", e => { if (e.target === m) m.remove(); });
+  document.body.appendChild(m); return m;
+}
+
+function buy(a){
+  const sold = a.status === "sold";
+  const m = modal(`<h2 style="margin-top:0">${sold ? "Request a similar system" : "Request " + esc(a.name)}</h2>
+    <label>Your name</label><input id="bn">
+    <label>Business name (optional)</label><input id="bb">
+    <div class="row"><button class="gold" id="bs">Continue on WhatsApp</button><button class="alt" id="bx">Cancel</button></div>`);
+  m.querySelector("#bx").onclick = () => m.remove();
+  m.querySelector("#bs").onclick = async () => {
+    const name = m.querySelector("#bn").value.trim(), biz = m.querySelector("#bb").value.trim();
+    if (!name) return toast("Please enter your name");
+    try { await addDoc(collection(db, "requests"), { appId: a.id, appName: a.name, name, business: biz, deviceId, type: sold ? "similar" : "buy", status: "new", createdAt: serverTimestamp() }); } catch (e) { console.error(e); }
+    const text = `Hello 24PCM, I'm ${name}${biz ? " from " + biz : ""}. I ${sold ? "would like a system similar to" : "want to buy"}: ${a.name}.`;
+    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`, "_blank");
+    m.remove();
+  };
+}
+function customRequest(){
+  const m = modal(`<h2 style="margin-top:0">Tell us what you need</h2>
+    <label>Your name</label><input id="cn"><label>What system do you need?</label><textarea id="cd" rows="3"></textarea>
+    <div class="row"><button class="gold" id="cs">Send on WhatsApp</button><button class="alt" id="cx">Cancel</button></div>`);
+  m.querySelector("#cx").onclick = () => m.remove();
+  m.querySelector("#cs").onclick = async () => {
+    const name = m.querySelector("#cn").value.trim(), d = m.querySelector("#cd").value.trim();
+    if (!name || !d) return toast("Fill in both fields");
+    try { await addDoc(collection(db, "requests"), { appId: "custom", appName: "Custom: " + d.slice(0, 60), name, deviceId, type: "custom", status: "new", createdAt: serverTimestamp() }); } catch (e) { console.error(e); }
+    window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hello 24PCM, I'm ${name}. I need a system: ${d}`)}`, "_blank");
+    m.remove();
+  };
+}
+
+// ---------- ADMIN ----------
+function renderLogin(){
+  $("#app").innerHTML = `<div style="max-width:360px;margin:40px auto"><h1>Admin login</h1><p class="sub">24PCM control panel</p>
+    <label>Email</label><input id="em" type="email"><label>Password</label><input id="pw" type="password">
+    <button id="go" style="width:100%">Log in</button></div>`;
+  $("#go").onclick = async () => {
+    try { await signInWithEmailAndPassword(auth, $("#em").value.trim(), $("#pw").value); }
+    catch { toast("Login failed"); }
+  };
+}
+
+async function loadAdminData(){
+  const get = async (n, order) => { try { const s = await getDocs(order ? query(collection(db, n), orderBy(order, "desc")) : collection(db, n)); return s.docs.map(d => ({ id: d.id, ...d.data() })); } catch (e) { console.error(e); toast("Cannot read " + n + " (check rules / admin email)"); return []; } };
+  cache.sessions = await get("demoSessions");
+  cache.requests = await get("requests", "createdAt");
+  cache.codes = await get("codes", "createdAt");
+}
+const fmt = t => t?.toDate ? t.toDate().toLocaleString() : "";
+
+async function renderAdmin(){
+  await loadAdminData();
+  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"]];
+  $("#app").innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
+  document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adminTab = b.dataset.t; renderAdmin(); });
+  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes })[adminTab]();
+}
+
+function statusOf(a){
+  const reqs = cache.requests.filter(r => r.appId === a.id && r.type === "buy" && r.status !== "closed").length;
+  if (a.status === "sold") return "Sold";
+  if (reqs) return "Requested";
+  return cache.sessions.some(s => s.appId === a.id) ? "Testing" : "Listed";
+}
+function paneOverview(){
+  const testers = new Set(cache.sessions.map(s => s.deviceId)).size;
+  const sold = apps.filter(a => a.status === "sold").length;
+  const newReq = cache.requests.filter(r => r.status === "new").length;
+  $("#pane").innerHTML = `<div class="stats">
+    <div class="stat"><b>${apps.length}</b>Apps listed</div>
+    <div class="stat"><b>${testers}</b>Unique testers</div>
+    <div class="stat"><b>${newReq}</b>New requests</div>
+    <div class="stat"><b>${sold}</b>Sold</div>
+    <div class="stat"><b>${cache.codes.filter(c => c.status === "unused").length}</b>Unused codes</div></div>
+    <div class="tablewrap"><table><tr><th>App</th><th>Status</th><th>Testers</th><th>Demo starts</th><th>Requests</th><th>Owner</th></tr>
+    ${apps.map(a => {
+      const ss = cache.sessions.filter(s => s.appId === a.id);
+      return `<tr><td>${esc(a.icon || "📦")} ${esc(a.name)}</td><td><span class="badge gold">${statusOf(a)}</span></td>
+        <td>${new Set(ss.map(s => s.deviceId)).size}</td><td>${ss.length}</td>
+        <td>${cache.requests.filter(r => r.appId === a.id).length}</td><td>${esc(a.owner || "—")}</td></tr>`; }).join("") || `<tr><td colspan="6">No apps yet. Add one in the Apps tab.</td></tr>`}
+    </table></div>`;
+}
+
+function paneApps(){
+  $("#pane").innerHTML = `<button id="add">+ Add app</button><div class="tablewrap" style="margin-top:12px"><table>
+    <tr><th>App</th><th>Price</th><th>Status</th><th>Demo URL</th><th></th></tr>
+    ${apps.map(a => `<tr><td>${esc(a.icon || "📦")} ${esc(a.name)}</td><td>${esc(a.price || "")}</td><td>${esc(a.status || "available")}${a.visible === false ? " (hidden)" : ""}</td>
+      <td style="max-width:200px;word-break:break-all">${esc(a.demoUrl || "—")}</td>
+      <td><button class="alt" data-e="${a.id}">Edit</button></td></tr>`).join("") || `<tr><td colspan="5">Nothing yet.</td></tr>`}</table></div>`;
+  $("#add").onclick = () => appForm();
+  document.querySelectorAll("[data-e]").forEach(b => b.onclick = () => appForm(apps.find(a => a.id === b.dataset.e)));
+}
+function appForm(a = {}){
+  const m = modal(`<h2 style="margin-top:0">${a.id ? "Edit" : "Add"} app</h2>
+    <label>Name</label><input id="f_n" value="${esc(a.name)}">
+    <label>Icon (emoji)</label><input id="f_i" value="${esc(a.icon)}" placeholder="💈">
+    <label>Description</label><textarea id="f_d" rows="2">${esc(a.description)}</textarea>
+    <label>Price (text, e.g. KES 15,000)</label><input id="f_p" value="${esc(a.price)}">
+    <label>Demo URL (e.g. apps/water-station/index.html)</label><input id="f_u" value="${esc(a.demoUrl)}" placeholder="apps/water-station/index.html">
+    <label>Status</label><select id="f_s"><option value="available">Available</option><option value="sold">Sold</option></select>
+    <label>Owner name (when sold)</label><input id="f_o" value="${esc(a.owner)}">
+    <label>Visible on marketplace</label><select id="f_v"><option value="true">Yes</option><option value="false">No</option></select>
+    <div class="row"><button id="f_save">Save</button>${a.id ? `<button class="danger" id="f_del">Delete</button>` : ""}<button class="alt" id="f_x">Cancel</button></div>`);
+  m.querySelector("#f_s").value = a.status || "available";
+  m.querySelector("#f_v").value = String(a.visible !== false);
+  m.querySelector("#f_x").onclick = () => m.remove();
+  m.querySelector("#f_save").onclick = async () => {
+    const data = { name: m.querySelector("#f_n").value.trim(), icon: m.querySelector("#f_i").value.trim(), description: m.querySelector("#f_d").value.trim(),
+      price: m.querySelector("#f_p").value.trim(), demoUrl: m.querySelector("#f_u").value.trim(), status: m.querySelector("#f_s").value,
+      owner: m.querySelector("#f_o").value.trim(), visible: m.querySelector("#f_v").value === "true" };
+    if (!data.name) return toast("Name is required");
+    try { a.id ? await updateDoc(doc(db, "apps", a.id), data) : await addDoc(collection(db, "apps"), { ...data, createdAt: serverTimestamp() }); m.remove(); renderAdmin(); }
+    catch (e) { console.error(e); toast("Save failed (check rules)"); }
+  };
+  const del = m.querySelector("#f_del");
+  if (del) del.onclick = async () => { if (confirm("Delete this app?")) { await deleteDoc(doc(db, "apps", a.id)); m.remove(); renderAdmin(); } };
+}
+
+function paneRequests(){
+  $("#pane").innerHTML = `<div class="tablewrap"><table><tr><th>When</th><th>Who</th><th>App</th><th>Type</th><th>Status</th><th></th></tr>
+    ${cache.requests.map(r => `<tr><td>${fmt(r.createdAt)}</td><td>${esc(r.name)}${r.business ? "<br><small>" + esc(r.business) + "</small>" : ""}</td>
+      <td>${esc(r.appName)}</td><td>${esc(r.type)}</td><td>${esc(r.status)}</td>
+      <td><button class="alt" data-s="${r.id}|contacted">Contacted</button> <button class="alt" data-s="${r.id}|closed">Close</button></td></tr>`).join("") || `<tr><td colspan="6">No requests yet.</td></tr>`}</table></div>`;
+  document.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const [id, st] = b.dataset.s.split("|"); await updateDoc(doc(db, "requests", id), { status: st }); renderAdmin(); });
+}
+
+function genCode(){
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => A[x % A.length]).join("");
+  return `PCM-${r(4)}-${r(4)}-${r(4)}`;
+}
+function paneCodes(){
+  $("#pane").innerHTML = `<button id="gen">+ Generate ownership code</button><div class="tablewrap" style="margin-top:12px"><table>
+    <tr><th>Code</th><th>App</th><th>Buyer</th><th>Status</th><th>Expires</th><th></th></tr>
+    ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}</td><td>${esc(c.status)}</td>
+      <td>${c.expiresAt ? esc(c.expiresAt) : "—"}</td>
+      <td>${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">No codes yet.</td></tr>`}</table></div>`;
+  $("#gen").onclick = () => {
+    if (!apps.length) return toast("Add an app first");
+    const m = modal(`<h2 style="margin-top:0">New ownership code</h2>
+      <label>App</label><select id="g_a">${apps.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+      <label>Buyer name</label><input id="g_b"><label>Buyer phone (optional)</label><input id="g_p">
+      <label>Expires (optional)</label><input id="g_e" type="date">
+      <div class="row"><button id="g_go" class="gold">Generate</button><button class="alt" id="g_x">Cancel</button></div>`);
+    m.querySelector("#g_x").onclick = () => m.remove();
+    m.querySelector("#g_go").onclick = async () => {
+      const a = apps.find(x => x.id === m.querySelector("#g_a").value), buyer = m.querySelector("#g_b").value.trim();
+      if (!buyer) return toast("Enter buyer name");
+      const code = genCode();
+      try {
+        await setDoc(doc(db, "codes", code), { appId: a.id, appName: a.name, buyer, phone: m.querySelector("#g_p").value.trim(), expiresAt: m.querySelector("#g_e").value || "", status: "unused", createdAt: serverTimestamp() });
+        await updateDoc(doc(db, "apps", a.id), { status: "sold", owner: buyer });
+        m.remove(); renderAdmin();
+        modal(`<h2 style="margin-top:0">Code ready</h2><p class="code" style="font-size:22px;margin:10px 0">${code}</p>
+          <p class="sub">Send this to ${esc(buyer)} on WhatsApp. It works once, for ${esc(a.name)} only.</p>
+          <div class="row"><button id="cp">Copy</button><a class="btn alt" target="_blank" href="https://wa.me/?text=${encodeURIComponent("Your 24PCM ownership code for " + a.name + ": " + code)}">Share</a></div>`)
+          .querySelector("#cp").onclick = () => { navigator.clipboard?.writeText(code); toast("Copied"); };
+      } catch (e) { console.error(e); toast("Failed (check rules)"); }
+    };
+  };
+  document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { if (confirm("Revoke this code?")) { await updateDoc(doc(db, "codes", b.dataset.r), { status: "revoked" }); renderAdmin(); } });
+}
+
+render();
+</script>
+</body>
+</html>
