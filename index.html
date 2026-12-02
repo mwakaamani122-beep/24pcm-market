@@ -1,1 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>24PCM | Ready-made business systems</title>
+<meta name="description" content="Business management systems for small businesses. Try one free for 30 minutes, then get your own private copy.">
+<style>
+:root{--bg:#0b0d12;--card:#141824;--line:#232a3b;--tx:#e8ecf5;--mut:#8b94a8;--blue:#3b82f6;--gold:#e6b450}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.55}
+a{color:inherit}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;max-width:1000px;margin:0 auto}
+.logo{font-weight:800;font-size:22px;letter-spacing:.5px}.logo b{color:var(--gold)}
+.btn{display:inline-block;border-radius:10px;padding:12px 20px;font-size:15px;font-weight:600;text-decoration:none;border:1px solid var(--line)}
+.btn.pri{background:var(--gold);color:#111;border-color:var(--gold)}
+.btn.alt{background:transparent;color:var(--tx)}
+.hero{max-width:1000px;margin:0 auto;padding:56px 20px 40px;text-align:center}
+.hero h1{font-size:clamp(30px,6vw,52px);line-height:1.15;margin-bottom:16px}
+.hero h1 span{color:var(--gold)}
+.hero p{color:var(--mut);font-size:18px;max-width:640px;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+section{max-width:1000px;margin:0 auto;padding:36px 20px}
+h2{font-size:26px;margin-bottom:6px}
+.sub{color:var(--mut);margin-bottom:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card .n{color:var(--gold);font-weight:800;font-size:22px;margin-bottom:6px}
+.card h3{font-size:17px;margin-bottom:4px}
+.card p{color:var(--mut);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:14px}
+.band{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:34px 20px}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:30px 20px 40px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">24<b>PCM</b></div>
+  <a class="btn alt" href="market.html">Browse systems</a>
+</header>
 
+<div class="hero">
+  <h1>Ready-made <span>business systems</span> for your shop</h1>
+  <p>Sales, stock, customers and reports in one simple app. Try any system free for 30 minutes, then get your own private copy.</p>
+  <div class="cta">
+    <a class="btn pri" href="market.html">Try a system</a>
+    <a class="btn alt" id="wa" href="#">Chat on WhatsApp</a>
+  </div>
+</div>
+
+<section>
+  <h2>How it works</h2>
+  <p class="sub">From first look to your own system in three steps.</p>
+  <div class="grid">
+    <div class="card"><div class="n">1</div><h3>Try it</h3><p>Open any system in the marketplace and use it for 30 minutes with sample data.</p></div>
+    <div class="card"><div class="n">2</div><h3>Request it</h3><p>Tap Buy. It opens WhatsApp with the system name filled in, so we can talk about your business.</p></div>
+    <div class="card"><div class="n">3</div><h3>Get your code</h3><p>After you agree with us, you receive a personal ownership code. Only you can use your copy.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Systems we build</h2>
+  <p class="sub">The list grows as new systems are added. Open the marketplace to see what is available now.</p>
+  <div class="tags">
+    <span class="tag">💧 Water refilling station</span>
+    <span class="tag">💈 Barbershop</span>
+    <span class="tag">💇 Salon</span>
+    <span class="tag">💊 Chemist</span>
+    <span class="tag">🥬 Mama mboga</span>
+  </div>
+</section>
+
+<section>
+  <div class="band">
+    <h2>Need a system we don't have?</h2>
+    <p class="sub">Tell us about your business and we will build one for you.</p>
+    <a class="btn pri" id="wa2" href="#">Tell us what you need</a>
+  </div>
+</section>
+
+<footer>© <span id="yr"></span> 24PCM. All rights reserved.</footer>
+
+<script>
+var n = "254740185347";
+var msg = encodeURIComponent("Hello 24PCM, I would like to know more about your systems.");
+var msg2 = encodeURIComponent("Hello 24PCM, I need a system for my business.");
+document.getElementById("wa").href = "https://wa.me/" + n + "?text=" + msg;
+document.getElementById("wa2").href = "https://wa.me/" + n + "?text=" + msg2;
+document.getElementById("yr").textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
