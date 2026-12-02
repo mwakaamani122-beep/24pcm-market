@@ -408,4 +408,248 @@ async function completeSale(){
   if (S.type === "delivery") await save("deliveries", { id: uid(), saleId: sale.id, ts: sale.ts, customerName: custName(S.cust), phone: S.dphone, address: S.addr.trim(), fee, total, status: "pending", rider: "" });
   S.cart = {}; S.ref = ""; S.pay = "cash"; S.type = "walkin"; S.addr = ""; S.dphone = ""; S.cust = ""; S.fee = DB.settings.deliveryFee;
   toast(t("sale_saved")); render();
+}/* ---- Customers ---- */
+function vCust(){
+  const q = S.q.toLowerCase();
+  const list = DB.customers.filter(c => !q || c.name.toLowerCase().includes(q) || (c.phone || "").includes(q)).sort((a, b) => num(b.balance) - num(a.balance));
+  return `<div class="row"><input class="grow" style="margin:0" placeholder="${t("search")}" data-s="q" value="${esc(S.q)}"><button class="pri" data-a="newcust">+ ${t("add")}</button></div>
+  <div style="height:10px"></div>
+  ${list.length ? list.map(c => `<div class="card row sb"><div><b>${esc(c.name)}</b><div class="mut small">${esc(c.phone || "")}</div>${num(c.balance) > 0 ? `<span class="badge bad">${t("owes")} ${fmtMoney(c.balance)}</span>` : ""}</div>
+    <div class="row">${num(c.balance) > 0 ? `<button class="sm pri" data-a="recv" data-id="${c.id}">${t("receive")}</button>` : ""}<button class="sm" data-a="editcust" data-id="${c.id}">${t("edit")}</button></div></div>`).join("") : `<p class="mut">${t("nocust")}</p>`}`;
 }
+function custForm(c){
+  const m = modal(`<h2 style="margin-top:0">${c ? t("edit") : t("customers_new")}</h2>
+    <label>${t("name")}</label><input id="cn" value="${esc(c?.name)}"><label>${t("phone")}</label><input id="cp" type="tel" value="${esc(c?.phone)}">
+    <div class="row"><button class="pri grow" id="cs">${t("save")}</button>${c && isOwner() ? `<button class="bad" id="cd">${t("del")}</button>` : ""}<button class="ghost" id="cx">${t("cancel")}</button></div>`);
+  m.querySelector("#cx").onclick = () => m.remove();
+  m.querySelector("#cs").onclick = async () => {
+    const name = m.querySelector("#cn").value.trim(); if (!name) return toast(t("nameReq"));
+    await save("customers", { id: c?.id || uid(), name, phone: m.querySelector("#cp").value.trim(), balance: c?.balance || 0 }); m.remove(); render();
+  };
+  const d = m.querySelector("#cd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { await remove("customers", c.id); m.remove(); render(); } };
+}
+function recvForm(c){
+  const m = modal(`<h2 style="margin-top:0">${t("receive")}: ${esc(c.name)}</h2><p class="mut">${t("owes")} ${fmtMoney(c.balance)}</p>
+    <label>${t("amount")}</label><input id="ra" type="number" value="${c.balance}">
+    <div class="pills"><div class="pill on" id="rm1">💵 ${t("cash")}</div><div class="pill" id="rm2">📱 ${t("mpesa")}</div></div>
+    <div class="row"><button class="pri grow" id="rs">${t("save")}</button><button class="ghost" id="rx">${t("cancel")}</button></div>`);
+  let method = "cash";
+  m.querySelector("#rm1").onclick = () => { method = "cash"; m.querySelector("#rm1").classList.add("on"); m.querySelector("#rm2").classList.remove("on"); };
+  m.querySelector("#rm2").onclick = () => { method = "mpesa"; m.querySelector("#rm2").classList.add("on"); m.querySelector("#rm1").classList.remove("on"); };
+  m.querySelector("#rx").onclick = () => m.remove();
+  m.querySelector("#rs").onclick = async () => {
+    const amt = Math.min(num(m.querySelector("#ra").value), num(c.balance)); if (amt <= 0) return;
+    await save("payments", { id: uid(), ts: Date.now(), customerId: c.id, amount: amt, method });
+    c.balance = num(c.balance) - amt; await save("customers", c); m.remove(); toast(t("saved")); render();
+  };
+}
+
+/* ---- Deliveries ---- */
+function vDel(){
+  const order = { pending: 0, out: 1, delivered: 2 };
+  const list = [...DB.deliveries].sort((a, b) => order[a.status] - order[b.status] || b.ts - a.ts);
+  return `<h2 style="margin-top:0">${t("deliveries")}</h2>` + (list.length ? list.map(d => `<div class="card"><div class="row sb"><b>${esc(d.customerName)}</b>
+    <span class="badge ${d.status === "delivered" ? "ok" : d.status === "out" ? "warn" : "bad"}">${t(d.status)}</span></div>
+    <div>${esc(d.address)}</div><div class="mut small">${esc(d.phone || "")} · ${fmtMoney(d.total)} · ${fmtDate(d.ts)}${d.rider ? " · 🚚 " + esc(d.rider) : ""}</div>
+    <div class="row" style="margin-top:8px">${d.phone ? `<a class="btn sm" href="tel:${esc(d.phone)}">📞</a>` : ""}
+    ${d.status === "pending" ? `<button class="sm pri" data-a="sendout" data-id="${d.id}">${t("sendout")}</button>` : ""}
+    ${d.status === "out" ? `<button class="sm pri" data-a="delivered" data-id="${d.id}">${t("markdone")}</button>` : ""}</div></div>`).join("") : `<p class="mut">${t("nodel")}</p>`);
+}
+function sendOutForm(d){
+  const riders = DB.staff.filter(s => s.role === "rider");
+  const m = modal(`<h2 style="margin-top:0">${t("sendout")}</h2><label>${t("rider")}</label>
+    ${riders.length ? `<select id="rd">${riders.map(r => `<option>${esc(r.name)}</option>`).join("")}</select>` : `<input id="rd" placeholder="${t("name")}">`}
+    <div class="row"><button class="pri grow" id="rs">${t("save")}</button><button class="ghost" id="rx">${t("cancel")}</button></div>`);
+  m.querySelector("#rx").onclick = () => m.remove();
+  m.querySelector("#rs").onclick = async () => { d.status = "out"; d.rider = m.querySelector("#rd").value.trim(); await save("deliveries", d); m.remove(); render(); };
+}
+
+/* ---- Stock ---- */
+function vStock(){
+  return `<div class="row sb"><h2 style="margin:0">${t("stock")}</h2>${isOwner() ? `<button class="pri sm" data-a="newstock">+ ${t("add")}</button>` : ""}</div><div style="height:8px"></div>` +
+    (DB.stock.length ? DB.stock.map(s => `<div class="card row sb"><div><b>${esc(s.name)}</b><div class="mut small">${t("alertbelow")} ${s.low}</div></div>
+      <div class="row"><span class="total" style="font-size:20px;color:${num(s.qty) <= num(s.low) ? "var(--bad)" : "var(--ok)"}">${s.qty}</span>
+      <button class="sm pri" data-a="addstock" data-id="${s.id}">+</button>${isOwner() ? `<button class="sm" data-a="editstock" data-id="${s.id}">${t("edit")}</button>` : ""}</div></div>`).join("") : `<p class="mut">${t("nostock")}</p>`);
+}
+function addStockForm(s){
+  const m = modal(`<h2 style="margin-top:0">${t("addstock")}: ${esc(s.name)}</h2><label>${t("qty")}</label><input id="aq" type="number" inputmode="numeric">
+    <div class="row"><button class="pri grow" id="as">${t("save")}</button><button class="ghost" id="ax">${t("cancel")}</button></div>`);
+  m.querySelector("#ax").onclick = () => m.remove();
+  m.querySelector("#as").onclick = async () => { const q = num(m.querySelector("#aq").value); if (!q) return; await adjStock(s.id, q); m.remove(); render(); };
+}
+function stockForm(s){
+  const m = modal(`<h2 style="margin-top:0">${s ? t("edit") : t("newitem")}</h2><label>${t("name")}</label><input id="sn" value="${esc(s?.name)}">
+    <label>${t("count")}</label><input id="sq" type="number" value="${s ? s.qty : 0}"><label>${t("alertbelow")}</label><input id="sl" type="number" value="${s ? s.low : 10}">
+    <div class="row"><button class="pri grow" id="ss">${t("save")}</button>${s ? `<button class="bad" id="sd">${t("del")}</button>` : ""}<button class="ghost" id="sx">${t("cancel")}</button></div>`);
+  m.querySelector("#sx").onclick = () => m.remove();
+  m.querySelector("#ss").onclick = async () => {
+    const name = m.querySelector("#sn").value.trim(); if (!name) return toast(t("nameReq"));
+    await save("stock", { id: s?.id || uid(), name, qty: num(m.querySelector("#sq").value), low: num(m.querySelector("#sl").value) }); m.remove(); render();
+  };
+  const d = m.querySelector("#sd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { await remove("stock", s.id); m.remove(); render(); } };
+}
+
+/* ---- More ---- */
+function vMore(){
+  const own = isOwner();
+  return `<div class="menu">
+    ${own ? `<button data-a="nav" data-v="expenses"><span>🧾</span>${t("expenses")}</button><button data-a="nav" data-v="reports"><span>📊</span>${t("reports")}</button>
+    <button data-a="nav" data-v="staff"><span>🧑‍🤝‍🧑</span>${t("staff")}</button><button data-a="nav" data-v="settings"><span>⚙️</span>${t("settings")}</button>` : ""}
+    <button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button>
+    <button data-a="logout"><span>🔒</span>${t("switchuser")}</button></div>
+    <p class="mut small" style="text-align:center;margin-top:20px">${t("poweredby")}</p>`;
+}
+
+/* ---- Expenses ---- */
+const EXP_CATS = ["elec", "waterbill", "salaries", "repairs", "filters", "transport", "other"];
+function vExp(){
+  const list = [...DB.expenses].sort((a, b) => b.ts - a.ts);
+  return `<div class="row sb"><h2 style="margin:0">${t("expenses")}</h2><button class="pri sm" data-a="newexp">+ ${t("add")}</button></div><div style="height:8px"></div>` +
+    (list.length ? list.map(e => `<div class="card row sb"><div><b>${fmtMoney(e.amount)}</b> <span class="badge">${esc(e.category)}</span><div class="mut small">${esc(e.note || "")} ${fmtDate(e.ts)}</div></div>
+      <button class="sm bad" data-a="delexp" data-id="${e.id}">${t("del")}</button></div>`).join("") : `<p class="mut">${t("noexp")}</p>`);
+}
+function expForm(){
+  const m = modal(`<h2 style="margin-top:0">${t("newexp")}</h2><label>${t("category")}</label><select id="ec">${EXP_CATS.map(k => `<option value="${t(k)}">${t(k)}</option>`).join("")}</select>
+    <label>${t("amount")}</label><input id="ea" type="number" inputmode="decimal"><label>${t("note")}</label><input id="en">
+    <div class="row"><button class="pri grow" id="es">${t("save")}</button><button class="ghost" id="ex">${t("cancel")}</button></div>`);
+  m.querySelector("#ex").onclick = () => m.remove();
+  m.querySelector("#es").onclick = async () => { const a = num(m.querySelector("#ea").value); if (a <= 0) return; await save("expenses", { id: uid(), ts: Date.now(), category: m.querySelector("#ec").value, note: m.querySelector("#en").value.trim(), amount: a }); m.remove(); render(); };
+}
+
+/* ---- Reports ---- */
+function vRep(){
+  const from = startOfDay(Date.now() - (S.period - 1) * 864e5);
+  const sales = DB.sales.filter(s => s.ts >= from), exp = DB.expenses.filter(e => e.ts >= from).reduce((a, e) => a + num(e.amount), 0);
+  const pays = DB.payments.filter(p => p.ts >= from).reduce((a, p) => a + num(p.amount), 0);
+  const rev = sales.reduce((a, s) => a + s.total, 0), by = { cash: 0, mpesa: 0, credit: 0 };
+  sales.forEach(s => by[s.method] = (by[s.method] || 0) + s.total);
+  const received = by.cash + by.mpesa + pays, owed = DB.customers.reduce((a, c) => a + num(c.balance), 0);
+  const tp = {}; sales.forEach(s => s.items.forEach(i => tp[i.name] = (tp[i.name] || 0) + i.qty));
+  const top = Object.entries(tp).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const days = []; for (let d = 6; d >= 0; d--) { const st = startOfDay(Date.now() - d * 864e5); days.push({ l: new Date(st).toLocaleDateString([], { weekday: "short" }), v: DB.sales.filter(s => s.ts >= st && s.ts < st + 864e5).reduce((a, s) => a + s.total, 0) }); }
+  const mx = Math.max(1, ...days.map(d => d.v));
+  return `<div class="pills"><div class="pill ${S.period === 1 ? "on" : ""}" data-a="period" data-v="1">${t("today")}</div><div class="pill ${S.period === 7 ? "on" : ""}" data-a="period" data-v="7">${t("d7")}</div><div class="pill ${S.period === 30 ? "on" : ""}" data-a="period" data-v="30">${t("d30")}</div></div>
+  <div class="stats"><div class="stat"><span class="mut small">${t("sales")}</span><b>${fmtMoney(rev)}</b></div><div class="stat"><span class="mut small">${t("expenses")}</span><b>${fmtMoney(exp)}</b></div>
+  <div class="stat"><span class="mut small">${t("profit")}</span><b style="color:${rev - exp >= 0 ? "var(--ok)" : "var(--bad)"}">${fmtMoney(rev - exp)}</b></div><div class="stat"><span class="mut small">${t("received")}</span><b>${fmtMoney(received)}</b></div></div>
+  <div class="card"><h3>${t("bymethod")}</h3><div class="row sb"><span>💵 ${t("cash")}</span><b>${fmtMoney(by.cash)}</b></div><div class="row sb"><span>📱 ${t("mpesa")}</span><b>${fmtMoney(by.mpesa)}</b></div><div class="row sb"><span>🧾 ${t("credit")}</span><b>${fmtMoney(by.credit)}</b></div>
+  <div class="row sb" style="margin-top:6px"><span class="mut">${t("owed")}</span><b style="color:var(--bad)">${fmtMoney(owed)}</b></div></div>
+  <div class="card"><h3>${t("d7")}</h3><div class="bars">${days.map(d => `<div class="bar"><i style="height:${Math.round(d.v / mx * 100)}%"></i>${d.l}</div>`).join("")}</div></div>
+  <div class="card"><h3>${t("top")}</h3>${top.length ? top.map(x => `<div class="row sb"><span>${esc(x[0])}</span><b>${x[1]}</b></div>`).join("") : `<span class="mut">—</span>`}</div>`;
+}
+
+/* ---- Staff ---- */
+function vStaff(){
+  return `<div class="row sb"><h2 style="margin:0">${t("staff")}</h2><button class="pri sm" data-a="newstaff">+ ${t("add")}</button></div><div style="height:8px"></div>` +
+    DB.staff.map(s => `<div class="card row sb"><div><b>${esc(s.name)}</b> <span class="badge">${t(s.role === "rider" ? "riderrole" : s.role)}</span></div>
+      <div class="row"><button class="sm" data-a="resetpin" data-id="${s.id}">${t("resetpin")}</button>${s.id !== S.user.id ? `<button class="sm bad" data-a="delstaff" data-id="${s.id}">${t("del")}</button>` : ""}</div></div>`).join("");
+}
+function staffForm(){
+  const m = modal(`<h2 style="margin-top:0">${t("newstaff")}</h2><label>${t("name")}</label><input id="fn"><label>${t("role")}</label>
+    <select id="fr"><option value="attendant">${t("attendant")}</option><option value="rider">${t("riderrole")}</option><option value="owner">${t("owner")}</option></select>
+    <label>${t("pin")}</label><input id="fp" type="password" inputmode="numeric" maxlength="4">
+    <div class="row"><button class="pri grow" id="fs">${t("save")}</button><button class="ghost" id="fx">${t("cancel")}</button></div>`);
+  m.querySelector("#fx").onclick = () => m.remove();
+  m.querySelector("#fs").onclick = async () => {
+    const name = m.querySelector("#fn").value.trim(), pin = m.querySelector("#fp").value;
+    if (!name) return toast(t("nameReq")); if (!/^\d{4}$/.test(pin)) return toast(t("pinfail"));
+    const salt = uid(); await save("staff", { id: uid(), name, role: m.querySelector("#fr").value, salt, pinHash: await hashPin(pin, salt) }); m.remove(); render();
+  };
+}
+function pinForm(s){
+  const m = modal(`<h2 style="margin-top:0">${t("resetpin")}: ${esc(s.name)}</h2><label>${t("newpin")}</label><input id="np" type="password" inputmode="numeric" maxlength="4">
+    <div class="row"><button class="pri grow" id="ps">${t("save")}</button><button class="ghost" id="px">${t("cancel")}</button></div>`);
+  m.querySelector("#px").onclick = () => m.remove();
+  m.querySelector("#ps").onclick = async () => { const pin = m.querySelector("#np").value; if (!/^\d{4}$/.test(pin)) return toast(t("pinfail")); s.salt = uid(); s.pinHash = await hashPin(pin, s.salt); await save("staff", s); m.remove(); toast(t("saved")); };
+}
+
+/* ---- Settings ---- */
+function vSet(){
+  const st = DB.settings;
+  return `<h2 style="margin-top:0">${t("settings")}</h2><div class="card"><label>${t("stationname")}</label><input data-set="name" value="${esc(st.name)}">
+    <label>${t("phone")}</label><input data-set="phone" type="tel" value="${esc(st.phone)}"><label>${t("fee")}</label><input data-set="deliveryFee" type="number" value="${esc(st.deliveryFee)}"></div>
+  <div class="row sb"><h2 style="margin:0">${t("products")}</h2><button class="pri sm" data-a="newprod">+ ${t("add")}</button></div><div style="height:8px"></div>
+  ${st.products.map(p => `<div class="card row sb"><div><b>${esc(p.name)}</b><div class="mut small">${fmtMoney(p.price)} · ${t(p.kind)}${p.stockId ? " · " + esc(stockItem(p.stockId)?.name || "") : ""}</div></div><button class="sm" data-a="editprod" data-id="${p.id}">${t("edit")}</button></div>`).join("")}
+  <button style="width:100%;margin-top:6px" data-a="csv">⬇ ${t("export")}</button>`;
+}
+function prodForm(p){
+  const m = modal(`<h2 style="margin-top:0">${p ? t("edit") : t("newprod")}</h2><label>${t("name")}</label><input id="pn" value="${esc(p?.name)}">
+    <label>${t("price")} (KES)</label><input id="pp" type="number" inputmode="decimal" value="${p ? p.price : ""}">
+    <label>${t("kind")}</label><select id="pk" ${p ? "disabled" : ""}>${["refill", "pack", "litre"].map(k => `<option value="${k}" ${p?.kind === k ? "selected" : ""}>${t(k)}</option>`).join("")}</select>
+    <label>${t("linkstock")}</label><select id="ps"><option value="">${t("none")}</option>${DB.stock.map(s => `<option value="${s.id}" ${p?.stockId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+    <div class="row"><button class="pri grow" id="pv">${t("save")}</button>${p ? `<button class="bad" id="pd">${t("del")}</button>` : ""}<button class="ghost" id="px">${t("cancel")}</button></div>`);
+  m.querySelector("#px").onclick = () => m.remove();
+  m.querySelector("#pv").onclick = async () => {
+    const name = m.querySelector("#pn").value.trim(); if (!name) return toast(t("nameReq"));
+    const item = { id: p?.id || uid(), name, price: num(m.querySelector("#pp").value), kind: p?.kind || m.querySelector("#pk").value, stockId: m.querySelector("#ps").value };
+    const i = DB.settings.products.findIndex(x => x.id === item.id); if (i >= 0) DB.settings.products[i] = item; else DB.settings.products.push(item);
+    await saveSettings(); m.remove(); render();
+  };
+  const d = m.querySelector("#pd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { DB.settings.products = DB.settings.products.filter(x => x.id !== p.id); delete S.cart[p.id]; await saveSettings(); m.remove(); render(); } };
+}
+function exportCsv(){
+  const rows = [["Date", "Items", "Total", "Method", "Customer", "Type", "Staff", "M-Pesa code"]];
+  [...DB.sales].sort((a, b) => a.ts - b.ts).forEach(s => rows.push([new Date(s.ts).toISOString(), s.items.map(i => i.qty + "x " + i.name).join("; "), s.total, s.method, custName(s.customerId), s.type, s.staffName, s.mpesaRef || ""]));
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "sales.csv"; a.click();
+}
+
+/* ================= ACTIONS ================= */
+const actions = {
+  nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
+  lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("wrs_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
+  add(d){ S.cart[d.id] = (S.cart[d.id] || 0) + 1; render(); },
+  type(d){ S.type = d.v; if (d.v === "delivery" && !S.fee) S.fee = DB.settings.deliveryFee; render(); },
+  pay(d){ S.pay = d.v; render(); },
+  done: completeSale,
+  newcust(){ custForm(); },
+  editcust(d){ custForm(DB.customers.find(c => c.id === d.id)); },
+  recv(d){ recvForm(DB.customers.find(c => c.id === d.id)); },
+  sendout(d){ sendOutForm(DB.deliveries.find(x => x.id === d.id)); },
+  async delivered(d){ const x = DB.deliveries.find(y => y.id === d.id); x.status = "delivered"; await save("deliveries", x); render(); },
+  newstock(){ stockForm(); },
+  editstock(d){ stockForm(stockItem(d.id)); },
+  addstock(d){ addStockForm(stockItem(d.id)); },
+  newexp(){ expForm(); },
+  async delexp(d){ if (confirm(t("confirmDel"))) { await remove("expenses", d.id); render(); } },
+  period(d){ S.period = +d.v; render(); },
+  newstaff(){ staffForm(); },
+  resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
+  async delstaff(d){ if (confirm(t("confirmDel"))) { await remove("staff", d.id); render(); } },
+  newprod(){ prodForm(); },
+  editprod(d){ prodForm(DB.settings.products.find(p => p.id === d.id)); },
+  csv: exportCsv,
+  logout(){ S.user = null; closeModals(); showLogin(); },
+  pick(d){ showPin(d.id); },
+  back(){ showLogin(); },
+  async pinok(){
+    const s = DB.staff.find(x => x.id === S.pickId), pin = $("#pin").value;
+    if (s && await hashPin(pin, s.salt) === s.pinHash) startApp(s); else showPin(S.pickId, t("wrongpin"));
+  },
+  async mkowner(){
+    const sn = $("#sn").value.trim(), name = $("#on").value.trim(), p1 = $("#p1").value, p2 = $("#p2").value;
+    if (!name) return showCreateOwner(t("nameReq")); if (!/^\d{4}$/.test(p1)) return showCreateOwner(t("pinfail")); if (p1 !== p2) return showCreateOwner(t("pinmatch"));
+    DB.settings.name = sn || DB.settings.name; await saveSettings();
+    const salt = uid(), s = { id: uid(), name, role: "owner", salt, pinHash: await hashPin(p1, salt) };
+    await save("staff", s); startApp(s);
+  }
+};
+document.addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (a && actions[a.dataset.a]) actions[a.dataset.a](a.dataset, a, e); });
+document.addEventListener("input", e => {
+  const k = e.target.dataset.s;
+  if (k) { S[k] = e.target.value; if (k === "q") { render(); const el = document.querySelector('[data-s="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } }
+  const st = e.target.dataset.set;
+  if (st) { DB.settings[st] = e.target.type === "number" ? num(e.target.value) : e.target.value; saveSettings(); }
+});
+document.addEventListener("change", e => {
+  const q = e.target.dataset.q;
+  if (q) { const v = num(e.target.value); if (v > 0) S.cart[q] = v; else delete S.cart[q]; render(); }
+});
+
+/* ================= START ================= */
+(async function boot(){
+  if (DEMO) { seedDemo(); S.fee = DB.settings.deliveryFee; startApp(DB.staff[0]); return; }
+  await gate();
+})();
+</script>
+</body>
+</html>
