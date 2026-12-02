@@ -140,7 +140,7 @@ en: { sales:"Sales", customers:"Customers", deliveries:"Deliveries", stock:"Stoc
   email:"Owner email", password:"Password", signin:"Sign in", needcode:"Enter your ownership code", getcode:"Get a code on WhatsApp", locked:"Connect to the internet to verify your license",
   retry:"Try again", count:"Count", sold:"sold", chosen:"Selected", paid:"Paid", pinfail:"PIN must be 4 digits", pinmatch:"PINs do not match", nameReq:"Name is required", saved:"Saved",
   elec:"Electricity", waterbill:"Water bill", salaries:"Salaries", repairs:"Repairs", filters:"Filters and chemicals", transport:"Transport", other:"Other", confirmDel:"Delete this?",
-  attemptsleft:"", sales_today:"Sales today", poweredby:"Powered by 24PCM", stocklow:"low", newpin:"New PIN", resetpin:"Reset PIN", leave:"Log out" },
+  attemptsleft:"", sales_today:"Sales today", void:"Void sale", confirmVoid:"Cancel this sale? Stock and credit will be restored.", voided:"Sale cancelled", poweredby:"Powered by 24PCM", stocklow:"low", newpin:"New PIN", resetpin:"Reset PIN", leave:"Log out" },
 sw: { sales:"Mauzo", customers:"Wateja", deliveries:"Uwasilishaji", stock:"Bidhaa", more:"Zaidi", expenses:"Matumizi", reports:"Ripoti", staff:"Wafanyakazi", settings:"Mipangilio",
   walkin:"Mteja wa kawaida", delivery:"Usafirishaji", customer:"Mteja", cash:"Taslimu", mpesa:"M-Pesa", credit:"Deni", total:"Jumla", complete:"Kamilisha mauzo", empty:"Gusa bidhaa kuiongeza",
   qty:"Idadi", price:"Bei", name:"Jina", phone:"Simu", address:"Anwani ya kuwasilisha", fee:"Ada ya usafirishaji", ref:"Msimbo wa M-Pesa (hiari)", save:"Hifadhi", cancel:"Ghairi", add:"Ongeza", edit:"Hariri", del:"Futa",
@@ -154,7 +154,7 @@ sw: { sales:"Mauzo", customers:"Wateja", deliveries:"Uwasilishaji", stock:"Bidha
   email:"Barua pepe ya mmiliki", password:"Nenosiri", signin:"Ingia", needcode:"Weka msimbo wako wa umiliki", getcode:"Pata msimbo kupitia WhatsApp", locked:"Unganisha intaneti ili kuthibitisha leseni yako",
   retry:"Jaribu tena", count:"Idadi", sold:"imeuzwa", chosen:"Imechaguliwa", paid:"Imelipwa", pinfail:"PIN lazima iwe tarakimu 4", pinmatch:"PIN hazilingani", nameReq:"Jina linahitajika", saved:"Imehifadhiwa",
   elec:"Umeme", waterbill:"Bili ya maji", salaries:"Mishahara", repairs:"Matengenezo", filters:"Vichujio na kemikali", transport:"Usafiri", other:"Nyingine", confirmDel:"Futa hii?",
-  attemptsleft:"", sales_today:"Mauzo ya leo", poweredby:"Imeletwa na 24PCM", stocklow:"ndogo", newpin:"PIN mpya", resetpin:"Weka PIN upya", leave:"Toka" }
+  attemptsleft:"", sales_today:"Mauzo ya leo", void:"Futa mauzo", confirmVoid:"Ghairi mauzo haya? Hifadhi na deni vitarudishwa.", voided:"Mauzo yamefutwa", poweredby:"Imeletwa na 24PCM", stocklow:"ndogo", newpin:"PIN mpya", resetpin:"Weka PIN upya", leave:"Toka" }
 };
 let lang = lsGet("wrs_lang", "en");
 const t = k => (I[lang] && I[lang][k]) || I.en[k] || k;
@@ -388,7 +388,7 @@ function vRecent(){
   const rec = [...DB.sales].sort((a, b) => b.ts - a.ts).slice(0, 8);
   if (!rec.length) return "";
   return `<h2>${t("sales_today")}: ${fmtMoney(DB.sales.filter(s => s.ts >= startOfDay(Date.now())).reduce((a, s) => a + s.total, 0))}</h2>` +
-    rec.map(s => `<div class="card row sb"><div><b>${fmtMoney(s.total)}</b> <span class="badge">${t(s.method)}</span><div class="mut small">${s.items.map(i => i.qty + "× " + esc(i.name)).join(", ")}</div><div class="mut small">${fmtDate(s.ts)} · ${esc(custName(s.customerId))}</div></div></div>`).join("");
+    rec.map(s => `<div class="card row sb"><div><b>${fmtMoney(s.total)}</b> <span class="badge">${t(s.method)}</span><div class="mut small">${s.items.map(i => i.qty + "× " + esc(i.name)).join(", ")}</div><div class="mut small">${fmtDate(s.ts)} · ${esc(custName(s.customerId))}</div></div>${isOwner() ? `<button class="sm bad" data-a="voidsale" data-id="${s.id}">${t("void")}</button>` : ""}</div>`).join("");
 }
 async function adjStock(id, delta){
   const s = stockItem(id); if (!s) return;
@@ -408,7 +408,8 @@ async function completeSale(){
   if (S.type === "delivery") await save("deliveries", { id: uid(), saleId: sale.id, ts: sale.ts, customerName: custName(S.cust), phone: S.dphone, address: S.addr.trim(), fee, total, status: "pending", rider: "" });
   S.cart = {}; S.ref = ""; S.pay = "cash"; S.type = "walkin"; S.addr = ""; S.dphone = ""; S.cust = ""; S.fee = DB.settings.deliveryFee;
   toast(t("sale_saved")); render();
-}/* ---- Customers ---- */
+}
+/* ---- Customers ---- */
 function vCust(){
   const q = S.q.toLowerCase();
   const list = DB.customers.filter(c => !q || c.name.toLowerCase().includes(q) || (c.phone || "").includes(q)).sort((a, b) => num(b.balance) - num(a.balance));
@@ -453,7 +454,8 @@ function vDel(){
     <div>${esc(d.address)}</div><div class="mut small">${esc(d.phone || "")} · ${fmtMoney(d.total)} · ${fmtDate(d.ts)}${d.rider ? " · 🚚 " + esc(d.rider) : ""}</div>
     <div class="row" style="margin-top:8px">${d.phone ? `<a class="btn sm" href="tel:${esc(d.phone)}">📞</a>` : ""}
     ${d.status === "pending" ? `<button class="sm pri" data-a="sendout" data-id="${d.id}">${t("sendout")}</button>` : ""}
-    ${d.status === "out" ? `<button class="sm pri" data-a="delivered" data-id="${d.id}">${t("markdone")}</button>` : ""}</div></div>`).join("") : `<p class="mut">${t("nodel")}</p>`);
+    ${d.status === "out" ? `<button class="sm pri" data-a="delivered" data-id="${d.id}">${t("markdone")}</button>` : ""}
+    ${isOwner() ? `<button class="sm bad" data-a="deldel" data-id="${d.id}">${t("del")}</button>` : ""}</div></div>`).join("") : `<p class="mut">${t("nodel")}</p>`);
 }
 function sendOutForm(d){
   const riders = DB.staff.filter(s => s.role === "rider");
@@ -506,14 +508,15 @@ function vExp(){
   const list = [...DB.expenses].sort((a, b) => b.ts - a.ts);
   return `<div class="row sb"><h2 style="margin:0">${t("expenses")}</h2><button class="pri sm" data-a="newexp">+ ${t("add")}</button></div><div style="height:8px"></div>` +
     (list.length ? list.map(e => `<div class="card row sb"><div><b>${fmtMoney(e.amount)}</b> <span class="badge">${esc(e.category)}</span><div class="mut small">${esc(e.note || "")} ${fmtDate(e.ts)}</div></div>
-      <button class="sm bad" data-a="delexp" data-id="${e.id}">${t("del")}</button></div>`).join("") : `<p class="mut">${t("noexp")}</p>`);
+      <div class="row"><button class="sm" data-a="editexp" data-id="${e.id}">${t("edit")}</button><button class="sm bad" data-a="delexp" data-id="${e.id}">${t("del")}</button></div></div>`).join("") : `<p class="mut">${t("noexp")}</p>`);
 }
-function expForm(){
-  const m = modal(`<h2 style="margin-top:0">${t("newexp")}</h2><label>${t("category")}</label><select id="ec">${EXP_CATS.map(k => `<option value="${t(k)}">${t(k)}</option>`).join("")}</select>
-    <label>${t("amount")}</label><input id="ea" type="number" inputmode="decimal"><label>${t("note")}</label><input id="en">
+function expForm(e){
+  const cats = EXP_CATS.map(k => t(k)); if (e && !cats.includes(e.category)) cats.push(e.category);
+  const m = modal(`<h2 style="margin-top:0">${e ? t("edit") : t("newexp")}</h2><label>${t("category")}</label><select id="ec">${cats.map(c => `<option value="${esc(c)}" ${e?.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <label>${t("amount")}</label><input id="ea" type="number" inputmode="decimal" value="${e ? e.amount : ""}"><label>${t("note")}</label><input id="en" value="${esc(e?.note)}">
     <div class="row"><button class="pri grow" id="es">${t("save")}</button><button class="ghost" id="ex">${t("cancel")}</button></div>`);
   m.querySelector("#ex").onclick = () => m.remove();
-  m.querySelector("#es").onclick = async () => { const a = num(m.querySelector("#ea").value); if (a <= 0) return; await save("expenses", { id: uid(), ts: Date.now(), category: m.querySelector("#ec").value, note: m.querySelector("#en").value.trim(), amount: a }); m.remove(); render(); };
+  m.querySelector("#es").onclick = async () => { const a = num(m.querySelector("#ea").value); if (a <= 0) return; await save("expenses", { id: e?.id || uid(), ts: e?.ts || Date.now(), category: m.querySelector("#ec").value, note: m.querySelector("#en").value.trim(), amount: a }); m.remove(); render(); };
 }
 
 /* ---- Reports ---- */
@@ -611,6 +614,16 @@ const actions = {
   addstock(d){ addStockForm(stockItem(d.id)); },
   newexp(){ expForm(); },
   async delexp(d){ if (confirm(t("confirmDel"))) { await remove("expenses", d.id); render(); } },
+  editexp(d){ expForm(DB.expenses.find(x => x.id === d.id)); },
+  async deldel(d){ if (isOwner() && confirm(t("confirmDel"))) { await remove("deliveries", d.id); render(); } },
+  async voidsale(d){
+    if (!isOwner() || !confirm(t("confirmVoid"))) return;
+    const s = DB.sales.find(x => x.id === d.id); if (!s) return;
+    for (const i of s.items) { const p = prod(i.id); if (p && p.stockId && p.kind !== "litre") await adjStock(p.stockId, i.qty); }
+    if (s.method === "credit" && s.customerId) { const c = DB.customers.find(x => x.id === s.customerId); if (c) { c.balance = Math.max(0, num(c.balance) - s.total); await save("customers", c); } }
+    for (const x of DB.deliveries.filter(y => y.saleId === s.id)) await remove("deliveries", x.id);
+    await remove("sales", s.id); toast(t("voided")); render();
+  },
   period(d){ S.period = +d.v; render(); },
   newstaff(){ staffForm(); },
   resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
