@@ -9,4 +9,4 @@ self.addEventListener("fetch", e => {
     if (r && (r.ok || r.type === "opaque")) { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); }
     return r;
   }).catch(() => caches.match(e.request)));
-});
+}); 
