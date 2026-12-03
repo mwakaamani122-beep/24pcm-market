@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf5f2">
+<title>Salon</title>
+<style>
+:root{--bg:#fbf5f2;--card:#ffffff;--card2:#f6e7e4;--line:#ecd8d5;--tx:#3a2a2e;--mut:#8a7378;--acc:#b4506b;--acc2:#d98aa0;--ok:#2f8f6b;--warn:#b7791f;--bad:#c0392b}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.5;padding-bottom:100px}
+h1,h2,h3,header b,.total,.time,.stat b{font-family:Georgia,"Times New Roman",serif}
+h1{font-size:26px;font-weight:600}h2{font-size:19px;margin:16px 0 8px;font-weight:600}h3{font-size:16px}
+.mut{color:var(--mut)}.small{font-size:12px}
+header{position:sticky;top:0;z-index:10;background:var(--bg);text-align:center;padding:14px 56px 10px;border-bottom:1px solid var(--line)}
+header b{font-size:21px;color:var(--acc);font-weight:600}header small{display:block;color:var(--mut);font-size:12px}
+header .hr{position:absolute;right:12px;top:12px}
+.hr{display:flex;gap:6px;align-items:center}
+.wrap{padding:14px;max-width:640px;margin:0 auto}
+.banner{background:#fff3dc;color:#8a5a00;padding:8px 14px;font-size:13px;text-align:center}
+.banner.demo{background:#fde7ee;color:var(--acc)}
+button,.btn{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:99px;padding:10px 18px;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button.pri,.btn.pri{background:var(--acc);color:#fff;border:0;font-weight:700}
+button.bad{background:#fdecea;border-color:#f3c1ba;color:#9b2c20}
+button.sm{padding:6px 13px;font-size:12px}
+button.ghost,.btn.ghost{background:transparent}
+button:disabled{opacity:.5}
+input,select,textarea{width:100%;background:#fff;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:11px 14px;font-size:15px;margin:4px 0 10px;font-family:inherit}
+label{font-size:12px;color:var(--mut);display:block;letter-spacing:.3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:0 2px 10px rgba(180,80,107,.07)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.sb{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.svcs{display:flex;flex-direction:column;gap:8px}
+.svc{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;cursor:pointer;user-select:none}
+.svc:active{background:var(--card2)}
+.svc .plus{width:30px;height:30px;flex:none;border-radius:50%;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px}
+.svc .qb{background:var(--card2);color:var(--acc);border-radius:99px;padding:2px 10px;font-weight:700}
+.time{font-size:21px;color:var(--acc);min-width:64px;line-height:1.1}
+.time small{display:block;font-family:system-ui,sans-serif;font-size:11px;color:var(--mut)}
+.appt{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--acc2);border-radius:16px;padding:12px;margin-bottom:10px}
+.appt.serving{border-left-color:var(--warn)}.appt.done{opacity:.55;border-left-color:var(--ok)}
+.pills{display:flex;gap:6px;margin:4px 0 10px}
+.pill{flex:1;padding:9px 6px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mut);text-align:center;font-size:13px;cursor:pointer}
+.pill.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.line{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.line input{width:70px;margin:0;padding:6px 8px}
+.total{font-size:26px;font-weight:600;color:var(--acc)}
+.badge{font-size:11px;border-radius:99px;padding:2px 9px;border:1px solid var(--line);color:var(--mut);background:var(--card)}
+.badge.ok{color:var(--ok);border-color:var(--ok)}.badge.warn{color:var(--warn);border-color:var(--warn)}.badge.bad{color:var(--bad);border-color:var(--bad)}
+nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));background:#fff;border:1px solid var(--line);border-radius:99px;display:flex;padding:4px;z-index:10;box-shadow:0 6px 20px rgba(58,42,46,.16);max-width:520px;margin:0 auto}
+nav button{flex:1;background:transparent;border:0;border-radius:99px;color:var(--mut);padding:7px 2px;font-size:11px}
+nav button span{display:block;font-size:19px}
+nav button.on{color:var(--acc);background:var(--card2);font-weight:700}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.box{width:100%;max-width:380px;text-align:center}
+.box .logo{font-size:54px}
+.box button,.box .btn{width:100%;margin-top:8px}
+.err{color:var(--bad);min-height:20px;font-size:13px}
+.modal{position:fixed;inset:0;background:#3a2a2e99;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.mbox{background:var(--bg);border-radius:24px 24px 0 0;padding:18px;width:100%;max-width:560px;max-height:92vh;overflow:auto}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--tx);color:#fff;padding:10px 18px;border-radius:99px;z-index:50;max-width:90%}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}.stat b{display:block;font-size:21px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:8px 0}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:10px;color:var(--mut)}
+.bar i{display:block;width:100%;background:linear-gradient(var(--acc2),var(--acc));border-radius:99px 99px 0 0;min-height:2px}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.menu button{padding:18px 8px;font-size:14px;border-radius:20px}
+.menu button span{display:block;font-size:26px}
+.staffbtn{display:block;width:100%;text-align:left}
+.staffbtn small{float:right;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/* ================= CONFIG ================= */
+// Must match the app name you list in the 24PCM control panel (not case sensitive)
+const APP_NAME = "Modern Salon System";
+const WHATSAPP = "254740185347";
+
+// 24PCM control panel project (checks ownership codes)
+const PCM_CONFIG = {
+  apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y",
+  authDomain: "pcm-control-panel.firebaseapp.com",
+  projectId: "pcm-control-panel",
+  storageBucket: "pcm-control-panel.firebasestorage.app",
+  messagingSenderId: "770132424364",
+  appId: "1:770132424364:web:ea7f471a4eddc672cb5109"
+};
+
+// Each BUYER's own Firebase project. Paste the buyer's config here before handing over the app.
+// While apiKey still starts with PASTE, the app stores data on the phone only (local mode).
+const BUYER_CONFIG = {
+  apiKey: "PASTE_BUYER_API_KEY",
+  authDomain: "PASTE",
+  projectId: "PASTE",
+  storageBucket: "PASTE",
+  messagingSenderId: "PASTE",
+  appId: "PASTE"
+};
+
+const OFFLINE_GRACE_DAYS = 7;
+const MAX_DEVICES = 2;
+
+/* ================= HELPERS ================= */
+const CLOUD = !String(BUYER_CONFIG.apiKey).startsWith("PASTE");
+const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+const MODE = DEMO ? "demo" : (CLOUD ? "cloud" : "local");
+const $ = s => document.querySelector(s);
+const root = $("#root");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+function fmtMoney(n){ n = Math.round((n || 0) * 100) / 100; return "KES " + n.toLocaleString("en-KE"); }
+const fmtDate = ts => new Date(ts).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const startOfDay = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function lsGet(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+const toast = m => { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+function modal(html){ const m = document.createElement("div"); m.className = "modal"; m.innerHTML = `<div class="mbox">${html}</div>`; m.addEventListener("click", e => { if (e.target === m) m.remove(); }); document.body.appendChild(m); return m; }
+const closeModals = () => document.querySelectorAll(".modal").forEach(m => m.remove());
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+
+let DEVICE = lsGet("sal_device", null);
+if (!DEVICE) { DEVICE = "d_" + uid(); lsSet("sal_device", DEVICE); }
+const PWA = { icon: "💇", bg: "#fbf5f2", short: "Salon" };
+let DEFER = null;
+
+/* ================= LANGUAGE ================= */
+const I = {
+en: { tip:"Tip", mins:"min", duration:"Duration (minutes)", notes:"Notes (hair type, allergies, preferences)", lastvisit:"Last visit", tips:"Tips", today2:"Today", tomorrow:"Tomorrow", upcoming:"Upcoming", tocollect:"To collect", sales:"Sales", queue:"Bookings", clients:"Clients", stock:"Stock", more:"More", expenses:"Expenses", reports:"Reports", staff:"Staff", settings:"Settings",
+  services:"Services", products:"Products", barber:"Stylist", walkin:"Walk-in", cash:"Cash", mpesa:"M-Pesa", total:"Total", complete:"Complete sale", empty:"Tap a service or product to add it",
+  qty:"Qty", price:"Price", name:"Name", phone:"Phone", ref:"M-Pesa code (optional)", save:"Save", cancel:"Cancel", add:"Add", edit:"Edit", del:"Delete", search:"Search",
+  lowstock:"Low stock", addstock:"Add stock", item:"Item", alertbelow:"Alert below", category:"Category", note:"Note", amount:"Amount", count:"Count",
+  today:"Today", d7:"Last 7 days", d30:"Last 30 days", profit:"Profit (after commission)", top:"Top services", bymethod:"By payment", commission:"Commission", cuts:"Services",
+  role:"Role", owner:"Owner", barberrole:"Stylist", attendant:"Attendant", pin:"PIN (4 digits)", shopname:"Salon name", switchuser:"Switch user", export:"Export sales (CSV)",
+  activate:"Activate", needcode:"Enter your ownership code", getcode:"Get a code on WhatsApp", demo:"Demo mode: sample data, nothing is saved", login:"Choose user", wrongpin:"Wrong PIN",
+  createowner:"Create the owner account", sale_saved:"Sale saved", noitems:"Add at least one item", language:"Language", noclient:"No clients yet", noexp:"No expenses yet", nostock:"No stock items",
+  newclient:"New client", newitem:"New stock item", newexp:"New expense", newstaff:"New staff member", newprod:"New service or product", linkstock:"Uses stock item", none:"None", kind:"Type", service:"Service", product:"Product",
+  email:"Owner email", password:"Password", signin:"Sign in", getcode2:"", locked:"Connect to the internet to verify your license", retry:"Try again", paid:"Paid", pinfail:"PIN must be 4 digits",
+  pinmatch:"PINs do not match", nameReq:"Name is required", saved:"Saved", confirmDel:"Delete this?", sales_today:"Sales today", void:"Void sale", confirmVoid:"Cancel this sale? Stock and loyalty will be restored.",
+  voided:"Sale cancelled", poweredby:"Powered by 24PCM", newpin:"New PIN", resetpin:"Reset PIN", rent:"Rent", elec:"Electricity", water:"Water", supplies:"Supplies", salaries:"Salaries", repairs:"Repairs", other:"Other",
+  waiting:"Waiting", serving:"In service", start:"Start", checkout:"Checkout", booking:"Date and time", noqueue:"No bookings", booked:"Booked", remind:"Remind", addqueue:"New booking",
+  service1:"Service", loyalty:"Loyalty: free service after how many visits", points:"Visits", freeready:"Free service ready", usefree:"Use free service", discount:"Discount", myearn:"My earnings today",
+  install:"Install app on this phone", installhint:"In Chrome tap the menu (three dots), then Add to Home screen", commissionpct:"Commission % for this stylist", done:"Done today", mine:"Shop keeps", sub:"Subtotal", unassigned:"No stylist" },
+sw: { tip:"Bakshishi", mins:"dak", duration:"Muda (dakika)", notes:"Maelezo (aina ya nywele, mzio, mapendeleo)", lastvisit:"Ziara ya mwisho", tips:"Bakshishi", today2:"Leo", tomorrow:"Kesho", upcoming:"Zijazo", tocollect:"Kukusanya", sales:"Mauzo", queue:"Miadi", clients:"Wateja", stock:"Bidhaa", more:"Zaidi", expenses:"Matumizi", reports:"Ripoti", staff:"Wafanyakazi", settings:"Mipangilio",
+  services:"Huduma", products:"Bidhaa", barber:"Msusi", walkin:"Mteja wa kawaida", cash:"Taslimu", mpesa:"M-Pesa", total:"Jumla", complete:"Kamilisha mauzo", empty:"Gusa huduma au bidhaa kuongeza",
+  qty:"Idadi", price:"Bei", name:"Jina", phone:"Simu", ref:"Msimbo wa M-Pesa (hiari)", save:"Hifadhi", cancel:"Ghairi", add:"Ongeza", edit:"Hariri", del:"Futa", search:"Tafuta",
+  lowstock:"Hifadhi ndogo", addstock:"Ongeza hifadhi", item:"Kitu", alertbelow:"Onya chini ya", category:"Aina", note:"Maelezo", amount:"Kiasi", count:"Idadi",
+  today:"Leo", d7:"Siku 7 zilizopita", d30:"Siku 30 zilizopita", profit:"Faida (baada ya kamisheni)", top:"Huduma maarufu", bymethod:"Kwa njia ya malipo", commission:"Kamisheni", cuts:"Huduma",
+  role:"Wadhifa", owner:"Mmiliki", barberrole:"Msusi", attendant:"Mhudumu", pin:"PIN (tarakimu 4)", shopname:"Jina la saluni", switchuser:"Badilisha mtumiaji", export:"Pakua mauzo (CSV)",
+  activate:"Washa", needcode:"Weka msimbo wako wa umiliki", getcode:"Pata msimbo kupitia WhatsApp", demo:"Hali ya majaribio: data ya mfano, hakuna kinachohifadhiwa", login:"Chagua mtumiaji", wrongpin:"PIN si sahihi",
+  createowner:"Unda akaunti ya mmiliki", sale_saved:"Mauzo yamehifadhiwa", noitems:"Ongeza angalau kitu kimoja", language:"Lugha", noclient:"Hakuna wateja bado", noexp:"Hakuna matumizi bado", nostock:"Hakuna bidhaa kwenye hifadhi",
+  newclient:"Mteja mpya", newitem:"Bidhaa mpya ya hifadhi", newexp:"Matumizi mapya", newstaff:"Mfanyakazi mpya", newprod:"Huduma au bidhaa mpya", linkstock:"Hutumia hifadhi", none:"Hakuna", kind:"Aina", service:"Huduma", product:"Bidhaa",
+  email:"Barua pepe ya mmiliki", password:"Nenosiri", signin:"Ingia", getcode2:"", locked:"Unganisha intaneti ili kuthibitisha leseni yako", retry:"Jaribu tena", paid:"Imelipwa", pinfail:"PIN lazima iwe tarakimu 4",
+  pinmatch:"PIN hazilingani", nameReq:"Jina linahitajika", saved:"Imehifadhiwa", confirmDel:"Futa hii?", sales_today:"Mauzo ya leo", void:"Futa mauzo", confirmVoid:"Ghairi mauzo haya? Hifadhi na pointi zitarudishwa.",
+  voided:"Mauzo yamefutwa", poweredby:"Imeletwa na 24PCM", newpin:"PIN mpya", resetpin:"Weka PIN upya", rent:"Kodi", elec:"Umeme", water:"Maji", supplies:"Vifaa", salaries:"Mishahara", repairs:"Matengenezo", other:"Nyingine",
+  waiting:"Anasubiri", serving:"Anahudumiwa", start:"Anza", checkout:"Lipa", booking:"Tarehe na saa", noqueue:"Hakuna miadi", booked:"Ameweka miadi", remind:"Kumbusha", addqueue:"Miadi mpya",
+  service1:"Huduma", loyalty:"Uaminifu: huduma ya bure baada ya ziara ngapi", points:"Ziara", freeready:"Huduma ya bure tayari", usefree:"Tumia huduma ya bure", discount:"Punguzo", myearn:"Mapato yangu leo",
+  install:"Weka programu kwenye simu hii", installhint:"Kwenye Chrome gusa menyu (nukta tatu), kisha Add to Home screen", commissionpct:"Asilimia ya kamisheni ya msusi huyu", done:"Wamekamilika leo", mine:"Kinyozi kinabaki", sub:"Jumla ndogo", unassigned:"Hakuna msusi" }
+};
+let lang = lsGet("sal_lang", "en");
+const t = k => (I[lang] && I[lang][k]) || I.en[k] || k;
+
+/* ================= DATA LAYER ================= */
+const COLS = ["sales", "customers", "stock", "expenses", "queue", "staff"];
+const DEFAULTS = {
+  name: "My Salon", phone: "", loyaltyEvery: 10,
+  items: [
+    { id: "wb", name: "Wash and blow-dry", price: 500, mins: 45, kind: "service", stockId: "" },
+    { id: "br", name: "Braids", price: 1500, mins: 180, kind: "service", stockId: "" },
+    { id: "wv", name: "Weave install", price: 2000, mins: 120, kind: "service", stockId: "" },
+    { id: "rl", name: "Relaxer", price: 1200, mins: 90, kind: "service", stockId: "" },
+    { id: "tr", name: "Trim", price: 300, mins: 30, kind: "service", stockId: "" },
+    { id: "mn", name: "Manicure", price: 500, mins: 45, kind: "service", stockId: "" },
+    { id: "pd", name: "Pedicure", price: 700, mins: 60, kind: "service", stockId: "" },
+    { id: "mk", name: "Makeup", price: 1500, mins: 60, kind: "service", stockId: "" },
+    { id: "oil", name: "Hair oil", price: 350, mins: 0, kind: "product", stockId: "oil" },
+    { id: "sh", name: "Shampoo", price: 450, mins: 0, kind: "product", stockId: "sh" }
+  ]
+};
+const DEFAULT_STOCK = [
+  { id: "oil", name: "Hair oil", qty: 15, low: 4 },
+  { id: "sh", name: "Shampoo", qty: 10, low: 3 },
+  { id: "wvh", name: "Weave hair packs", qty: 20, low: 5 }
+];
+let DB = {}; COLS.forEach(c => DB[c] = []); DB.settings = JSON.parse(JSON.stringify(DEFAULTS));
+let sdb = null, sauth = null, pdb = null;
+const lsKey = c => `sal_${MODE}_${c}`;
+
+async function loadAll(){
+  if (MODE === "cloud") {
+    for (const c of COLS) { const s = await getDocs(collection(sdb, c)); DB[c] = s.docs.map(d => d.data()); }
+    const st = await getDoc(doc(sdb, "meta", "settings"));
+    if (st.exists()) DB.settings = { ...DB.settings, ...st.data() };
+  } else if (MODE === "local") {
+    COLS.forEach(c => DB[c] = lsGet(lsKey(c), []));
+    DB.settings = { ...DB.settings, ...lsGet(lsKey("settings"), {}) };
+  }
+  if (!DB.stock.length && !DB.staff.length && MODE !== "demo") { for (const s of DEFAULT_STOCK) await save("stock", { ...s }); }
+}
+async function save(col, item){
+  const i = DB[col].findIndex(x => x.id === item.id);
+  if (i >= 0) DB[col][i] = item; else DB[col].push(item);
+  if (MODE === "cloud") { try { await setDoc(doc(sdb, col, item.id), item); } catch (e) { console.error(e); toast("Could not save online"); } }
+  else if (MODE === "local") lsSet(lsKey(col), DB[col]);
+}
+async function remove(col, id){
+  DB[col] = DB[col].filter(x => x.id !== id);
+  if (MODE === "cloud") { try { await deleteDoc(doc(sdb, col, id)); } catch (e) { console.error(e); } }
+  else if (MODE === "local") lsSet(lsKey(col), DB[col]);
+}
+async function saveSettings(){
+  if (MODE === "cloud") { try { await setDoc(doc(sdb, "meta", "settings"), DB.settings); } catch (e) { console.error(e); } }
+  else if (MODE === "local") lsSet(lsKey("settings"), DB.settings);
+}
+
+function seedDemo(){
+  DB.settings = JSON.parse(JSON.stringify(DEFAULTS)); DB.settings.name = "Demo Salon";
+  DB.stock = [{ id: "oil", name: "Hair oil", qty: 3, low: 4 }, { id: "sh", name: "Shampoo", qty: 10, low: 3 }, { id: "wvh", name: "Weave hair packs", qty: 20, low: 5 }];
+  DB.staff = [{ id: "demo", name: "Demo Owner", role: "owner", commission: 0 }, { id: "b1", name: "Grace", role: "barber", commission: 40 }, { id: "b2", name: "Linet", role: "barber", commission: 35 }];
+  const names = ["Faith Achieng", "Mercy W.", "Joy Akinyi", "Naomi", "Esther", "Diana"], notes = ["Sensitive scalp, no relaxer", "Likes knotless braids", "", "Prefers Grace", "", ""];
+  DB.customers = names.map((n, i) => ({ id: "c" + i, name: n, phone: "07" + (10000000 + i * 1234567), points: i === 0 ? 10 : i * 2, notes: notes[i] }));
+  const now = Date.now(), I2 = DB.settings.items; DB.sales = []; DB.expenses = []; DB.queue = [];
+  for (let d = 6; d >= 0; d--) for (let k = 0; k < 4; k++) {
+    const it = I2[(d + k) % 8], ts = startOfDay(now) - d * 864e5 + (9 + k * 2) * 36e5, br = DB.staff[1 + ((d + k) % 2)], tip = k % 2 ? 50 : 0;
+    DB.sales.push({ id: "s" + d + k, ts, items: [{ id: it.id, name: it.name, price: it.price, qty: 1, kind: "service" }], discount: 0, total: it.price, tip, method: k % 3 === 0 ? "mpesa" : "cash", customerId: "c" + ((d + k) % 6), barberId: br.id, barberName: br.name, commission: Math.round(it.price * num(br.commission) / 100), staffName: "Demo Owner", pt: 1, free: false });
+  }
+  [["Rent", 3000], ["Electricity", 400], ["Supplies", 700]].forEach((e, i) => DB.expenses.push({ id: "e" + i, ts: now - i * 864e5, category: e[0], note: "", amount: e[1] }));
+  const at = h => startOfDay(now) + h * 36e5;
+  DB.queue = [
+    { id: "q1", ts: now, when: at(9), name: "Faith Achieng", phone: "0711234567", serviceId: "br", barberId: "b1", barberName: "Grace", status: "serving", kind: "booked" },
+    { id: "q2", ts: now, when: at(11.5), name: "Mercy W.", phone: "0722345678", serviceId: "mn", barberId: "b2", barberName: "Linet", status: "waiting", kind: "booked" },
+    { id: "q3", ts: now, when: at(14), name: "Joy Akinyi", phone: "0733456789", serviceId: "wb", barberId: "b1", barberName: "Grace", status: "waiting", kind: "booked" },
+    { id: "q4", ts: now, when: startOfDay(now) + 864e5 + 10 * 36e5, name: "Naomi", phone: "0744567890", serviceId: "wv", barberId: "b2", barberName: "Linet", status: "waiting", kind: "booked" }
+  ];
+}
+
+/* ================= STATE ================= */
+const S = { user: null, view: "sales", cart: {}, cust: "", barber: "", pay: "cash", ref: "", free: false, tip: "", day: 0, q: "", period: 1, pickId: null };
+const OWNER_ONLY = ["expenses", "reports", "staff", "settings"];
+const item = id => DB.settings.items.find(p => p.id === id);
+const stockItem = id => DB.stock.find(s => s.id === id);
+const lowItems = () => DB.stock.filter(s => num(s.qty) <= num(s.low));
+const custOf = id => DB.customers.find(c => c.id === id);
+const custName = id => custOf(id)?.name || t("walkin");
+const isOwner = () => S.user?.role === "owner";
+const cutters = () => DB.staff.filter(s => s.role === "barber" || s.role === "owner");
+const lastVisit = id => { const v = DB.sales.filter(x => x.customerId === id).map(x => x.ts); return v.length ? Math.max(...v) : 0; };
+const waNum = p => { p = String(p || "").replace(/\D/g, ""); return p.startsWith("0") ? "254" + p.slice(1) : p; };
+const roleKey = r => r === "barber" ? "barberrole" : r;
+
+
+/* ================= LICENSE GATE ================= */
+async function checkLicense(code){
+  const snap = await withTimeout(getDoc(doc(pdb, "codes", code)), 9000);
+  if (!snap.exists()) return { ok: false, msg: "Code not found" };
+  const d = snap.data();
+  if (d.status === "revoked") return { ok: false, msg: "This code has been revoked" };
+  if ((d.appName || "").toLowerCase() !== APP_NAME.toLowerCase()) return { ok: false, msg: "This code is for a different system" };
+  if (d.expiresAt && new Date(d.expiresAt + "T23:59:59") < new Date()) return { ok: false, msg: "This code has expired" };
+  const devices = d.devices || [];
+  let list = devices;
+  if (!devices.includes(DEVICE)) {
+    if (devices.length >= MAX_DEVICES) return { ok: false, msg: `This code is already used on ${MAX_DEVICES} devices` };
+    list = [...devices, DEVICE];
+  }
+  await withTimeout(updateDoc(snap.ref, { status: "used", devices: list, lastSeen: Date.now() }), 9000);
+  return { ok: true };
+}
+function showActivation(msg){
+  const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I need an ownership code for: " + APP_NAME)}`;
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">💇</div><h1>${esc(APP_NAME)}</h1>
+    <p class="mut" style="margin:6px 0 14px">${t("needcode")}</p>
+    <input id="code" placeholder="PCM-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" style="text-align:center;letter-spacing:1px">
+    <div class="err" id="err">${esc(msg || "")}</div>
+    <button class="pri" id="act">${t("activate")}</button>
+    <a class="btn ghost" target="_blank" href="${wa}">${t("getcode")}</a>
+    <p class="mut small" style="margin-top:18px">${t("poweredby")}</p></div></div>`;
+  $("#act").onclick = async () => {
+    const code = $("#code").value.trim().toUpperCase();
+    if (!code) return;
+    $("#act").disabled = true; $("#err").textContent = "";
+    try {
+      const r = await checkLicense(code);
+      if (!r.ok) { $("#act").disabled = false; $("#err").textContent = r.msg; return; }
+      lsSet("sal_license", { code, checkedAt: Date.now() });
+      afterGate();
+    } catch (e) { console.error(e); $("#act").disabled = false; $("#err").textContent = "Could not reach 24PCM. Check your internet and try again."; }
+  };
+}
+function showLocked(){
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">📡</div><h1>${t("locked")}</h1>
+    <button class="pri" onclick="location.reload()">${t("retry")}</button></div></div>`;
+}
+async function gate(){
+  pdb = getFirestore(initializeApp(PCM_CONFIG, "pcm"));
+  const lic = lsGet("sal_license", null);
+  if (!lic) { showActivation(); return; }
+  try {
+    const r = await checkLicense(lic.code);
+    if (r.ok) { lic.checkedAt = Date.now(); lsSet("sal_license", lic); afterGate(); return; }
+    try { localStorage.removeItem("sal_license"); } catch {}
+    showActivation(r.msg);
+  } catch (e) {
+    console.error(e);
+    if (Date.now() - (lic.checkedAt || 0) < OFFLINE_GRACE_DAYS * 864e5) afterGate(); else showLocked();
+  }
+}
+
+/* ================= CLOUD LOGIN + STAFF LOGIN ================= */
+async function afterGate(){
+  if (CLOUD) {
+    const app = initializeApp(BUYER_CONFIG, "station");
+    sdb = getFirestore(app); sauth = getAuth(app);
+    await new Promise(res => onAuthStateChanged(sauth, u => { if (u) res(); else showCloudLogin(); }));
+  }
+  root.innerHTML = `<div class="center"><div class="box mut">…</div></div>`;
+  await loadAll();
+  showLogin();
+}
+function showCloudLogin(msg){
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">🔐</div><h1>${t("signin")}</h1>
+    <label style="text-align:left">${t("email")}</label><input id="em" type="email">
+    <label style="text-align:left">${t("password")}</label><input id="pw" type="password">
+    <div class="err">${esc(msg || "")}</div><button class="pri" id="go">${t("signin")}</button></div></div>`;
+  $("#go").onclick = async () => { try { await signInWithEmailAndPassword(sauth, $("#em").value.trim(), $("#pw").value); } catch { showCloudLogin("Sign in failed"); } };
+}
+async function hashPin(pin, salt){
+  try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  catch { return salt + ":" + pin; }
+}
+function showLogin(msg){
+  if (!DB.staff.length) return showCreateOwner();
+  S.pickId = null;
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">💇</div><h1>${esc(DB.settings.name)}</h1>
+    <p class="mut" style="margin:6px 0 14px">${t("login")}</p>
+    ${DB.staff.map(s => `<button class="staffbtn" data-a="pick" data-id="${s.id}">${esc(s.name)} <small>${t(roleKey(s.role))}</small></button>`).join("")}
+    <div class="err">${esc(msg || "")}</div><p class="mut small">${t("poweredby")}</p></div></div>`;
+}
+function showPin(id, msg){
+  const s = DB.staff.find(x => x.id === id); if (!s) return showLogin();
+  S.pickId = id;
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">🔑</div><h1>${esc(s.name)}</h1>
+    <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:26px;letter-spacing:8px" autofocus>
+    <div class="err">${esc(msg || "")}</div><button class="pri" data-a="pinok">OK</button><button class="ghost" data-a="back">${t("cancel")}</button></div></div>`;
+  setTimeout(() => $("#pin")?.focus(), 50);
+  $("#pin").addEventListener("keydown", e => { if (e.key === "Enter") actions.pinok(); });
+}
+function showCreateOwner(msg){
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">👤</div><h1>${t("createowner")}</h1>
+    <label style="text-align:left">${t("shopname")}</label><input id="sn" value="${esc(DB.settings.name)}">
+    <label style="text-align:left">${t("name")}</label><input id="on">
+    <label style="text-align:left">${t("pin")}</label><input id="p1" type="password" inputmode="numeric" maxlength="4">
+    <label style="text-align:left">${t("pin")}</label><input id="p2" type="password" inputmode="numeric" maxlength="4">
+    <div class="err">${esc(msg || "")}</div><button class="pri" data-a="mkowner">${t("save")}</button></div></div>`;
+}
+function startApp(user){
+  S.user = user; S.view = "sales"; if (user.role === "barber") S.barber = user.id;
+  render();
+}
+
+/* ================= RENDER ================= */
+function shell(body){
+  const low = lowItems().length, role = S.user.role;
+  const navItems = role === "barber" ? [["sales", "💅", t("sales")], ["queue", "📅", t("queue")], ["more", "☰", t("more")]]
+    : [["sales", "💅", t("sales")], ["queue", "📅", t("queue")], ["customers", "👥", t("clients")], ["stock", "📦", t("stock")], ["more", "☰", t("more")]];
+  const active = ["expenses", "reports", "staff", "settings"].includes(S.view) ? "more" : S.view;
+  return `${DEMO ? `<div class="banner demo">${t("demo")}</div>` : ""}
+  <header><div><b>${esc(DB.settings.name)}</b><small>${esc(S.user.name)}</small></div>
+  <div class="hr"><button class="sm ghost" data-a="lang">${lang === "en" ? "SW" : "EN"}</button></div></header>
+  ${low && role !== "barber" ? `<div class="banner">⚠ ${t("lowstock")}: ${lowItems().map(s => esc(s.name)).join(", ")}</div>` : ""}
+  <div class="wrap">${body}</div>
+  <nav>${navItems.map(n => `<button class="${active === n[0] ? "on" : ""}" data-a="nav" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>`;
+}
+function render(){
+  if (!S.user) return;
+  const views = { sales: vSales, queue: vQueue, customers: vCust, stock: vStock, more: vMore, expenses: vExp, reports: vRep, staff: vStaff, settings: vSet };
+  root.innerHTML = shell((views[S.view] || vSales)());
+}/* ---- Sales ---- */
+function cartLines(){ return Object.entries(S.cart).filter(([, q]) => q > 0).map(([id, q]) => { const p = item(id); return p ? { id, name: p.name, price: p.price, qty: q, kind: p.kind, stockId: p.stockId } : null; }).filter(Boolean); }
+const loyaltyDue = () => { const c = custOf(S.cust); return !!c && num(c.points) >= num(DB.settings.loyaltyEvery) && num(DB.settings.loyaltyEvery) > 0; };
+function cartSub(){ return cartLines().reduce((a, l) => a + l.price * l.qty, 0); }
+function cartDiscount(){
+  if (!S.free || !loyaltyDue()) return 0;
+  const sv = cartLines().filter(l => l.kind === "service").map(l => l.price);
+  return sv.length ? Math.min(...sv) : 0;
+}
+const cartTotal = () => cartSub() - cartDiscount();
+function myEarn(){
+  const from = startOfDay(Date.now()), mine = DB.sales.filter(s => s.ts >= from && s.barberId === S.user.id);
+  return { n: mine.reduce((a, s) => a + s.items.filter(i => i.kind === "service").reduce((x, i) => x + i.qty, 0), 0), c: mine.reduce((a, s) => a + num(s.commission), 0) };
+}
+function tile(p){ return `<div class="svc" data-a="add" data-id="${p.id}"><div class="grow"><b>${esc(p.name)}</b><div class="mut small">${p.kind === "service" && p.mins ? p.mins + " " + t("mins") + " · " : ""}${fmtMoney(p.price)}</div></div>${S.cart[p.id] ? `<span class="qb">${S.cart[p.id]}</span>` : ""}<span class="plus">+</span></div>`; }
+function vSales(){
+  const lines = cartLines(), I2 = DB.settings.items, cc = cutters(), c = custOf(S.cust), me = S.user.role === "barber" ? myEarn() : null;
+  return `${me ? `<div class="card row sb"><div><span class="mut small">${t("myearn")}</span><div class="total" style="font-size:20px">${fmtMoney(me.c)}</div></div><span class="badge">${me.n} ${t("cuts")}</span></div>` : ""}
+  <h2 style="margin-top:0">${t("services")}</h2><div class="svcs">${I2.filter(p => p.kind === "service").map(tile).join("")}</div>
+  ${I2.some(p => p.kind === "product") ? `<h2>${t("products")}</h2><div class="svcs">${I2.filter(p => p.kind === "product").map(tile).join("")}</div>` : ""}
+  <h2>${t("sales")}</h2>
+  <div class="card">
+    ${lines.length ? lines.map(l => `<div class="line"><div class="grow">${esc(l.name)}<div class="mut small">${fmtMoney(l.price)}</div></div>
+      <input type="number" min="0" step="1" value="${l.qty}" data-q="${l.id}"><b>${fmtMoney(l.price * l.qty)}</b></div>`).join("") : `<p class="mut">${t("empty")}</p>`}
+    <label style="margin-top:12px">${t("barber")}</label>
+    <select data-s="barber"><option value="">${t("unassigned")}</option>${cc.map(b => `<option value="${b.id}" ${S.barber === b.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select>
+    <label>${t("clients")}</label>
+    <select data-s="cust"><option value="">${t("walkin")}</option>${DB.customers.map(x => `<option value="${x.id}" ${S.cust === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+    ${c ? `<div class="mut small" style="margin:-4px 0 8px">${t("points")}: ${num(c.points)} / ${DB.settings.loyaltyEvery}</div>` : ""}
+    ${loyaltyDue() ? `<div class="pills"><div class="pill ${S.free ? "on" : ""}" data-a="free">🎁 ${t("usefree")}</div></div>` : ""}
+    <div class="pills"><div class="pill ${S.pay === "cash" ? "on" : ""}" data-a="pay" data-v="cash">💵 ${t("cash")}</div><div class="pill ${S.pay === "mpesa" ? "on" : ""}" data-a="pay" data-v="mpesa">📱 ${t("mpesa")}</div></div>
+    ${S.pay === "mpesa" ? `<label>${t("ref")}</label><input data-s="ref" value="${esc(S.ref)}" autocapitalize="characters">` : ""}
+    ${cartDiscount() ? `<div class="row sb"><span class="mut">${t("discount")}</span><b>- ${fmtMoney(cartDiscount())}</b></div>` : ""}
+    <div class="row sb"><span class="mut">${t("total")}</span><span class="total">${fmtMoney(cartTotal())}</span></div>
+    <label style="margin-top:8px">${t("tip")} (KES)</label><input data-s="tip" type="number" inputmode="numeric" value="${esc(S.tip)}" placeholder="0">
+    <div class="row sb"><span class="mut">${t("tocollect")}</span><b id="tc">${fmtMoney(cartTotal() + num(S.tip))}</b></div>
+    <button class="pri" style="width:100%;margin-top:10px" data-a="done">${t("complete")}</button>
+  </div>
+  ${vRecent()}`;
+}
+function vRecent(){
+  const own = isOwner(), from = startOfDay(Date.now());
+  const src = S.user.role === "barber" ? DB.sales.filter(s => s.barberId === S.user.id) : DB.sales;
+  const rec = [...src].sort((a, b) => b.ts - a.ts).slice(0, 8);
+  if (!rec.length) return "";
+  return `<h2>${t("sales_today")}: ${fmtMoney(src.filter(s => s.ts >= from).reduce((a, s) => a + s.total, 0))}</h2>` +
+    rec.map(s => `<div class="card row sb"><div><b>${fmtMoney(s.total)}</b> <span class="badge">${t(s.method)}</span>${num(s.tip) ? ` <span class="badge ok">${t("tip")} ${fmtMoney(s.tip)}</span>` : ""}<div class="mut small">${s.items.map(i => i.qty + "× " + esc(i.name)).join(", ")}</div><div class="mut small">${fmtDate(s.ts)} · ${esc(s.barberName || "—")} · ${esc(custName(s.customerId))}</div></div>${own ? `<button class="sm bad" data-a="voidsale" data-id="${s.id}">${t("void")}</button>` : ""}</div>`).join("");
+}
+async function adjStock(id, delta){
+  const s = stockItem(id); if (!s) return;
+  s.qty = num(s.qty) + delta; await save("stock", s);
+  if (delta < 0 && s.qty <= num(s.low)) toast(`${t("lowstock")}: ${s.name} (${s.qty})`);
+}
+async function completeSale(){
+  const lines = cartLines();
+  if (!lines.length) return toast(t("noitems"));
+  const disc = cartDiscount(), total = cartSub() - disc, br = DB.staff.find(x => x.id === S.barber);
+  const svcTotal = lines.filter(l => l.kind === "service").reduce((a, l) => a + l.price * l.qty, 0);
+  const hasSvc = lines.some(l => l.kind === "service"), used = disc > 0, c = custOf(S.cust);
+  const commission = br ? Math.round(Math.max(0, svcTotal - disc) * num(br.commission) / 100) : 0;
+  const pt = c && hasSvc && !used ? 1 : 0;
+  const sale = { id: uid(), ts: Date.now(), items: lines.map(l => ({ id: l.id, name: l.name, price: l.price, qty: l.qty, kind: l.kind })), discount: disc, total, method: S.pay, mpesaRef: S.ref.trim(), customerId: S.cust,
+    barberId: br ? br.id : "", barberName: br ? br.name : "", commission, staffName: S.user.name, pt, free: used, tip: num(S.tip) };
+  await save("sales", sale);
+  for (const l of lines) if (l.stockId && l.kind === "product") await adjStock(l.stockId, -l.qty);
+  if (c) { c.points = num(c.points) + pt - (used ? num(DB.settings.loyaltyEvery) : 0); await save("customers", c); }
+  S.cart = {}; S.ref = ""; S.pay = "cash"; S.cust = ""; S.free = false; S.tip = "";
+  toast(t("sale_saved")); render();
+}
+
+/* ---- Queue ---- */
+function vQueue(){
+  const d0 = startOfDay(Date.now()), D = 864e5;
+  const rng = S.day === 0 ? [0, d0 + D] : S.day === 1 ? [d0 + D, d0 + 2 * D] : [d0 + 2 * D, 9e15];
+  const list = DB.queue.filter(q => q.when >= rng[0] && q.when < rng[1] || (S.day === 0 && q.status !== "done" && q.when < d0)).sort((a, b) => a.when - b.when);
+  const tm = ts => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return `<div class="row sb"><h2 style="margin:0">${t("queue")}</h2><button class="pri sm" data-a="newq">+ ${t("addqueue")}</button></div><div style="height:8px"></div>
+  <div class="pills"><div class="pill ${S.day === 0 ? "on" : ""}" data-a="day" data-v="0">${t("today2")}</div><div class="pill ${S.day === 1 ? "on" : ""}" data-a="day" data-v="1">${t("tomorrow")}</div><div class="pill ${S.day === 2 ? "on" : ""}" data-a="day" data-v="2">${t("upcoming")}</div></div>` +
+    (list.length ? list.map(q => { const it = item(q.serviceId); return `<div class="appt ${q.status}"><div class="time">${tm(q.when)}<small>${S.day === 2 ? new Date(q.when).toLocaleDateString([], { day: "numeric", month: "short" }) : (it?.mins ? it.mins + " " + t("mins") : "")}</small></div>
+      <div class="grow"><div class="row sb"><b>${esc(q.name)}</b>${q.status !== "waiting" ? `<span class="badge ${q.status === "done" ? "ok" : "warn"}">${q.status === "done" ? "✓" : t(q.status)}</span>` : ""}</div>
+      <div>${esc(it?.name || "")}${q.barberName ? " · 💇 " + esc(q.barberName) : ""}</div>${q.phone ? `<div class="mut small">${esc(q.phone)}</div>` : ""}
+      ${q.status !== "done" ? `<div class="row" style="margin-top:8px">${q.phone ? `<a class="btn sm" href="tel:${esc(q.phone)}">📞</a><a class="btn sm" target="_blank" href="https://wa.me/${waNum(q.phone)}?text=${encodeURIComponent("Hello " + q.name + ", reminder of your appointment at " + DB.settings.name + " at " + new Date(q.when).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }))}">💬 ${t("remind")}</a>` : ""}
+      ${q.status === "waiting" ? `<button class="sm" data-a="qstart" data-id="${q.id}">${t("start")}</button>` : ""}
+      <button class="sm pri" data-a="qcheck" data-id="${q.id}">${t("checkout")}</button><button class="sm bad" data-a="qdel" data-id="${q.id}">${t("del")}</button></div>` : ""}</div></div>`; }).join("") : `<p class="mut">${t("noqueue")}</p>`);
+}
+function queueForm(){
+  const m = modal(`<h2 style="margin-top:0">${t("addqueue")}</h2><label>${t("name")}</label><input id="qn"><label>${t("phone")}</label><input id="qp" type="tel">
+    <label>${t("service1")}</label><select id="qs">${DB.settings.items.filter(p => p.kind === "service").map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>
+    <label>${t("barber")}</label><select id="qb"><option value="">${t("unassigned")}</option>${cutters().map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select>
+    <label>${t("booking")}</label><input id="qw" type="datetime-local" value="${(() => { const d = new Date(Math.ceil(Date.now() / 18e5) * 18e5); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); })()}">
+    <div class="row"><button class="pri grow" id="qv">${t("save")}</button><button class="ghost" id="qx">${t("cancel")}</button></div>`);
+  m.querySelector("#qx").onclick = () => m.remove();
+  m.querySelector("#qv").onclick = async () => {
+    const name = m.querySelector("#qn").value.trim(); if (!name) return toast(t("nameReq"));
+    const w = m.querySelector("#qw").value, bid = m.querySelector("#qb").value, b = DB.staff.find(x => x.id === bid);
+    await save("queue", { id: uid(), ts: Date.now(), when: w ? new Date(w).getTime() : Date.now(), name, phone: m.querySelector("#qp").value.trim(), serviceId: m.querySelector("#qs").value, barberId: bid, barberName: b ? b.name : "", status: "waiting", kind: w && new Date(w).getTime() > Date.now() + 18e5 ? "booked" : "walkin" });
+    m.remove(); render();
+  };
+}
+
+/* ---- Clients ---- */
+function vCust(){
+  const q = S.q.toLowerCase(), N = num(DB.settings.loyaltyEvery);
+  const list = DB.customers.filter(c => !q || c.name.toLowerCase().includes(q) || (c.phone || "").includes(q)).sort((a, b) => num(b.points) - num(a.points));
+  return `<div class="row"><input class="grow" style="margin:0" placeholder="${t("search")}" data-s="q" value="${esc(S.q)}"><button class="pri" data-a="newcust">+ ${t("add")}</button></div>
+  <div style="height:10px"></div>
+  ${list.length ? list.map(c => `<div class="card row sb"><div><b>${esc(c.name)}</b><div class="mut small">${esc(c.phone || "")} · ${t("points")}: ${num(c.points)}${lastVisit(c.id) ? " · " + t("lastvisit") + ": " + new Date(lastVisit(c.id)).toLocaleDateString([], { day: "numeric", month: "short" }) : ""}</div>${c.notes ? `<div class="small" style="margin-top:2px">📝 ${esc(c.notes)}</div>` : ""}${N > 0 && num(c.points) >= N ? `<span class="badge ok">🎁 ${t("freeready")}</span>` : ""}</div>
+    <button class="sm" data-a="editcust" data-id="${c.id}">${t("edit")}</button></div>`).join("") : `<p class="mut">${t("noclient")}</p>`}`;
+}
+function custForm(c){
+  const m = modal(`<h2 style="margin-top:0">${c ? t("edit") : t("newclient")}</h2>
+    <label>${t("name")}</label><input id="cn" value="${esc(c?.name)}"><label>${t("phone")}</label><input id="cp" type="tel" value="${esc(c?.phone)}">
+    <label>${t("notes")}</label><textarea id="cm" rows="3">${esc(c?.notes)}</textarea>
+    ${c && isOwner() ? `<label>${t("points")}</label><input id="cv" type="number" value="${num(c.points)}">` : ""}
+    <div class="row"><button class="pri grow" id="cs">${t("save")}</button>${c && isOwner() ? `<button class="bad" id="cd">${t("del")}</button>` : ""}<button class="ghost" id="cx">${t("cancel")}</button></div>`);
+  m.querySelector("#cx").onclick = () => m.remove();
+  m.querySelector("#cs").onclick = async () => {
+    const name = m.querySelector("#cn").value.trim(); if (!name) return toast(t("nameReq"));
+    const cv = m.querySelector("#cv");
+    await save("customers", { id: c?.id || uid(), name, phone: m.querySelector("#cp").value.trim(), points: cv ? num(cv.value) : (c?.points || 0), notes: m.querySelector("#cm").value.trim() }); m.remove(); render();
+  };
+  const d = m.querySelector("#cd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { await remove("customers", c.id); m.remove(); render(); } };
+}
+
+/* ---- Stock ---- */
+function vStock(){
+  return `<div class="row sb"><h2 style="margin:0">${t("stock")}</h2>${isOwner() ? `<button class="pri sm" data-a="newstock">+ ${t("add")}</button>` : ""}</div><div style="height:8px"></div>` +
+    (DB.stock.length ? DB.stock.map(s => `<div class="card row sb"><div><b>${esc(s.name)}</b><div class="mut small">${t("alertbelow")} ${s.low}</div></div>
+      <div class="row"><span class="total" style="font-size:20px;color:${num(s.qty) <= num(s.low) ? "var(--bad)" : "var(--ok)"}">${s.qty}</span>
+      <button class="sm pri" data-a="addstock" data-id="${s.id}">+</button>${isOwner() ? `<button class="sm" data-a="editstock" data-id="${s.id}">${t("edit")}</button>` : ""}</div></div>`).join("") : `<p class="mut">${t("nostock")}</p>`);
+}
+function addStockForm(s){
+  const m = modal(`<h2 style="margin-top:0">${t("addstock")}: ${esc(s.name)}</h2><label>${t("qty")}</label><input id="aq" type="number" inputmode="numeric">
+    <div class="row"><button class="pri grow" id="as">${t("save")}</button><button class="ghost" id="ax">${t("cancel")}</button></div>`);
+  m.querySelector("#ax").onclick = () => m.remove();
+  m.querySelector("#as").onclick = async () => { const q = num(m.querySelector("#aq").value); if (!q) return; await adjStock(s.id, q); m.remove(); render(); };
+}
+function stockForm(s){
+  const m = modal(`<h2 style="margin-top:0">${s ? t("edit") : t("newitem")}</h2><label>${t("name")}</label><input id="sn" value="${esc(s?.name)}">
+    <label>${t("count")}</label><input id="sq" type="number" value="${s ? s.qty : 0}"><label>${t("alertbelow")}</label><input id="sl" type="number" value="${s ? s.low : 5}">
+    <div class="row"><button class="pri grow" id="ss">${t("save")}</button>${s ? `<button class="bad" id="sd">${t("del")}</button>` : ""}<button class="ghost" id="sx">${t("cancel")}</button></div>`);
+  m.querySelector("#sx").onclick = () => m.remove();
+  m.querySelector("#ss").onclick = async () => {
+    const name = m.querySelector("#sn").value.trim(); if (!name) return toast(t("nameReq"));
+    await save("stock", { id: s?.id || uid(), name, qty: num(m.querySelector("#sq").value), low: num(m.querySelector("#sl").value) }); m.remove(); render();
+  };
+  const d = m.querySelector("#sd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { await remove("stock", s.id); m.remove(); render(); } };
+}
+
+/* ---- More ---- */
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+function vMore(){
+  const own = isOwner();
+  return `<div class="menu">
+    ${own ? `<button data-a="nav" data-v="expenses"><span>🧾</span>${t("expenses")}</button><button data-a="nav" data-v="reports"><span>📊</span>${t("reports")}</button>
+    <button data-a="nav" data-v="staff"><span>🧑‍🤝‍🧑</span>${t("staff")}</button><button data-a="nav" data-v="settings"><span>⚙️</span>${t("settings")}</button>` : ""}
+    <button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button>
+    <button data-a="logout"><span>🔒</span>${t("switchuser")}</button></div>
+    ${standalone() || DEMO ? "" : `<div class="card" style="margin-top:12px"><button class="pri" style="width:100%" data-a="install">📲 ${t("install")}</button>${DEFER ? "" : `<p class="mut small" style="margin-top:8px">${t("installhint")}</p>`}</div>`}
+    <p class="mut small" style="text-align:center;margin-top:20px">${t("poweredby")}</p>`;
+}
+
+/* ---- Expenses ---- */
+const EXP_CATS = ["rent", "elec", "water", "supplies", "salaries", "repairs", "other"];
+function vExp(){
+  const list = [...DB.expenses].sort((a, b) => b.ts - a.ts);
+  return `<div class="row sb"><h2 style="margin:0">${t("expenses")}</h2><button class="pri sm" data-a="newexp">+ ${t("add")}</button></div><div style="height:8px"></div>` +
+    (list.length ? list.map(e => `<div class="card row sb"><div><b>${fmtMoney(e.amount)}</b> <span class="badge">${esc(e.category)}</span><div class="mut small">${esc(e.note || "")} ${fmtDate(e.ts)}</div></div>
+      <div class="row"><button class="sm" data-a="editexp" data-id="${e.id}">${t("edit")}</button><button class="sm bad" data-a="delexp" data-id="${e.id}">${t("del")}</button></div></div>`).join("") : `<p class="mut">${t("noexp")}</p>`);
+}
+function expForm(e){
+  const cats = EXP_CATS.map(k => t(k)); if (e && !cats.includes(e.category)) cats.push(e.category);
+  const m = modal(`<h2 style="margin-top:0">${e ? t("edit") : t("newexp")}</h2><label>${t("category")}</label><select id="ec">${cats.map(c => `<option value="${esc(c)}" ${e?.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <label>${t("amount")}</label><input id="ea" type="number" inputmode="decimal" value="${e ? e.amount : ""}"><label>${t("note")}</label><input id="en" value="${esc(e?.note)}">
+    <div class="row"><button class="pri grow" id="es">${t("save")}</button><button class="ghost" id="ex">${t("cancel")}</button></div>`);
+  m.querySelector("#ex").onclick = () => m.remove();
+  m.querySelector("#es").onclick = async () => { const a = num(m.querySelector("#ea").value); if (a <= 0) return; await save("expenses", { id: e?.id || uid(), ts: e?.ts || Date.now(), category: m.querySelector("#ec").value, note: m.querySelector("#en").value.trim(), amount: a }); m.remove(); render(); };
+}
+
+/* ---- Reports ---- */
+function vRep(){
+  const from = startOfDay(Date.now() - (S.period - 1) * 864e5);
+  const sales = DB.sales.filter(s => s.ts >= from), exp = DB.expenses.filter(e => e.ts >= from).reduce((a, e) => a + num(e.amount), 0);
+  const rev = sales.reduce((a, s) => a + s.total, 0), com = sales.reduce((a, s) => a + num(s.commission), 0), by = { cash: 0, mpesa: 0 };
+  sales.forEach(s => by[s.method] = (by[s.method] || 0) + s.total + num(s.tip));
+  const tp = {}; sales.forEach(s => s.items.filter(i => i.kind === "service").forEach(i => tp[i.name] = (tp[i.name] || 0) + i.qty));
+  const top = Object.entries(tp).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const bb = {}; sales.forEach(s => { const k = s.barberName || t("unassigned"); const o = bb[k] || (bb[k] = { n: 0, rev: 0, com: 0, tip: 0 }); o.tip += num(s.tip); o.n += s.items.filter(i => i.kind === "service").reduce((a, i) => a + i.qty, 0); o.rev += s.total; o.com += num(s.commission); });
+  const days = []; for (let d = 6; d >= 0; d--) { const st = startOfDay(Date.now() - d * 864e5); days.push({ l: new Date(st).toLocaleDateString([], { weekday: "short" }), v: DB.sales.filter(s => s.ts >= st && s.ts < st + 864e5).reduce((a, s) => a + s.total, 0) }); }
+  const mx = Math.max(1, ...days.map(d => d.v)), pr = rev - exp - com;
+  return `<div class="pills"><div class="pill ${S.period === 1 ? "on" : ""}" data-a="period" data-v="1">${t("today")}</div><div class="pill ${S.period === 7 ? "on" : ""}" data-a="period" data-v="7">${t("d7")}</div><div class="pill ${S.period === 30 ? "on" : ""}" data-a="period" data-v="30">${t("d30")}</div></div>
+  <div class="stats"><div class="stat"><span class="mut small">${t("sales")}</span><b>${fmtMoney(rev)}</b></div><div class="stat"><span class="mut small">${t("expenses")}</span><b>${fmtMoney(exp)}</b></div>
+  <div class="stat"><span class="mut small">${t("commission")}</span><b>${fmtMoney(com)}</b></div><div class="stat"><span class="mut small">${t("profit")}</span><b style="color:${pr >= 0 ? "var(--ok)" : "var(--bad)"}">${fmtMoney(pr)}</b></div></div>
+  <div class="card"><h3>${t("barber")}</h3>${Object.keys(bb).length ? Object.entries(bb).sort((a, b) => b[1].rev - a[1].rev).map(([k, o]) => `<div class="row sb" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(k)}</b><div class="mut small">${o.n} ${t("cuts")} · ${fmtMoney(o.rev)}</div></div><div style="text-align:right"><div class="mut small">${t("commission")}</div><b>${fmtMoney(o.com)}</b>${o.tip ? `<div class="mut small">${t("tips")} ${fmtMoney(o.tip)}</div>` : ""}</div></div>`).join("") : `<span class="mut">—</span>`}</div>
+  <div class="card"><h3>${t("bymethod")}</h3><div class="row sb"><span>💵 ${t("cash")}</span><b>${fmtMoney(by.cash)}</b></div><div class="row sb"><span>📱 ${t("mpesa")}</span><b>${fmtMoney(by.mpesa)}</b></div></div>
+  <div class="card"><h3>${t("d7")}</h3><div class="bars">${days.map(d => `<div class="bar"><i style="height:${Math.round(d.v / mx * 100)}%"></i>${d.l}</div>`).join("")}</div></div>
+  <div class="card"><h3>${t("top")}</h3>${top.length ? top.map(x => `<div class="row sb"><span>${esc(x[0])}</span><b>${x[1]}</b></div>`).join("") : `<span class="mut">—</span>`}</div>`;
+}
+
+/* ---- Staff ---- */
+function vStaff(){
+  return `<div class="row sb"><h2 style="margin:0">${t("staff")}</h2><button class="pri sm" data-a="newstaff">+ ${t("add")}</button></div><div style="height:8px"></div>` +
+    DB.staff.map(s => `<div class="card row sb"><div><b>${esc(s.name)}</b> <span class="badge">${t(roleKey(s.role))}</span>${s.role !== "attendant" ? `<div class="mut small">${t("commission")}: ${num(s.commission)}%</div>` : ""}</div>
+      <div class="row"><button class="sm" data-a="editstaff" data-id="${s.id}">${t("edit")}</button><button class="sm" data-a="resetpin" data-id="${s.id}">${t("resetpin")}</button>${s.id !== S.user.id ? `<button class="sm bad" data-a="delstaff" data-id="${s.id}">${t("del")}</button>` : ""}</div></div>`).join("");
+}
+function staffForm(){
+  const m = modal(`<h2 style="margin-top:0">${t("newstaff")}</h2><label>${t("name")}</label><input id="fn"><label>${t("role")}</label>
+    <select id="fr"><option value="barber">${t("barberrole")}</option><option value="attendant">${t("attendant")}</option><option value="owner">${t("owner")}</option></select>
+    <label>${t("commissionpct")}</label><input id="fc" type="number" inputmode="numeric" value="50">
+    <label>${t("pin")}</label><input id="fp" type="password" inputmode="numeric" maxlength="4">
+    <div class="row"><button class="pri grow" id="fs">${t("save")}</button><button class="ghost" id="fx">${t("cancel")}</button></div>`);
+  m.querySelector("#fx").onclick = () => m.remove();
+  m.querySelector("#fs").onclick = async () => {
+    const name = m.querySelector("#fn").value.trim(), pin = m.querySelector("#fp").value;
+    if (!name) return toast(t("nameReq")); if (!/^\d{4}$/.test(pin)) return toast(t("pinfail"));
+    const role = m.querySelector("#fr").value, salt = uid();
+    await save("staff", { id: uid(), name, role, commission: role === "attendant" ? 0 : num(m.querySelector("#fc").value), salt, pinHash: await hashPin(pin, salt) }); m.remove(); render();
+  };
+}
+function comForm(s){
+  const m = modal(`<h2 style="margin-top:0">${t("edit")}: ${esc(s.name)}</h2><label>${t("name")}</label><input id="en" value="${esc(s.name)}">
+    ${s.role !== "attendant" ? `<label>${t("commissionpct")}</label><input id="ec" type="number" inputmode="numeric" value="${num(s.commission)}">` : ""}
+    <div class="row"><button class="pri grow" id="es">${t("save")}</button><button class="ghost" id="ex">${t("cancel")}</button></div>`);
+  m.querySelector("#ex").onclick = () => m.remove();
+  m.querySelector("#es").onclick = async () => { const n = m.querySelector("#en").value.trim(); if (!n) return toast(t("nameReq")); s.name = n; const ec = m.querySelector("#ec"); if (ec) s.commission = Math.min(100, Math.max(0, num(ec.value))); await save("staff", s); m.remove(); render(); };
+}
+function pinForm(s){
+  const m = modal(`<h2 style="margin-top:0">${t("resetpin")}: ${esc(s.name)}</h2><label>${t("newpin")}</label><input id="np" type="password" inputmode="numeric" maxlength="4">
+    <div class="row"><button class="pri grow" id="ps">${t("save")}</button><button class="ghost" id="px">${t("cancel")}</button></div>`);
+  m.querySelector("#px").onclick = () => m.remove();
+  m.querySelector("#ps").onclick = async () => { const pin = m.querySelector("#np").value; if (!/^\d{4}$/.test(pin)) return toast(t("pinfail")); s.salt = uid(); s.pinHash = await hashPin(pin, s.salt); await save("staff", s); m.remove(); toast(t("saved")); };
+}
+
+/* ---- Settings ---- */
+function vSet(){
+  const st = DB.settings;
+  return `<h2 style="margin-top:0">${t("settings")}</h2><div class="card"><label>${t("shopname")}</label><input data-set="name" value="${esc(st.name)}">
+    <label>${t("phone")}</label><input data-set="phone" type="tel" value="${esc(st.phone)}"><label>${t("loyalty")} (0 = off)</label><input data-set="loyaltyEvery" type="number" value="${esc(st.loyaltyEvery)}"></div>
+  <div class="row sb"><h2 style="margin:0">${t("services")} / ${t("products")}</h2><button class="pri sm" data-a="newprod">+ ${t("add")}</button></div><div style="height:8px"></div>
+  ${st.items.map(p => `<div class="card row sb"><div><b>${esc(p.name)}</b><div class="mut small">${fmtMoney(p.price)} · ${t(p.kind)}${p.stockId ? " · " + esc(stockItem(p.stockId)?.name || "") : ""}</div></div><button class="sm" data-a="editprod" data-id="${p.id}">${t("edit")}</button></div>`).join("")}
+  <button style="width:100%;margin-top:6px" data-a="csv">⬇ ${t("export")}</button>`;
+}
+function prodForm(p){
+  const m = modal(`<h2 style="margin-top:0">${p ? t("edit") : t("newprod")}</h2><label>${t("name")}</label><input id="pn" value="${esc(p?.name)}">
+    <label>${t("price")} (KES)</label><input id="pp" type="number" inputmode="decimal" value="${p ? p.price : ""}">
+    <label>${t("duration")}</label><input id="pm" type="number" inputmode="numeric" value="${p?.mins || ""}">
+    <label>${t("kind")}</label><select id="pk" ${p ? "disabled" : ""}>${["service", "product"].map(k => `<option value="${k}" ${p?.kind === k ? "selected" : ""}>${t(k)}</option>`).join("")}</select>
+    <label>${t("linkstock")} (${t("product")})</label><select id="ps"><option value="">${t("none")}</option>${DB.stock.map(s => `<option value="${s.id}" ${p?.stockId === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
+    <div class="row"><button class="pri grow" id="pv">${t("save")}</button>${p ? `<button class="bad" id="pd">${t("del")}</button>` : ""}<button class="ghost" id="px">${t("cancel")}</button></div>`);
+  m.querySelector("#px").onclick = () => m.remove();
+  m.querySelector("#pv").onclick = async () => {
+    const name = m.querySelector("#pn").value.trim(); if (!name) return toast(t("nameReq"));
+    const kind = p?.kind || m.querySelector("#pk").value;
+    const it = { id: p?.id || uid(), name, price: num(m.querySelector("#pp").value), kind, mins: kind === "service" ? num(m.querySelector("#pm").value) : 0, stockId: kind === "product" ? m.querySelector("#ps").value : "" };
+    const i = DB.settings.items.findIndex(x => x.id === it.id); if (i >= 0) DB.settings.items[i] = it; else DB.settings.items.push(it);
+    await saveSettings(); m.remove(); render();
+  };
+  const d = m.querySelector("#pd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { DB.settings.items = DB.settings.items.filter(x => x.id !== p.id); delete S.cart[p.id]; await saveSettings(); m.remove(); render(); } };
+}
+function exportCsv(){
+  const rows = [["Date", "Items", "Discount", "Tip", "Total", "Method", "Client", "Barber", "Commission", "Staff", "M-Pesa code"]];
+  [...DB.sales].sort((a, b) => a.ts - b.ts).forEach(s => rows.push([new Date(s.ts).toISOString(), s.items.map(i => i.qty + "x " + i.name).join("; "), s.discount || 0, s.tip || 0, s.total, s.method, custName(s.customerId), s.barberName || "", s.commission || 0, s.staffName, s.mpesaRef || ""]));
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "sales.csv"; a.click();
+}/* ================= ACTIONS ================= */
+const actions = {
+  nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
+  lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("sal_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
+  add(d){ S.cart[d.id] = (S.cart[d.id] || 0) + 1; render(); },
+  pay(d){ S.pay = d.v; render(); },
+  free(){ S.free = !S.free; render(); },
+  day(d){ S.day = +d.v; render(); },
+  done: completeSale,
+  install(){ if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); },
+  newq(){ queueForm(); },
+  async qstart(d){ const q = DB.queue.find(x => x.id === d.id); q.status = "serving"; await save("queue", q); render(); },
+  async qdel(d){ if (confirm(t("confirmDel"))) { await remove("queue", d.id); render(); } },
+  async qcheck(d){
+    const q = DB.queue.find(x => x.id === d.id); if (!q) return;
+    let c = (q.phone && DB.customers.find(x => x.phone === q.phone)) || DB.customers.find(x => x.name.toLowerCase() === q.name.toLowerCase());
+    if (!c) { c = { id: uid(), name: q.name, phone: q.phone, points: 0 }; await save("customers", c); }
+    S.cart = { [q.serviceId]: 1 }; S.cust = c.id; if (q.barberId) S.barber = q.barberId; S.free = false; S.view = "sales";
+    q.status = "done"; await save("queue", q); render(); window.scrollTo(0, 0);
+  },
+  newcust(){ custForm(); },
+  editcust(d){ custForm(custOf(d.id)); },
+  newstock(){ stockForm(); },
+  editstock(d){ stockForm(stockItem(d.id)); },
+  addstock(d){ addStockForm(stockItem(d.id)); },
+  newexp(){ expForm(); },
+  async delexp(d){ if (confirm(t("confirmDel"))) { await remove("expenses", d.id); render(); } },
+  editexp(d){ expForm(DB.expenses.find(x => x.id === d.id)); },
+  async voidsale(d){
+    if (!isOwner() || !confirm(t("confirmVoid"))) return;
+    const s = DB.sales.find(x => x.id === d.id); if (!s) return;
+    for (const i of s.items) { const p = item(i.id); if (p && p.stockId && i.kind === "product") await adjStock(p.stockId, i.qty); }
+    const c = custOf(s.customerId); if (c) { c.points = Math.max(0, num(c.points) - num(s.pt) + (s.free ? num(DB.settings.loyaltyEvery) : 0)); await save("customers", c); }
+    await remove("sales", s.id); toast(t("voided")); render();
+  },
+  period(d){ S.period = +d.v; render(); },
+  newstaff(){ staffForm(); },
+  editstaff(d){ comForm(DB.staff.find(s => s.id === d.id)); },
+  resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
+  async delstaff(d){ if (confirm(t("confirmDel"))) { await remove("staff", d.id); render(); } },
+  newprod(){ prodForm(); },
+  editprod(d){ prodForm(item(d.id)); },
+  csv: exportCsv,
+  logout(){ S.user = null; closeModals(); showLogin(); },
+  pick(d){ showPin(d.id); },
+  back(){ showLogin(); },
+  async pinok(){
+    const s = DB.staff.find(x => x.id === S.pickId), pin = $("#pin").value;
+    if (s && await hashPin(pin, s.salt) === s.pinHash) startApp(s); else showPin(S.pickId, t("wrongpin"));
+  },
+  async mkowner(){
+    const sn = $("#sn").value.trim(), name = $("#on").value.trim(), p1 = $("#p1").value, p2 = $("#p2").value;
+    if (!name) return showCreateOwner(t("nameReq")); if (!/^\d{4}$/.test(p1)) return showCreateOwner(t("pinfail")); if (p1 !== p2) return showCreateOwner(t("pinmatch"));
+    DB.settings.name = sn || DB.settings.name; await saveSettings();
+    const salt = uid(), s = { id: uid(), name, role: "owner", commission: 0, salt, pinHash: await hashPin(p1, salt) };
+    await save("staff", s); startApp(s);
+  }
+};
+
+document.addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (a && actions[a.dataset.a]) actions[a.dataset.a](a.dataset, a, e); });
+document.addEventListener("input", e => {
+  const k = e.target.dataset.s;
+  if (k) { S[k] = e.target.value; if (k === "cust") S.free = false; if (k === "tip") { const el = document.getElementById("tc"); if (el) el.textContent = fmtMoney(cartTotal() + num(S.tip)); } if (e.target.tagName === "SELECT") render(); if (k === "q") { render(); const el = document.querySelector('[data-s="q"]'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } }
+  const st = e.target.dataset.set;
+  if (st) { DB.settings[st] = e.target.type === "number" ? num(e.target.value) : e.target.value; saveSettings(); }
+});
+document.addEventListener("change", e => {
+  const q = e.target.dataset.q;
+  if (q) { const v = num(e.target.value); if (v > 0) S.cart[q] = v; else delete S.cart[q]; render(); }
+});
+
+/* ================= INSTALLABLE APP ================= */
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg,
+      icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if (!DEMO && "serviceWorker" in navigator) { const base = location.pathname.replace(/\/(apps|clients)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; if (S.user && S.view === "more") render(); });
+  } catch (e) { console.error(e); }
+})();
+
+/* ================= START ================= */
+(async function boot(){
+  if (DEMO) { seedDemo(); startApp(DB.staff[0]); return; }
+  await gate();
+})();
+</script>
+</body>
+</html>
