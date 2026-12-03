@@ -46,6 +46,9 @@ th{color:var(--mut);font-weight:600}
 .tablewrap{overflow-x:auto}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:10px;z-index:50}
 .code{font-family:monospace;color:var(--gold);font-weight:700}
+.chk{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--tx)}
+.chk input{width:20px;height:20px;margin:0;flex:none}
+.note{background:#2a2410;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -237,6 +240,8 @@ async function loadAdminData(){
   cache.codes = await get("codes", "createdAt");
 }
 const fmt = t => t?.toDate ? t.toDate().toLocaleString() : "";
+const SETUP = [["gmail", "Got buyer's Gmail"], ["firebase", "Firebase project created"], ["owner", "Buyer added as Owner"], ["config", "Config pasted in their app and tested"], ["sent", "Code and app link sent"]];
+const setupDone = c => SETUP.filter(([k]) => c.setup && c.setup[k]).length;
 
 async function renderAdmin(){
   await loadAdminData();
@@ -261,7 +266,8 @@ function paneOverview(){
     <div class="stat"><b>${testers}</b>Unique testers</div>
     <div class="stat"><b>${newReq}</b>New requests</div>
     <div class="stat"><b>${sold}</b>Sold</div>
-    <div class="stat"><b>${cache.codes.filter(c => c.status === "unused").length}</b>Unused codes</div></div>
+    <div class="stat"><b>${cache.codes.filter(c => c.status === "unused").length}</b>Unused codes</div>
+    <div class="stat"><b>${cache.codes.filter(c => c.status !== "revoked" && setupDone(c) < 5).length}</b>Setups pending</div></div>
     <div class="tablewrap"><table><tr><th>App</th><th>Status</th><th>Testers</th><th>Demo starts</th><th>Requests</th><th>Owner</th></tr>
     ${apps.map(a => {
       const ss = cache.sessions.filter(s => s.appId === a.id);
@@ -320,34 +326,52 @@ function genCode(){
 }
 function paneCodes(){
   $("#pane").innerHTML = `<button id="gen">+ Generate ownership code</button><div class="tablewrap" style="margin-top:12px"><table>
-    <tr><th>Code</th><th>App</th><th>Buyer</th><th>Status</th><th>Expires</th><th></th></tr>
-    ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}</td><td>${esc(c.status)}</td>
-      <td>${c.expiresAt ? esc(c.expiresAt) : "—"}</td>
-      <td>${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6">No codes yet.</td></tr>`}</table></div>`;
+    <tr><th>Code</th><th>App</th><th>Buyer</th><th>Status</th><th>Devices</th><th>Setup</th><th></th></tr>
+    ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}${c.buyerGmail ? "<br><small>" + esc(c.buyerGmail) + "</small>" : ""}</td><td>${esc(c.status)}${c.expiresAt ? "<br><small>exp " + esc(c.expiresAt) + "</small>" : ""}</td>
+      <td>${(c.devices || []).length}/2</td>
+      <td><span class="badge ${setupDone(c) === 5 ? "ok" : "gold"}">${setupDone(c)}/5</span></td>
+      <td><div class="row" style="margin:0"><button class="alt" data-su="${c.id}">Setup</button>${(c.devices || []).length && c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Reset devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}</div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
   $("#gen").onclick = () => {
     if (!apps.length) return toast("Add an app first");
     const m = modal(`<h2 style="margin-top:0">New ownership code</h2>
       <label>App</label><select id="g_a">${apps.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
-      <label>Buyer name</label><input id="g_b"><label>Buyer phone (optional)</label><input id="g_p">
+      <label>Buyer name</label><input id="g_b"><label>Buyer Gmail (ask for it, needed to create their Firebase)</label><input id="g_m" type="email"><label>Buyer phone (optional)</label><input id="g_p">
       <label>Expires (optional)</label><input id="g_e" type="date">
       <div class="row"><button id="g_go" class="gold">Generate</button><button class="alt" id="g_x">Cancel</button></div>`);
     m.querySelector("#g_x").onclick = () => m.remove();
     m.querySelector("#g_go").onclick = async () => {
-      const a = apps.find(x => x.id === m.querySelector("#g_a").value), buyer = m.querySelector("#g_b").value.trim();
+      const a = apps.find(x => x.id === m.querySelector("#g_a").value), buyer = m.querySelector("#g_b").value.trim(), gm = m.querySelector("#g_m").value.trim();
       if (!buyer) return toast("Enter buyer name");
       const code = genCode();
       try {
-        await setDoc(doc(db, "codes", code), { appId: a.id, appName: a.name, buyer, phone: m.querySelector("#g_p").value.trim(), expiresAt: m.querySelector("#g_e").value || "", status: "unused", createdAt: serverTimestamp() });
+        await setDoc(doc(db, "codes", code), { appId: a.id, appName: a.name, buyer, phone: m.querySelector("#g_p").value.trim(), expiresAt: m.querySelector("#g_e").value || "", status: "unused", devices: [], buyerGmail: gm, note: "", setup: { gmail: !!gm, firebase: false, owner: false, config: false, sent: false }, createdAt: serverTimestamp() });
         await updateDoc(doc(db, "apps", a.id), { status: "sold", owner: buyer });
         m.remove(); renderAdmin();
         modal(`<h2 style="margin-top:0">Code ready</h2><p class="code" style="font-size:22px;margin:10px 0">${code}</p>
-          <p class="sub">Send this to ${esc(buyer)} on WhatsApp. It works once, for ${esc(a.name)} only.</p>
+          <p class="sub">It works for ${esc(a.name)} only, on up to 2 devices.</p>
+          <div class="note">Reminder: ${gm ? "You have their Gmail. Next, create their own Firebase and add them as Owner." : "Ask " + esc(buyer) + " for their Gmail so you can create their own Firebase."} Tick each step under Setup in the Codes tab, and send the code only when their app is ready.</div>
           <div class="row"><button id="cp">Copy</button><a class="btn alt" target="_blank" href="https://wa.me/?text=${encodeURIComponent("Your 24PCM ownership code for " + a.name + ": " + code)}">Share</a></div>`)
           .querySelector("#cp").onclick = () => { navigator.clipboard?.writeText(code); toast("Copied"); };
       } catch (e) { console.error(e); toast("Failed (check rules)"); }
     };
   };
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { if (confirm("Revoke this code?")) { await updateDoc(doc(db, "codes", b.dataset.r), { status: "revoked" }); renderAdmin(); } });
+  document.querySelectorAll("[data-rd]").forEach(b => b.onclick = async () => { if (confirm("Free both device slots for this code?")) { await updateDoc(doc(db, "codes", b.dataset.rd), { devices: [], status: "unused" }); toast("Devices reset"); renderAdmin(); } });
+  document.querySelectorAll("[data-su]").forEach(b => b.onclick = () => setupForm(cache.codes.find(c => c.id === b.dataset.su)));
+}
+function setupForm(c){
+  const s = c.setup || {};
+  const m = modal(`<h2 style="margin-top:0">Setup: ${esc(c.buyer)}</h2><p class="sub" style="margin-bottom:10px">${esc(c.appName)} · ${esc(c.id)}</p>
+    <label>Buyer Gmail</label><input id="s_m" type="email" value="${esc(c.buyerGmail)}" placeholder="buyer@gmail.com">
+    ${SETUP.map(([k, l]) => `<label class="chk"><input type="checkbox" data-k="${k}" ${s[k] ? "checked" : ""}>${l}</label>`).join("")}
+    <label style="margin-top:10px">Note to self</label><textarea id="s_n" rows="3">${esc(c.note)}</textarea>
+    <div class="row"><button class="gold" id="s_save">Save</button><button class="alt" id="s_x">Close</button></div>`);
+  m.querySelector("#s_x").onclick = () => m.remove();
+  m.querySelector("#s_save").onclick = async () => {
+    const setup = {}; m.querySelectorAll("[data-k]").forEach(i => setup[i.dataset.k] = i.checked);
+    try { await updateDoc(doc(db, "codes", c.id), { buyerGmail: m.querySelector("#s_m").value.trim(), note: m.querySelector("#s_n").value.trim(), setup }); m.remove(); renderAdmin(); }
+    catch (e) { console.error(e); toast("Save failed (check rules)"); }
+  };
 }
 
 render();
