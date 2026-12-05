@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>Laundry</title>
+<style>
+:root{--bg:#f4f3ff;--card:#ffffff;--card2:#e9e7ff;--line:#e0ddf7;--tx:#1e1b4b;--mut:#6b6a8f;--acc:#4f46e5;--acc2:#7c3aed;--coral:#ff6b5b;--ok:#16a34a;--warn:#d97706;--bad:#e11d48}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--tx);font-family:"Quicksand",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.35;padding-bottom:92px;font-size:15px;font-weight:500}
+h1,h2,h3,.big,.amt,.stat b,.no,.tno,header b,.totbar b,.hst b{font-family:"Poppins","Quicksand",system-ui,sans-serif}
+h1{font-size:23px}h2{font-size:18px;margin:16px 0 8px;font-weight:600}h3{font-size:15px;margin-bottom:6px;font-weight:600}
+.mut{color:var(--mut)}.small{font-size:12px}
+header{position:sticky;top:0;z-index:10;background:linear-gradient(120deg,#4338ca,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;overflow:hidden;border-radius:0 0 22px 22px}
+.bub{position:absolute;border-radius:50%;background:#ffffff1c}.b1{width:70px;height:70px;right:50px;top:-24px}.b2{width:36px;height:36px;right:12px;top:26px}.b3{width:22px;height:22px;left:48%;top:30px}
+.ht{position:relative}header b{font-size:18px;font-weight:600}header small{display:block;color:#ddd6fe;font-size:12px}
+header button{position:relative;background:#ffffff30;color:#fff;border:0}
+.wrap{padding:14px;max-width:640px;margin:0 auto}
+.banner{background:#ede9fe;color:#5b21b6;padding:8px 14px;font-size:13px;text-align:center}
+button,.btn{background:#fff;color:var(--tx);border:1.5px solid var(--line);border-radius:14px;padding:10px 15px;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block;text-align:center;font-weight:700;font-family:inherit}
+button.pri,.btn.pri{background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff;border:0}
+button.bad{background:#ffe4e9;border-color:#fecdd6;color:#9f1239}
+button.sm,.btn.sm{padding:7px 12px;font-size:13px;border-radius:12px}
+button.ghost{background:transparent;border-color:transparent}
+.bigbtn{padding:15px 18px;font-size:17px;border-radius:16px}
+input,select,textarea{width:100%;background:#fff;color:var(--tx);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px;margin:4px 0 10px;font-family:inherit}
+input.bigin{font-size:32px;font-weight:700;text-align:center;border-color:var(--acc);font-family:"Poppins",sans-serif}
+label{font-size:13px;color:var(--mut);display:block;font-weight:700}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.sb{justify-content:space-between}.grow{flex:1;min-width:0}.col{display:flex;flex-direction:column;gap:8px}
+.hero{background:linear-gradient(135deg,#4f46e5,#a78bfa);color:#fff;border-radius:22px;padding:14px 18px;margin-bottom:12px;text-align:center}
+.hero .hl{font-size:14px;opacity:.95}.hero .big{font-size:38px;font-weight:700;line-height:1.2}
+.hst{display:flex;justify-content:space-around;margin-bottom:6px}.hst div{font-size:12px}.hst b{display:block;font-size:30px;line-height:1.1}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:2px 0 12px;padding-bottom:2px}
+.chip{flex:none;padding:8px 14px;border-radius:99px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:13px;color:var(--mut);cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.order{background:#fff;border:1.5px solid var(--line);border-left:6px solid #aaa;border-radius:16px;padding:11px 13px;margin-bottom:10px}
+.no{font-weight:700;color:var(--acc)}.st{color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:3px 10px}
+.amt{font-size:16px;font-weight:600}
+.badge{font-size:11px;border-radius:99px;padding:2px 9px;background:var(--card2);color:var(--mut);font-weight:700}
+.badge.bad{background:#ffe4e9;color:#be123c}.badge.ok{background:#dcfce7;color:#15803d}
+.svc{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:8px 10px;margin-bottom:8px}
+.svc.has{border-color:var(--acc);background:#f5f3ff}.se{font-size:30px}
+.step{display:flex;align-items:center;gap:4px}.step button{width:36px;height:36px;padding:0;font-size:20px;border-radius:50%;line-height:1}
+.step input{width:56px;margin:0;padding:8px 4px;text-align:center;font-weight:700}
+.totbar{position:sticky;bottom:78px;background:#fff;border:1.5px solid var(--acc);border-radius:20px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 6px 20px #4f46e533;margin-top:12px}
+.totbar b{display:block;font-size:22px}
+.tno{font-size:44px;font-weight:700;color:var(--acc)}
+.pills{display:flex;gap:6px;margin:4px 0 12px}
+.pill{flex:1;padding:11px 6px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--mut);text-align:center;font-size:14px;cursor:pointer;font-weight:700}
+.pill.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.hb{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.hb span{width:42%}.hb b{width:24%;text-align:right}
+.hbar{flex:1;height:10px;background:var(--card2);border-radius:99px;overflow:hidden}.hbar i{display:block;height:100%;background:var(--coral);border-radius:99px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1.5px solid var(--line);display:flex;align-items:flex-end;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{flex:1;background:transparent;border:0;border-radius:0;color:var(--mut);padding:7px 2px;font-size:11px}
+nav button span{display:block;font-size:23px}nav button.on{color:var(--acc)}
+nav button.fab{flex:none;width:64px;height:64px;margin:0 8px 12px;border-radius:50%;background:linear-gradient(135deg,var(--coral),#ff9a5b);color:#fff;box-shadow:0 6px 16px #ff6b5b66;padding:0}
+nav button.fab span{font-size:34px;line-height:64px}nav button.fab.on{color:#fff;outline:3px solid #fff3}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.box{width:100%;max-width:380px;text-align:center}.box .logo{font-size:56px}.box button,.box .btn{width:100%;margin-top:8px}
+.err{color:var(--bad);min-height:20px;font-size:13px}
+.modal{position:fixed;inset:0;background:#1e1b4b99;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.mbox{background:var(--bg);border-radius:26px 26px 0 0;padding:18px;width:100%;max-width:560px;max-height:94vh;overflow:auto}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--tx);color:#fff;padding:11px 18px;border-radius:99px;z-index:50;max-width:90%;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:10px}
+.stat{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:10px 12px}.stat b{display:block;font-size:20px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin:8px 0}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:10px;color:var(--mut)}
+.bar i{display:block;width:100%;background:var(--acc2);border-radius:8px 8px 0 0;min-height:2px}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.menu button{padding:18px 8px;border-radius:20px}.menu button span{display:block;font-size:30px}
+.staffbtn{display:block;width:100%;text-align:left}.staffbtn small{float:right;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/* ================= CONFIG ================= */
+// Must match the app name you list in the 24PCM control panel (not case sensitive)
+const APP_NAME = "Modern Laundry System";
+const WHATSAPP = "254740185347";
+
+// 24PCM control panel project (checks ownership codes)
+const PCM_CONFIG = {
+  apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y",
+  authDomain: "pcm-control-panel.firebaseapp.com",
+  projectId: "pcm-control-panel",
+  storageBucket: "pcm-control-panel.firebasestorage.app",
+  messagingSenderId: "770132424364",
+  appId: "1:770132424364:web:ea7f471a4eddc672cb5109"
+};
+
+// Each BUYER's own Firebase project. Paste the buyer's config here before handing over the app.
+// While apiKey still starts with PASTE, the app stores data on the phone only (local mode).
+const BUYER_CONFIG = {
+  apiKey: "PASTE_BUYER_API_KEY",
+  authDomain: "PASTE",
+  projectId: "PASTE",
+  storageBucket: "PASTE",
+  messagingSenderId: "PASTE",
+  appId: "PASTE"
+};
+
+const OFFLINE_GRACE_DAYS = 7;
+const MAX_DEVICES = 2;
+
+/* ================= HELPERS ================= */
+const CLOUD = !String(BUYER_CONFIG.apiKey).startsWith("PASTE");
+const DEMO = new URLSearchParams(location.search).get("demo") === "1";
+const MODE = DEMO ? "demo" : (CLOUD ? "cloud" : "local");
+const $ = s => document.querySelector(s);
+const root = $("#root");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+function fmtMoney(n){ n = Math.round((n || 0) * 100) / 100; return "KES " + n.toLocaleString("en-KE"); }
+const fmtDate = ts => new Date(ts).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+const startOfDay = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+function lsGet(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+const toast = m => { document.querySelectorAll(".toast").forEach(x => x.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); };
+function modal(html){ const m = document.createElement("div"); m.className = "modal"; m.innerHTML = `<div class="mbox">${html}</div>`; m.addEventListener("click", e => { if (e.target === m) m.remove(); }); document.body.appendChild(m); return m; }
+const closeModals = () => document.querySelectorAll(".modal").forEach(m => m.remove());
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+
+let DEVICE = lsGet("lau_device", null);
+if (!DEVICE) { DEVICE = "d_" + uid(); lsSet("lau_device", DEVICE); }
+const PWA = { icon: "🫧", bg: "#4f46e5", short: "Laundry" };
+let DEFER = null;
+
+/* ================= LANGUAGE ================= */
+const I = {
+en: { orders:"Orders", neworder:"New", clients:"Clients", reports:"Reports", more:"More", expenses:"Expenses", staff:"Staff", settings:"Settings", services:"Services & prices",
+  received:"Received", washing:"Washing", ready:"Ready", collected:"Collected", active:"Active", unpaid:"Unpaid", all:"All", startwash:"Start washing", markready:"Mark ready", collect:"Hand over", collectUnpaid:"This order still has a balance. Hand over anyway?",
+  total:"Total", paid:"Paid", balance:"Balance", due:"Due", today:"Today", tomorrow:"Tomorrow", days2:"In 2 days", days3:"In 3 days", customer:"Customer", newcustomer:"New customer name", choosecust:"Choose customer", phone:"Phone", name:"Name",
+  deposit:"Paid now (optional)", cash:"Cash", mpesa:"M-Pesa", saveorder:"Save order", orderSaved:"Order saved", noitems:"Pick at least one item", nocust:"Choose or type a customer", note:"Note (e.g. stain on shirt)",
+  pay:"Receive payment", amount:"Amount (KES)", save:"Save", cancel:"Cancel", add:"Add", edit:"Edit", del:"Delete", remind:"Tell customer", receipt:"Send receipt", noorders:"No orders here yet",
+  pending:"Active orders", readyc:"Ready to collect", owed:"Owed to you", income:"Money in", profit:"Profit", ordersc:"Orders", expensesT:"Expenses", byservice:"By service", bymethod:"Payment methods", d7:"Last 7 days", d30:"Last 30 days",
+  owner:"Owner", helper:"Attendant", role:"Role", pin:"PIN (4 digits)", shopname:"Business name", switchuser:"Switch user", export:"Export orders (CSV)", activate:"Activate", needcode:"Enter your ownership code", getcode:"Get a code on WhatsApp",
+  demo:"Demo mode: sample data, nothing is saved", login:"Choose user", wrongpin:"Wrong PIN", createowner:"Create the owner account", language:"Language", email:"Owner email", password:"Password", signin:"Sign in",
+  locked:"Connect to the internet to verify your license", retry:"Try again", pinfail:"PIN must be 4 digits", pinmatch:"PINs do not match", nameReq:"Name is required", amtReq:"Enter an amount", saved:"Saved", confirmDel:"Delete this?", confirmVoid:"Delete this order?", voided:"Order deleted",
+  poweredby:"Powered by 24PCM", newpin:"New PIN", resetpin:"Reset PIN", install:"Install app on this phone", installhint:"In Chrome tap the menu (three dots), then Add to Home screen", newstaff:"New staff member", newexp:"New expense",
+  newsvc:"New service", emoji:"Picture (emoji)", price:"Price (KES)", unit:"Per", perkg:"kg", perpc:"piece", category:"Category", soap:"Soap & detergent", water:"Water", power:"Electricity", rent:"Rent", transport:"Transport", other:"Other",
+  noexp:"No expenses yet", clientsN:"orders", search:"Search", noclients:"No clients yet", spent:"Spent", payfor:"Payment for", items:"items", readymsg:"is ready for collection", ticket:"Ticket", due2:"Ready by" },
+sw: { orders:"Oda", neworder:"Mpya", clients:"Wateja", reports:"Ripoti", more:"Zaidi", expenses:"Matumizi", staff:"Wafanyakazi", settings:"Mipangilio", services:"Huduma na bei",
+  received:"Imepokelewa", washing:"Inafuliwa", ready:"Tayari", collected:"Imechukuliwa", active:"Zinaendelea", unpaid:"Hazijalipwa", all:"Zote", startwash:"Anza kufua", markready:"Weka tayari", collect:"Kabidhi", collectUnpaid:"Oda hii ina deni. Kabidhi hivyo hivyo?",
+  total:"Jumla", paid:"Amelipa", balance:"Salio", due:"Tarehe", today:"Leo", tomorrow:"Kesho", days2:"Siku 2", days3:"Siku 3", customer:"Mteja", newcustomer:"Jina la mteja mpya", choosecust:"Chagua mteja", phone:"Simu", name:"Jina",
+  deposit:"Amelipa sasa (si lazima)", cash:"Taslimu", mpesa:"M-Pesa", saveorder:"Hifadhi oda", orderSaved:"Oda imehifadhiwa", noitems:"Chagua angalau kitu kimoja", nocust:"Chagua au andika mteja", note:"Maelezo (mfano doa kwenye shati)",
+  pay:"Pokea malipo", amount:"Kiasi (KES)", save:"Hifadhi", cancel:"Ghairi", add:"Ongeza", edit:"Hariri", del:"Futa", remind:"Mjulishe mteja", receipt:"Tuma risiti", noorders:"Hakuna oda bado",
+  pending:"Oda zinaendelea", readyc:"Tayari kuchukuliwa", owed:"Unadai", income:"Pesa zilizoingia", profit:"Faida", ordersc:"Oda", expensesT:"Matumizi", byservice:"Kwa huduma", bymethod:"Njia za malipo", d7:"Siku 7 zilizopita", d30:"Siku 30 zilizopita",
+  owner:"Mmiliki", helper:"Mhudumu", role:"Wadhifa", pin:"PIN (tarakimu 4)", shopname:"Jina la biashara", switchuser:"Badilisha mtumiaji", export:"Pakua oda (CSV)", activate:"Washa", needcode:"Weka msimbo wako wa umiliki", getcode:"Pata msimbo kupitia WhatsApp",
+  demo:"Hali ya majaribio: data ya mfano, hakuna kinachohifadhiwa", login:"Chagua mtumiaji", wrongpin:"PIN si sahihi", createowner:"Unda akaunti ya mmiliki", language:"Lugha", email:"Barua pepe ya mmiliki", password:"Nenosiri", signin:"Ingia",
+  locked:"Unganisha intaneti ili kuthibitisha leseni yako", retry:"Jaribu tena", pinfail:"PIN lazima iwe tarakimu 4", pinmatch:"PIN hazilingani", nameReq:"Jina linahitajika", amtReq:"Weka kiasi", saved:"Imehifadhiwa", confirmDel:"Futa hii?", confirmVoid:"Futa oda hii?", voided:"Oda imefutwa",
+  poweredby:"Imeletwa na 24PCM", newpin:"PIN mpya", resetpin:"Weka PIN upya", install:"Weka programu kwenye simu hii", installhint:"Kwenye Chrome gusa menyu (nukta tatu), kisha Add to Home screen", newstaff:"Mfanyakazi mpya", newexp:"Matumizi mapya",
+  newsvc:"Huduma mpya", emoji:"Picha (emoji)", price:"Bei (KES)", unit:"Kwa", perkg:"kilo", perpc:"kipande", category:"Aina", soap:"Sabuni", water:"Maji", power:"Umeme", rent:"Kodi", transport:"Usafiri", other:"Nyingine",
+  noexp:"Hakuna matumizi bado", clientsN:"oda", search:"Tafuta", noclients:"Hakuna wateja bado", spent:"Ametumia", payfor:"Malipo ya", items:"vitu", readymsg:"iko tayari kuchukuliwa", ticket:"Tiketi", due2:"Tayari kufikia" }
+};
+let lang = lsGet("lau_lang", "en");
+const t = k => (I[lang] && I[lang][k]) || I.en[k] || k;
+
+/* ================= DATA LAYER ================= */
+const COLS = ["orders", "customers", "payments", "expenses", "staff"];
+const DEFAULTS = { name: "My Laundry", phone: "", services: [
+  { id: "wf", name: "Wash & fold", emoji: "🧺", price: 100, unit: "kg" }, { id: "wi", name: "Wash & iron", emoji: "👔", price: 150, unit: "kg" },
+  { id: "ir", name: "Ironing only", emoji: "♨️", price: 30, unit: "pc" }, { id: "sh", name: "Shirt / blouse", emoji: "👕", price: 60, unit: "pc" },
+  { id: "tr", name: "Trousers", emoji: "👖", price: 80, unit: "pc" }, { id: "su", name: "Suit", emoji: "🤵", price: 400, unit: "pc" },
+  { id: "dv", name: "Duvet", emoji: "🛏️", price: 500, unit: "pc" }, { id: "bl", name: "Blanket", emoji: "🧣", price: 350, unit: "pc" },
+  { id: "sd", name: "Dress", emoji: "👗", price: 200, unit: "pc" }, { id: "sc", name: "Curtains", emoji: "🪟", price: 250, unit: "kg" },
+  { id: "sk", name: "Shoes", emoji: "👟", price: 300, unit: "pc" }, { id: "cp", name: "Carpet", emoji: "🟫", price: 800, unit: "pc" }] };
+let DB = {}; COLS.forEach(c => DB[c] = []); DB.settings = JSON.parse(JSON.stringify(DEFAULTS));
+let sdb = null, sauth = null, pdb = null;
+const lsKey = c => `lau_${MODE}_${c}`;
+
+async function loadAll(){
+  if (MODE === "cloud") {
+    for (const c of COLS) { const s = await getDocs(collection(sdb, c)); DB[c] = s.docs.map(d => d.data()); }
+    const st = await getDoc(doc(sdb, "meta", "settings"));
+    if (st.exists()) DB.settings = { ...DB.settings, ...st.data() };
+  } else if (MODE === "local") {
+    COLS.forEach(c => DB[c] = lsGet(lsKey(c), []));
+    DB.settings = { ...DB.settings, ...lsGet(lsKey("settings"), {}) };
+  }
+}
+async function save(col, item){
+  const i = DB[col].findIndex(x => x.id === item.id);
+  if (i >= 0) DB[col][i] = item; else DB[col].push(item);
+  if (MODE === "cloud") { try { await setDoc(doc(sdb, col, item.id), item); } catch (e) { console.error(e); toast("Could not save online"); } }
+  else if (MODE === "local") lsSet(lsKey(col), DB[col]);
+}
+async function remove(col, id){
+  DB[col] = DB[col].filter(x => x.id !== id);
+  if (MODE === "cloud") { try { await deleteDoc(doc(sdb, col, id)); } catch (e) { console.error(e); } }
+  else if (MODE === "local") lsSet(lsKey(col), DB[col]);
+}
+async function saveSettings(){
+  if (MODE === "cloud") { try { await setDoc(doc(sdb, "meta", "settings"), DB.settings); } catch (e) { console.error(e); } }
+  else if (MODE === "local") lsSet(lsKey("settings"), DB.settings);
+}
+
+function seedDemo(){
+  DB.settings = JSON.parse(JSON.stringify(DEFAULTS)); DB.settings.name = "Demo Laundry";
+  DB.staff = [{ id: "demo", name: "Demo Owner", role: "owner" }, { id: "h1", name: "Brian", role: "helper" }];
+  DB.customers = [{ id: "c1", name: "Mary Wanjiru", phone: "0711234567" }, { id: "c2", name: "John Otieno", phone: "0722345678" }, { id: "c3", name: "Grace Akinyi", phone: "0733456789" }, { id: "c4", name: "Hotel Sunrise", phone: "0700111222" }];
+  DB.orders = []; DB.payments = []; DB.expenses = [];
+  const now = Date.now(), combos = [[["wf", 4]], [["wi", 3], ["sh", 2]], [["su", 1]], [["dv", 1], ["bl", 1]], [["ir", 8]], [["tr", 2], ["sh", 3]], [["wf", 6], ["wi", 2]]];
+  let no = 1;
+  for (let d = 6; d >= 0; d--) for (let k = 0; k < 4; k++) {
+    const lines = combos[(d * 3 + k) % combos.length].map(([id, q]) => { const s = DB.settings.services.find(x => x.id === id); return { svcId: id, name: s.name, emoji: s.emoji, unit: s.unit, qty: q, price: s.price }; });
+    const total = sum(lines, l => l.qty * l.price), ts = startOfDay(now) - d * 864e5 + (8 + k * 2) * 36e5;
+    const status = d >= 2 ? "collected" : d === 1 ? (k < 3 ? "collected" : "ready") : ["washing", "received", "ready", "washing"][k];
+    const full = status === "collected" || k === 2, paid = full ? total : k === 1 ? Math.round(total / 2) : 0, c = DB.customers[(d + k) % 4];
+    const o = { id: "o" + no, no, ts, customerId: c.id, customerName: c.name, phone: c.phone, lines, total, paid, status, due: ts + 864e5 * (1 + k % 2), note: "", staffName: "Demo Owner" };
+    if (status === "collected") o.collectedTs = ts + 864e5;
+    DB.orders.push(o); no++;
+    if (paid > 0) DB.payments.push({ id: "p" + o.id, ts, orderId: o.id, amount: paid, method: k % 2 ? "mpesa" : "cash" });
+  }
+  for (let d = 6; d >= 0; d -= 2) DB.expenses.push({ id: "e" + d, ts: startOfDay(now) - d * 864e5 + 5 * 36e5, category: t("soap"), note: "", amount: 250 });
+  DB.expenses.push({ id: "x1", ts: now - 2 * 864e5, category: t("power"), note: "", amount: 400 });
+}
+
+/* ================= STATE ================= */
+const S = { user: null, view: "orders", filter: "active", cq: "", period: 7, pickId: null, draft: null };
+const OWNER_ONLY = ["reports", "expenses", "staff", "settings", "services"];
+const svc = id => DB.settings.services.find(p => p.id === id);
+const custOf = id => DB.customers.find(c => c.id === id);
+const isOwner = () => S.user?.role === "owner";
+const roleKey = r => r;
+const waNum = p => { p = String(p || "").replace(/\D/g, ""); return p.startsWith("0") ? "254" + p.slice(1) : p; };
+const sum = (a, f) => a.reduce((x, y) => x + f(y), 0);
+const bal = o => Math.max(0, num(o.total) - num(o.paid));
+const owedTotal = () => sum(DB.orders, bal);
+const nextNo = () => DB.orders.reduce((m, o) => Math.max(m, o.no || 0), 0) + 1;
+const STATUS = ["received", "washing", "ready", "collected"];
+const SCOL = { received: "#f59e0b", washing: "#0ea5e9", ready: "#16a34a", collected: "#94a3b8" };
+const newDraft = () => ({ cid: "", nn: "", np: "", qty: {}, days: 1, paid: "", method: "cash", note: "" });
+
+/* ================= LICENSE GATE ================= */
+async function checkLicense(code){
+  const snap = await withTimeout(getDoc(doc(pdb, "codes", code)), 9000);
+  if (!snap.exists()) return { ok: false, msg: "Code not found" };
+  const d = snap.data();
+  if (d.status === "revoked") return { ok: false, msg: "This code has been revoked" };
+  if ((d.appName || "").toLowerCase() !== APP_NAME.toLowerCase()) return { ok: false, msg: "This code is for a different system" };
+  if (d.expiresAt && new Date(d.expiresAt + "T23:59:59") < new Date()) return { ok: false, msg: "This code has expired" };
+  const devices = d.devices || [];
+  let list = devices;
+  if (!devices.includes(DEVICE)) {
+    if (devices.length >= MAX_DEVICES) return { ok: false, msg: `This code is already used on ${MAX_DEVICES} devices` };
+    list = [...devices, DEVICE];
+  }
+  await withTimeout(updateDoc(snap.ref, { status: "used", devices: list, lastSeen: Date.now() }), 9000);
+  return { ok: true };
+}
+function showActivation(msg){
+  const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I need an ownership code for: " + APP_NAME)}`;
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">🫧</div><h1>${esc(APP_NAME)}</h1>
+    <p class="mut" style="margin:6px 0 14px">${t("needcode")}</p>
+    <input id="code" placeholder="PCM-XXXX-XXXX-XXXX" autocapitalize="characters" autocomplete="off" style="text-align:center;letter-spacing:1px">
+    <div class="err" id="err">${esc(msg || "")}</div>
+    <button class="pri" id="act">${t("activate")}</button>
+    <a class="btn ghost" target="_blank" href="${wa}">${t("getcode")}</a>
+    <p class="mut small" style="margin-top:18px">${t("poweredby")}</p></div></div>`;
+  $("#act").onclick = async () => {
+    const code = $("#code").value.trim().toUpperCase();
+    if (!code) return;
+    $("#act").disabled = true; $("#err").textContent = "";
+    try {
+      const r = await checkLicense(code);
+      if (!r.ok) { $("#act").disabled = false; $("#err").textContent = r.msg; return; }
+      lsSet("lau_license", { code, checkedAt: Date.now() });
+      afterGate();
+    } catch (e) { console.error(e); $("#act").disabled = false; $("#err").textContent = "Could not reach 24PCM. Check your internet and try again."; }
+  };
+}
+function showLocked(){
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">📡</div><h1>${t("locked")}</h1>
+    <button class="pri" onclick="location.reload()">${t("retry")}</button></div></div>`;
+}
+async function gate(){
+  pdb = getFirestore(initializeApp(PCM_CONFIG, "pcm"));
+  const lic = lsGet("lau_license", null);
+  if (!lic) { showActivation(); return; }
+  try {
+    const r = await checkLicense(lic.code);
+    if (r.ok) { lic.checkedAt = Date.now(); lsSet("lau_license", lic); afterGate(); return; }
+    try { localStorage.removeItem("lau_license"); } catch {}
+    showActivation(r.msg);
+  } catch (e) {
+    console.error(e);
+    if (Date.now() - (lic.checkedAt || 0) < OFFLINE_GRACE_DAYS * 864e5) afterGate(); else showLocked();
+  }
+}
+
+/* ================= CLOUD LOGIN + STAFF LOGIN ================= */
+async function afterGate(){
+  if (CLOUD) {
+    const app = initializeApp(BUYER_CONFIG, "station");
+    sdb = getFirestore(app); sauth = getAuth(app);
+    await new Promise(res => onAuthStateChanged(sauth, u => { if (u) res(); else showCloudLogin(); }));
+  }
+  root.innerHTML = `<div class="center"><div class="box mut">…</div></div>`;
+  await loadAll();
+  showLogin();
+}
+function showCloudLogin(msg){
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">🔐</div><h1>${t("signin")}</h1>
+    <label style="text-align:left">${t("email")}</label><input id="em" type="email">
+    <label style="text-align:left">${t("password")}</label><input id="pw" type="password">
+    <div class="err">${esc(msg || "")}</div><button class="pri" id="go">${t("signin")}</button></div></div>`;
+  $("#go").onclick = async () => { try { await signInWithEmailAndPassword(sauth, $("#em").value.trim(), $("#pw").value); } catch { showCloudLogin("Sign in failed"); } };
+}
+async function hashPin(pin, salt){
+  try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  catch { return salt + ":" + pin; }
+}
+function showLogin(msg){
+  if (!DB.staff.length) return showCreateOwner();
+  S.pickId = null;
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">🫧</div><h1>${esc(DB.settings.name)}</h1>
+    <p class="mut" style="margin:6px 0 14px">${t("login")}</p>
+    ${DB.staff.map(s => `<button class="staffbtn" data-a="pick" data-id="${s.id}">${esc(s.name)} <small>${t(roleKey(s.role))}</small></button>`).join("")}
+    <div class="err">${esc(msg || "")}</div><p class="mut small">${t("poweredby")}</p></div></div>`;
+}
+function showPin(id, msg){
+  const s = DB.staff.find(x => x.id === id); if (!s) return showLogin();
+  S.pickId = id;
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">🔑</div><h1>${esc(s.name)}</h1>
+    <input id="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;font-size:26px;letter-spacing:8px" autofocus>
+    <div class="err">${esc(msg || "")}</div><button class="pri" data-a="pinok">OK</button><button class="ghost" data-a="back">${t("cancel")}</button></div></div>`;
+  setTimeout(() => $("#pin")?.focus(), 50);
+  $("#pin").addEventListener("keydown", e => { if (e.key === "Enter") actions.pinok(); });
+}
+function showCreateOwner(msg){
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">👤</div><h1>${t("createowner")}</h1>
+    <label style="text-align:left">${t("shopname")}</label><input id="sn" value="${esc(DB.settings.name)}">
+    <label style="text-align:left">${t("name")}</label><input id="on">
+    <label style="text-align:left">${t("pin")}</label><input id="p1" type="password" inputmode="numeric" maxlength="4">
+    <label style="text-align:left">${t("pin")}</label><input id="p2" type="password" inputmode="numeric" maxlength="4">
+    <div class="err">${esc(msg || "")}</div><button class="pri" data-a="mkowner">${t("save")}</button></div></div>`;
+}
+function startApp(user){
+  S.user = user; S.view = "orders";
+  render();
+}
+
+/* ================= RENDER ================= */
+function shell(body){
+  const own = isOwner();
+  const nav = [["orders", "🫧", t("orders")], ["clients", "👥", t("clients")], ["new", "＋", t("neworder")], ...(own ? [["reports", "📊", t("reports")]] : []), ["more", "☰", t("more")]];
+  const active = ["expenses", "staff", "settings", "services"].includes(S.view) ? "more" : S.view;
+  return `${DEMO ? `<div class="banner demo">${t("demo")}</div>` : ""}
+  <header><div class="bub b1"></div><div class="bub b2"></div><div class="bub b3"></div><div class="ht"><b>🫧 ${esc(DB.settings.name)}</b><small>${esc(S.user.name)}</small></div><button class="sm ghost" data-a="lang">${lang === "en" ? "SW" : "EN"}</button></header>
+  <div class="wrap">${body}</div>
+  <nav>${nav.map(n => `<button class="${active === n[0] ? "on" : ""} ${n[0] === "new" ? "fab" : ""}" data-a="nav" data-v="${n[0]}"><span>${n[1]}</span>${n[0] === "new" ? "" : n[2]}</button>`).join("")}</nav>`;
+}
+function render(){
+  if (!S.user) return;
+  const v = { orders: vOrders, clients: vClients, new: vNew, reports: vRep, more: vMore, expenses: vExp, staff: vStaff, settings: vSet, services: vSvc };
+  root.innerHTML = shell((v[S.view] || vOrders)());
+}
+const dueTxt = ts => { const d = startOfDay(ts) - startOfDay(Date.now()); return d === 0 ? t("today") : d === 864e5 ? t("tomorrow") : d < 0 ? new Date(ts).toLocaleDateString([], { day: "2-digit", month: "short" }) + " ⚠" : new Date(ts).toLocaleDateString([], { weekday: "short", day: "2-digit", month: "short" }); };
+const linesTxt = o => o.lines.map(l => `${l.qty}${l.unit === "kg" ? "kg" : "×"} ${l.name}`).join(", ");
+
+/* ---- Orders ---- */
+function vOrders(){
+  const act = DB.orders.filter(o => o.status !== "collected"), cnt = s => DB.orders.filter(o => o.status === s).length;
+  const f = S.filter;
+  let list = DB.orders.filter(o => f === "active" ? o.status !== "collected" : f === "ready" ? o.status === "ready" : f === "collected" ? o.status === "collected" : f === "unpaid" ? bal(o) > 0 : true);
+  list = list.sort((a, b) => f === "collected" ? (b.collectedTs || b.ts) - (a.collectedTs || a.ts) : a.due - b.due).slice(0, 60);
+  return `<div class="hero"><div class="hst"><div><b>${cnt("received")}</b>${t("received")}</div><div><b>${cnt("washing")}</b>${t("washing")}</div><div><b>${cnt("ready")}</b>${t("ready")}</div></div>
+    <div class="hl">${t("owed")}: <b>${fmtMoney(owedTotal())}</b></div></div>
+  <div class="chips">${[["active", "active"], ["ready", "ready"], ["unpaid", "unpaid"], ["collected", "collected"], ["all", "all"]].map(([k, l]) => `<div class="chip ${f === k ? "on" : ""}" data-a="filter" data-v="${k}">${t(l)}</div>`).join("")}</div>
+  ${list.length ? list.map(orderCard).join("") : `<p class="mut" style="text-align:center;margin-top:30px">${t("noorders")}</p>`}`;
+}
+function orderCard(o){
+  const b = bal(o), next = { received: ["washing", t("startwash")], washing: ["ready", t("markready")], ready: ["collected", t("collect")] }[o.status];
+  return `<div class="order" style="border-left-color:${SCOL[o.status]}"><div class="row sb"><div><span class="no">#${o.no}</span> <b>${esc(o.customerName)}</b></div><span class="st" style="background:${SCOL[o.status]}">${t(o.status)}</span></div>
+    <div class="mut small" style="margin:3px 0">${esc(linesTxt(o))}${o.note ? " · 📝 " + esc(o.note) : ""}</div>
+    <div class="row sb"><div class="small">${t("due")}: <b>${dueTxt(o.due)}</b></div><div><b class="amt">${fmtMoney(o.total)}</b> ${b > 0 ? `<span class="badge bad">${t("balance")} ${fmtMoney(b)}</span>` : `<span class="badge ok">${t("paid")} ✓</span>`}</div></div>
+    <div class="row" style="margin-top:8px">${next ? `<button class="sm pri" data-a="adv" data-id="${o.id}">${next[1]}</button>` : ""}${b > 0 ? `<button class="sm" data-a="payord" data-id="${o.id}">💰 ${t("pay")}</button>` : ""}
+    ${o.phone ? `<a class="btn sm" target="_blank" href="${waLink(o)}">💬 ${o.status === "ready" ? t("remind") : t("receipt")}</a>` : ""}${isOwner() ? `<button class="sm bad" data-a="voidord" data-id="${o.id}">✕</button>` : ""}</div></div>`;
+}
+function waLink(o){
+  const sh = DB.settings.name, b = bal(o);
+  const msg = o.status === "ready" || o.status === "collected" && false
+    ? `Hello ${o.customerName}, your laundry (ticket #${o.no}) ${t("readymsg")} at ${sh}.${b > 0 ? " Balance: KES " + b + "." : ""} Thank you.`
+    : `Hello ${o.customerName}, ${sh} ${t("ticket")} #${o.no}: ${linesTxt(o)}. ${t("total")}: KES ${o.total}, ${t("paid")}: KES ${num(o.paid)}${b > 0 ? ", " + t("balance") + ": KES " + b : ""}. ${t("due2")}: ${new Date(o.due).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}. Thank you.`;
+  return `https://wa.me/${waNum(o.phone)}?text=${encodeURIComponent(msg)}`;
+}
+function payOrder(o){
+  const m = modal(`<h2 style="margin-top:0">${t("payfor")} #${o.no}</h2><div class="mut">${esc(o.customerName)} · ${t("balance")}: <b>${fmtMoney(bal(o))}</b></div>
+    <label style="margin-top:10px">${t("amount")}</label><input id="pa" type="number" inputmode="numeric" class="bigin" value="${bal(o)}">
+    <div class="pills"><div class="pill on" data-pm="cash">💵 ${t("cash")}</div><div class="pill" data-pm="mpesa">📱 ${t("mpesa")}</div></div>
+    <div class="row"><button class="pri grow bigbtn" id="ps">${t("save")}</button><button class="ghost" id="px">${t("cancel")}</button></div>`);
+  let pm = "cash"; m.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { pm = b.dataset.pm; m.querySelectorAll("[data-pm]").forEach(x => x.classList.toggle("on", x === b)); });
+  m.querySelector("#px").onclick = () => m.remove();
+  m.querySelector("#ps").onclick = async () => { const a = Math.min(num(m.querySelector("#pa").value), bal(o)); if (a <= 0) return toast(t("amtReq")); o.paid = num(o.paid) + a; await save("orders", o); await save("payments", { id: uid(), ts: Date.now(), orderId: o.id, amount: a, method: pm }); m.remove(); toast(t("saved")); render(); };
+}
+
+/* ---- New order ---- */
+function draftTotal(){ const d = S.draft; return sum(Object.entries(d.qty), ([id, q]) => num(q) * (svc(id)?.price || 0)); }
+function vNew(){
+  if (!S.draft) S.draft = newDraft();
+  const d = S.draft, tot = draftTotal();
+  return `<div class="card"><label>${t("customer")}</label><select data-d="cid"><option value="">${t("choosecust")}</option>${DB.customers.map(c => `<option value="${c.id}" ${d.cid === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+    <div ${d.cid ? "hidden" : ""} id="nc"><input data-d="nn" placeholder="${t("newcustomer")}" value="${esc(d.nn)}"><input data-d="np" type="tel" placeholder="${t("phone")}" value="${esc(d.np)}"></div></div>
+  <h2>${t("services")}</h2>
+  ${DB.settings.services.map(s => { const q = d.qty[s.id] || 0; return `<div class="svc ${q ? "has" : ""}"><span class="se">${esc(s.emoji || "🧺")}</span><div class="grow"><b>${esc(s.name)}</b><div class="mut small">KES ${s.price} / ${s.unit === "kg" ? t("perkg") : t("perpc")}</div></div>
+    <div class="step"><button data-a="qty" data-id="${s.id}" data-n="-1">−</button><input data-q="${s.id}" type="number" inputmode="decimal" step="${s.unit === "kg" ? "0.5" : "1"}" min="0" value="${q || ""}" placeholder="0"><button data-a="qty" data-id="${s.id}" data-n="1">+</button></div></div>`; }).join("")}
+  <div class="card" style="margin-top:12px"><label>${t("due")}</label><div class="chips" style="margin:4px 0 10px">${[[0, "today"], [1, "tomorrow"], [2, "days2"], [3, "days3"]].map(([n, l]) => `<div class="chip ${d.days === n ? "on" : ""}" data-a="days" data-v="${n}">${t(l)}</div>`).join("")}</div>
+    <input data-d="note" placeholder="${t("note")}" value="${esc(d.note)}"><label>${t("deposit")}</label><input data-d="paid" type="number" inputmode="numeric" value="${esc(d.paid)}">
+    <div class="pills"><div class="pill ${d.method === "cash" ? "on" : ""}" data-a="dm" data-v="cash">💵 ${t("cash")}</div><div class="pill ${d.method === "mpesa" ? "on" : ""}" data-a="dm" data-v="mpesa">📱 ${t("mpesa")}</div></div></div>
+  <div class="totbar"><div><span class="small">${t("total")}</span><b id="tot">${fmtMoney(tot)}</b></div><button class="pri bigbtn" data-a="saveorder">${t("saveorder")}</button></div>`;
+}
+const upTot = () => { const e = document.querySelector("#tot"); if (e) e.textContent = fmtMoney(draftTotal()); };
+async function saveOrder(){
+  const d = S.draft, items = Object.entries(d.qty).filter(([, q]) => num(q) > 0);
+  if (!items.length) return toast(t("noitems"));
+  let cid = d.cid, c = cid ? custOf(cid) : null;
+  if (!c) { if (!d.nn.trim()) return toast(t("nocust")); c = { id: uid(), name: d.nn.trim(), phone: d.np.trim() }; await save("customers", c); }
+  const lines = items.map(([id, q]) => { const s = svc(id); return { svcId: id, name: s.name, emoji: s.emoji, unit: s.unit, qty: num(q), price: s.price }; });
+  const total = sum(lines, l => l.qty * l.price), paid = Math.min(num(d.paid), total);
+  const o = { id: uid(), no: nextNo(), ts: Date.now(), customerId: c.id, customerName: c.name, phone: c.phone || "", lines, total, paid, status: "received", due: startOfDay(Date.now()) + d.days * 864e5 + 17 * 36e5, note: d.note.trim(), staffName: S.user.name };
+  await save("orders", o);
+  if (paid > 0) await save("payments", { id: uid(), ts: Date.now(), orderId: o.id, amount: paid, method: d.method });
+  S.draft = null; S.view = "orders"; S.filter = "active"; render();
+  const m = modal(`<div style="text-align:center"><div style="font-size:50px">🧾</div><h2>${t("orderSaved")}</h2><div class="tno">#${o.no}</div><div class="mut">${esc(o.customerName)} · ${fmtMoney(total)}</div>
+    <div class="col" style="margin-top:14px">${o.phone ? `<a class="btn pri bigbtn" target="_blank" href="${waLink(o)}">💬 ${t("receipt")}</a>` : ""}<button class="ghost" id="ok">OK</button></div></div>`);
+  m.querySelector("#ok").onclick = () => m.remove();
+}
+
+/* ---- Clients ---- */
+function vClients(){
+  const q = S.cq.trim().toLowerCase(), list = DB.customers.filter(c => !q || c.name.toLowerCase().includes(q) || (c.phone || "").includes(q));
+  const info = c => { const os = DB.orders.filter(o => o.customerId === c.id); return { n: os.length, spent: sum(os, o => num(o.paid)), owe: sum(os, bal) }; };
+  return `<div class="row"><input class="grow" style="margin:0" placeholder="🔍 ${t("search")}" data-s="cq" value="${esc(S.cq)}"><button class="pri" data-a="newcust">+ ${t("add")}</button></div><div style="height:10px"></div>
+  ${list.length ? list.map(c => { const i = info(c); return `<div class="card"><div class="row sb"><div><b>${esc(c.name)}</b><div class="mut small">${esc(c.phone || "")} · ${i.n} ${t("clientsN")} · ${t("spent")} ${fmtMoney(i.spent)}</div></div>${i.owe > 0 ? `<span class="badge bad">${fmtMoney(i.owe)}</span>` : ""}</div>
+    <div class="row" style="margin-top:8px"><button class="sm pri" data-a="orderfor" data-id="${c.id}">＋ ${t("neworder")}</button>${c.phone ? `<a class="btn sm" target="_blank" href="https://wa.me/${waNum(c.phone)}">💬</a>` : ""}<button class="sm" data-a="editcust" data-id="${c.id}">${t("edit")}</button></div></div>`; }).join("") : `<p class="mut" style="text-align:center">${t("noclients")}</p>`}`;
+}
+function custForm(c){
+  const m = modal(`<h2 style="margin-top:0">${c ? t("edit") : t("customer")}</h2><label>${t("name")}</label><input id="cn" value="${esc(c?.name)}"><label>${t("phone")}</label><input id="cp" type="tel" value="${esc(c?.phone)}">
+    <div class="row"><button class="pri grow" id="cs">${t("save")}</button>${c && isOwner() ? `<button class="bad" id="cd">${t("del")}</button>` : ""}<button class="ghost" id="cx">${t("cancel")}</button></div>`);
+  m.querySelector("#cx").onclick = () => m.remove();
+  m.querySelector("#cs").onclick = async () => { const name = m.querySelector("#cn").value.trim(); if (!name) return toast(t("nameReq")); await save("customers", { id: c?.id || uid(), name, phone: m.querySelector("#cp").value.trim() }); m.remove(); render(); };
+  const d = m.querySelector("#cd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { await remove("customers", c.id); m.remove(); render(); } };
+}
+
+/* ---- Reports ---- */
+function vRep(){
+  const from = startOfDay(Date.now() - (S.period - 1) * 864e5), pays = DB.payments.filter(p => p.ts >= from), ords = DB.orders.filter(o => o.ts >= from), ex = DB.expenses.filter(e => e.ts >= from);
+  const inc = sum(pays, p => num(p.amount)), exp = sum(ex, e => num(e.amount));
+  const bs = {}; ords.forEach(o => o.lines.forEach(l => { const x = bs[l.name] || (bs[l.name] = { a: 0, e: l.emoji }); x.a += l.qty * l.price; }));
+  const sv = Object.entries(bs).sort((a, b) => b[1].a - a[1].a).slice(0, 8), mxs = Math.max(1, ...sv.map(x => x[1].a));
+  const by = m => sum(pays.filter(p => p.method === m), p => num(p.amount));
+  const days = []; for (let d = 6; d >= 0; d--) { const st = startOfDay(Date.now() - d * 864e5); days.push({ l: new Date(st).toLocaleDateString([], { weekday: "short" }), v: sum(DB.payments.filter(p => p.ts >= st && p.ts < st + 864e5), p => num(p.amount)) }); }
+  const mx = Math.max(1, ...days.map(d => d.v));
+  return `<div class="chips">${[[1, "today"], [7, "d7"], [30, "d30"]].map(([n, l]) => `<div class="chip ${S.period === n ? "on" : ""}" data-a="period" data-v="${n}">${t(l)}</div>`).join("")}</div>
+  <div class="hero"><div class="hl">${t("profit")}</div><div class="big" style="${inc - exp < 0 ? "color:#fecaca" : ""}">${fmtMoney(inc - exp)}</div></div>
+  <div class="stats"><div class="stat"><span class="mut small">${t("income")}</span><b>${fmtMoney(inc)}</b></div><div class="stat"><span class="mut small">${t("expensesT")}</span><b>${fmtMoney(exp)}</b></div>
+  <div class="stat"><span class="mut small">${t("ordersc")}</span><b>${ords.length}</b></div><div class="stat"><span class="mut small">${t("owed")}</span><b style="color:#e11d48">${fmtMoney(owedTotal())}</b></div></div>
+  <div class="card"><h3>${t("byservice")}</h3>${sv.length ? sv.map(([n, o]) => `<div class="hb"><span>${esc(o.e || "")} ${esc(n)}</span><div class="hbar"><i style="width:${Math.round(o.a / mxs * 100)}%"></i></div><b>${fmtMoney(o.a)}</b></div>`).join("") : `<span class="mut">${t("noorders")}</span>`}</div>
+  <div class="card"><h3>${t("bymethod")}</h3><div class="row sb"><span>💵 ${t("cash")}</span><b>${fmtMoney(by("cash"))}</b></div><div class="row sb"><span>📱 ${t("mpesa")}</span><b>${fmtMoney(by("mpesa"))}</b></div></div>
+  <div class="card"><h3>${t("d7")}</h3><div class="bars">${days.map(d => `<div class="bar"><i style="height:${Math.round(d.v / mx * 100)}%"></i>${d.l}</div>`).join("")}</div></div>`;
+}
+
+/* ---- More ---- */
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+function vMore(){
+  const own = isOwner();
+  return `<div class="menu">${own ? `<button data-a="nav" data-v="services"><span>🏷️</span>${t("services")}</button><button data-a="nav" data-v="expenses"><span>🧾</span>${t("expenses")}</button>
+    <button data-a="nav" data-v="staff"><span>🧑‍🤝‍🧑</span>${t("staff")}</button><button data-a="nav" data-v="settings"><span>⚙️</span>${t("settings")}</button>` : ""}
+    <button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button><button data-a="logout"><span>🔒</span>${t("switchuser")}</button></div>
+    ${standalone() || DEMO ? "" : `<div class="card" style="margin-top:12px"><button class="pri bigbtn" style="width:100%" data-a="install">📲 ${t("install")}</button>${DEFER ? "" : `<p class="mut small" style="margin-top:8px">${t("installhint")}</p>`}</div>`}
+    <p class="mut small" style="text-align:center;margin-top:20px">${t("poweredby")}</p>`;
+}
+
+/* ---- Services ---- */
+function vSvc(){
+  return `<div class="row sb"><h2 style="margin:0">${t("services")}</h2><button class="pri sm" data-a="newsvc">+ ${t("add")}</button></div><div style="height:8px"></div>` +
+    DB.settings.services.map(p => `<div class="card row sb"><div class="row" style="flex-wrap:nowrap"><span style="font-size:26px">${esc(p.emoji || "🧺")}</span><div><b>${esc(p.name)}</b><div class="mut small">KES ${p.price} / ${p.unit === "kg" ? t("perkg") : t("perpc")}</div></div></div><button class="sm" data-a="editsvc" data-id="${p.id}">${t("edit")}</button></div>`).join("");
+}
+function svcForm(p){
+  const m = modal(`<h2 style="margin-top:0">${p ? t("edit") : t("newsvc")}</h2><label>${t("name")}</label><input id="sn" value="${esc(p?.name)}"><label>${t("emoji")}</label><input id="se" value="${esc(p?.emoji || "🧺")}" maxlength="4" style="font-size:26px">
+    <label>${t("price")}</label><input id="sp" type="number" inputmode="numeric" value="${p ? p.price : ""}"><label>${t("unit")}</label><select id="su"><option value="pc" ${p?.unit !== "kg" ? "selected" : ""}>${t("perpc")}</option><option value="kg" ${p?.unit === "kg" ? "selected" : ""}>${t("perkg")}</option></select>
+    <div class="row"><button class="pri grow" id="ss">${t("save")}</button>${p ? `<button class="bad" id="sd">${t("del")}</button>` : ""}<button class="ghost" id="sx">${t("cancel")}</button></div>`);
+  m.querySelector("#sx").onclick = () => m.remove();
+  m.querySelector("#ss").onclick = async () => { const name = m.querySelector("#sn").value.trim(); if (!name) return toast(t("nameReq")); const it = { id: p?.id || uid(), name, emoji: m.querySelector("#se").value.trim() || "🧺", price: num(m.querySelector("#sp").value), unit: m.querySelector("#su").value }; const i = DB.settings.services.findIndex(x => x.id === it.id); if (i >= 0) DB.settings.services[i] = it; else DB.settings.services.push(it); await saveSettings(); m.remove(); render(); };
+  const d = m.querySelector("#sd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { DB.settings.services = DB.settings.services.filter(x => x.id !== p.id); await saveSettings(); m.remove(); render(); } };
+}
+
+/* ---- Expenses ---- */
+const EXP_CATS = ["soap", "water", "power", "rent", "transport", "other"];
+function vExp(){
+  const list = [...DB.expenses].sort((a, b) => b.ts - a.ts).slice(0, 80);
+  return `<div class="row sb"><h2 style="margin:0">${t("expenses")}</h2><button class="pri sm" data-a="newexp">+ ${t("add")}</button></div><div style="height:8px"></div>` +
+    (list.length ? list.map(e => `<div class="card row sb"><div><b>${fmtMoney(e.amount)}</b> <span class="badge">${esc(e.category)}</span><div class="mut small">${esc(e.note || "")} ${fmtDate(e.ts)}</div></div>
+      <div class="row"><button class="sm" data-a="editexp" data-id="${e.id}">${t("edit")}</button><button class="sm bad" data-a="delexp" data-id="${e.id}">${t("del")}</button></div></div>`).join("") : `<p class="mut">${t("noexp")}</p>`);
+}
+function expForm(e){
+  const cats = EXP_CATS.map(k => t(k)); if (e && !cats.includes(e.category)) cats.push(e.category);
+  const m = modal(`<h2 style="margin-top:0">${e ? t("edit") : t("newexp")}</h2><label>${t("category")}</label><select id="ec">${cats.map(c => `<option value="${esc(c)}" ${e?.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
+    <label>${t("amount")}</label><input id="ea" type="number" inputmode="decimal" value="${e ? e.amount : ""}"><label>${t("note")}</label><input id="en" value="${esc(e?.note)}">
+    <div class="row"><button class="pri grow" id="es">${t("save")}</button><button class="ghost" id="ex">${t("cancel")}</button></div>`);
+  m.querySelector("#ex").onclick = () => m.remove();
+  m.querySelector("#es").onclick = async () => { const a = num(m.querySelector("#ea").value); if (a <= 0) return toast(t("amtReq")); await save("expenses", { id: e?.id || uid(), ts: e?.ts || Date.now(), category: m.querySelector("#ec").value, note: m.querySelector("#en").value.trim(), amount: a }); m.remove(); render(); };
+}
+
+/* ---- Staff ---- */
+function vStaff(){
+  return `<div class="row sb"><h2 style="margin:0">${t("staff")}</h2><button class="pri sm" data-a="newstaff">+ ${t("add")}</button></div><div style="height:8px"></div>` +
+    DB.staff.map(s => `<div class="card row sb"><div><b>${esc(s.name)}</b> <span class="badge">${t(s.role)}</span></div><div class="row"><button class="sm" data-a="resetpin" data-id="${s.id}">${t("resetpin")}</button>${s.id !== S.user.id ? `<button class="sm bad" data-a="delstaff" data-id="${s.id}">${t("del")}</button>` : ""}</div></div>`).join("");
+}
+function staffForm(){
+  const m = modal(`<h2 style="margin-top:0">${t("newstaff")}</h2><label>${t("name")}</label><input id="fn"><label>${t("role")}</label>
+    <select id="fr"><option value="helper">${t("helper")}</option><option value="owner">${t("owner")}</option></select>
+    <label>${t("pin")}</label><input id="fp" type="password" inputmode="numeric" maxlength="4">
+    <div class="row"><button class="pri grow" id="fs">${t("save")}</button><button class="ghost" id="fx">${t("cancel")}</button></div>`);
+  m.querySelector("#fx").onclick = () => m.remove();
+  m.querySelector("#fs").onclick = async () => { const name = m.querySelector("#fn").value.trim(), pin = m.querySelector("#fp").value; if (!name) return toast(t("nameReq")); if (!/^\d{4}$/.test(pin)) return toast(t("pinfail")); const salt = uid(); await save("staff", { id: uid(), name, role: m.querySelector("#fr").value, salt, pinHash: await hashPin(pin, salt) }); m.remove(); render(); };
+}
+function pinForm(s){
+  const m = modal(`<h2 style="margin-top:0">${t("resetpin")}: ${esc(s.name)}</h2><label>${t("newpin")}</label><input id="np" type="password" inputmode="numeric" maxlength="4">
+    <div class="row"><button class="pri grow" id="ps">${t("save")}</button><button class="ghost" id="px">${t("cancel")}</button></div>`);
+  m.querySelector("#px").onclick = () => m.remove();
+  m.querySelector("#ps").onclick = async () => { const pin = m.querySelector("#np").value; if (!/^\d{4}$/.test(pin)) return toast(t("pinfail")); s.salt = uid(); s.pinHash = await hashPin(pin, s.salt); await save("staff", s); m.remove(); toast(t("saved")); };
+}
+function vSet(){
+  const st = DB.settings;
+  return `<h2 style="margin-top:0">${t("settings")}</h2><div class="card"><label>${t("shopname")}</label><input data-set="name" value="${esc(st.name)}"><label>${t("phone")}</label><input data-set="phone" type="tel" value="${esc(st.phone || "")}"></div>
+    <button style="width:100%" data-a="csv">⬇ ${t("export")}</button>`;
+}
+
+/* ================= ACTIONS ================= */
+const actions = {
+  nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
+  lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("lau_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
+  filter(d){ S.filter = d.v; render(); },
+  async adv(d){
+    const o = DB.orders.find(x => x.id === d.id), next = { received: "washing", washing: "ready", ready: "collected" }[o.status]; if (!next) return;
+    if (next === "collected") { if (bal(o) > 0 && !confirm(t("collectUnpaid"))) return; o.collectedTs = Date.now(); }
+    o.status = next; await save("orders", o); render();
+    if (next === "ready" && o.phone) { const m = modal(`<div style="text-align:center"><div style="font-size:46px">✅</div><h2>#${o.no} ${t("ready")}</h2><div class="col" style="margin-top:12px"><a class="btn pri bigbtn" target="_blank" href="${waLink(o)}">💬 ${t("remind")}</a><button class="ghost" id="ok">OK</button></div></div>`); m.querySelector("#ok").onclick = () => m.remove(); }
+  },
+  payord(d){ payOrder(DB.orders.find(x => x.id === d.id)); },
+  async voidord(d){ if (!isOwner() || !confirm(t("confirmVoid"))) return; DB.payments.filter(p => p.orderId === d.id).forEach(p => remove("payments", p.id)); await remove("orders", d.id); toast(t("voided")); render(); },
+  qty(d){ const q = Math.max(0, num(S.draft.qty[d.id]) + num(d.n)); if (q) S.draft.qty[d.id] = q; else delete S.draft.qty[d.id]; render(); },
+  days(d){ S.draft.days = +d.v; render(); },
+  dm(d){ S.draft.method = d.v; render(); },
+  saveorder(){ saveOrder(); },
+  newcust(){ custForm(); }, editcust(d){ custForm(custOf(d.id)); },
+  orderfor(d){ S.draft = newDraft(); S.draft.cid = d.id; S.view = "new"; render(); window.scrollTo(0, 0); },
+  period(d){ S.period = +d.v; render(); },
+  newsvc(){ svcForm(); }, editsvc(d){ svcForm(svc(d.id)); },
+  newexp(){ expForm(); }, editexp(d){ expForm(DB.expenses.find(x => x.id === d.id)); },
+  async delexp(d){ if (confirm(t("confirmDel"))) { await remove("expenses", d.id); render(); } },
+  newstaff(){ staffForm(); }, resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
+  async delstaff(d){ if (confirm(t("confirmDel"))) { await remove("staff", d.id); render(); } },
+  install(){ if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); },
+  csv(){
+    const rows = [["No", "Date", "Customer", "Phone", "Items", "Total", "Paid", "Status"]]; [...DB.orders].sort((a, b) => a.no - b.no).forEach(o => rows.push([o.no, new Date(o.ts).toISOString(), o.customerName, o.phone, linesTxt(o), o.total, o.paid, o.status]));
+    const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "orders.csv"; a.click();
+  },
+  logout(){ S.user = null; S.draft = null; closeModals(); showLogin(); },
+  pick(d){ showPin(d.id); },
+  back(){ showLogin(); },
+  async pinok(){
+    const s = DB.staff.find(x => x.id === S.pickId), pin = $("#pin").value;
+    if (s && await hashPin(pin, s.salt) === s.pinHash) startApp(s); else showPin(S.pickId, t("wrongpin"));
+  },
+  async mkowner(){
+    const sn = $("#sn").value.trim(), name = $("#on").value.trim(), p1 = $("#p1").value, p2 = $("#p2").value;
+    if (!name) return showCreateOwner(t("nameReq")); if (!/^\d{4}$/.test(p1)) return showCreateOwner(t("pinfail")); if (p1 !== p2) return showCreateOwner(t("pinmatch"));
+    DB.settings.name = sn || DB.settings.name; await saveSettings();
+    const salt = uid(), s = { id: uid(), name, role: "owner", salt, pinHash: await hashPin(p1, salt) };
+    await save("staff", s); startApp(s);
+  }
+};
+
+document.addEventListener("click", e => { const a = e.target.closest("[data-a]"); if (a && actions[a.dataset.a]) actions[a.dataset.a](a.dataset, a, e); });
+document.addEventListener("change", e => {
+  if (e.target.dataset.d === "cid") { S.draft.cid = e.target.value; const nc = document.querySelector("#nc"); if (nc) nc.hidden = !!e.target.value; }
+});
+document.addEventListener("input", e => {
+  const el = e.target, k = el.dataset.s;
+  if (k) { S[k] = el.value; if (k === "cq") { render(); const x = document.querySelector('[data-s="cq"]'); if (x) { x.focus(); x.setSelectionRange(x.value.length, x.value.length); } } }
+  if (el.dataset.d && el.dataset.d !== "cid" && S.draft) S.draft[el.dataset.d] = el.value;
+  if (el.dataset.q) { const v = num(el.value); if (v > 0) S.draft.qty[el.dataset.q] = v; else delete S.draft.qty[el.dataset.q]; upTot(); el.closest(".svc").classList.toggle("has", v > 0); }
+  const st = el.dataset.set;
+  if (st) { DB.settings[st] = el.value; saveSettings(); }
+});
+
+/* ================= INSTALLABLE APP ================= */
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg,
+      icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if (!DEMO && "serviceWorker" in navigator) { const base = location.pathname.replace(/\/(apps|clients)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+    window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; if (S.user && S.view === "more") render(); });
+  } catch (e) { console.error(e); }
+})();
+
+/* ================= START ================= */
+(async function boot(){
+  if (DEMO) { seedDemo(); startApp(DB.staff[0]); return; }
+  await gate();
+})();
+</script>
+</body>
+</html>
