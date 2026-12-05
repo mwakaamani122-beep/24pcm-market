@@ -20,6 +20,11 @@ h1{font-size:26px;margin-bottom:6px}h2{font-size:18px;margin:18px 0 10px}
 .badge{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);width:fit-content}
 .badge.ok{color:var(--ok);border-color:var(--ok)}.badge.sold{color:var(--bad);border-color:var(--bad)}.badge.gold{color:var(--gold);border-color:var(--gold)}
 .price{color:var(--gold);font-weight:700}
+.old{color:var(--mut);text-decoration:line-through;font-weight:400;margin-right:6px;font-size:13px}
+.off{font-size:11px;color:#111;background:var(--gold);border-radius:99px;padding:2px 8px;margin-left:6px;font-weight:700}
+.how{padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;margin:8px 0 14px}
+.how li{display:flex;gap:8px;font-size:14px}
+.how li:before{content:"\2713";color:var(--ok);font-weight:700}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
 button,.btn{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:9px 14px;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block}
 button.alt,.btn.alt{background:transparent;border:1px solid var(--line);color:var(--tx)}
@@ -117,6 +122,13 @@ async function render(){
 }
 
 // ---------- MARKETPLACE ----------
+const amt = s => parseFloat(String(s || "").replace(/[^\d.]/g, "")) || 0;
+const money = s => { s = String(s || "").trim(); return s && /^[\d,.\s]+$/.test(s) ? "KES " + amt(s).toLocaleString("en-KE") : s; };
+function priceHtml(a){
+  const p = money(a.price); if (!p) return "";
+  const off = amt(a.oldPrice) > amt(a.price) && amt(a.price) > 0 ? Math.round((1 - amt(a.price) / amt(a.oldPrice)) * 100) : 0;
+  return `<span class="price">${off ? `<span class="old">${esc(money(a.oldPrice))}</span>` : ""}${esc(p)}${off ? `<span class="off">${off}% off</span>` : ""}</span>`;
+}
 function renderMarket(){
   const list = apps.filter(a => a.visible !== false);
   $("#app").innerHTML = `
@@ -129,6 +141,7 @@ function renderMarket(){
     const d = $(`[data-demo="${a.id}"]`), b = $(`[data-buy="${a.id}"]`);
     if (d) d.onclick = () => openDemo(a);
     if (b) b.onclick = () => buy(a);
+    const mo = $(`[data-more="${a.id}"]`); if (mo) mo.onclick = () => showDetails(a);
   });
   $("#custom").onclick = e => { e.preventDefault(); customRequest(); };
 }
@@ -139,11 +152,11 @@ function card(a){
     <b>${esc(a.name)}</b>
     <span class="badge ${sold ? "sold" : "ok"}">${sold ? "Sold" : "Available"}</span>
     <span class="sub" style="margin:0;font-size:13px">${esc(a.description || "")}</span>
-    ${a.price ? `<span class="price">${esc(a.price)}</span>` : ""}
+    ${priceHtml(a)}
     <div class="row">
       ${sold
         ? `<button data-buy="${a.id}" class="gold">Request similar</button>`
-        : `<button data-demo="${a.id}">Try demo</button><button data-buy="${a.id}" class="gold">Buy</button>`}
+        : `<button data-demo="${a.id}">Try demo</button>${a.details ? `<button data-more="${a.id}" class="alt">Details</button>` : ""}<button data-buy="${a.id}" class="gold">Buy</button>`}
     </div></div>`;
 }
 
@@ -192,6 +205,16 @@ function modal(html){
   document.body.appendChild(m); return m;
 }
 
+function showDetails(a){
+  const lines = String(a.details || "").split("\n").map(x => x.trim()).filter(Boolean), sold = a.status === "sold";
+  const m = modal(`<div class="ico">${esc(a.icon || "📦")}</div><h2 style="margin:4px 0">${esc(a.name)}</h2>${priceHtml(a)}
+    <p class="sub" style="margin:8px 0">${esc(a.description || "")}</p>
+    <b>How it works</b><ul class="how">${lines.map(l => `<li><span>${esc(l)}</span></li>`).join("")}</ul>
+    <div class="row">${sold ? "" : `<button id="d_try">Try demo</button>`}<button class="gold" id="d_buy">${sold ? "Request similar" : "Buy"}</button><button class="alt" id="d_x">Close</button></div>`);
+  m.querySelector("#d_x").onclick = () => m.remove();
+  const tr = m.querySelector("#d_try"); if (tr) tr.onclick = () => { m.remove(); openDemo(a); };
+  m.querySelector("#d_buy").onclick = () => { m.remove(); buy(a); };
+}
 function buy(a){
   const sold = a.status === "sold";
   const m = modal(`<h2 style="margin-top:0">${sold ? "Request a similar system" : "Request " + esc(a.name)}</h2>
@@ -280,7 +303,7 @@ function paneOverview(){
 function paneApps(){
   $("#pane").innerHTML = `<button id="add">+ Add app</button><div class="tablewrap" style="margin-top:12px"><table>
     <tr><th>App</th><th>Price</th><th>Status</th><th>Demo URL</th><th></th></tr>
-    ${apps.map(a => `<tr><td>${esc(a.icon || "📦")} ${esc(a.name)}</td><td>${esc(a.price || "")}</td><td>${esc(a.status || "available")}${a.visible === false ? " (hidden)" : ""}</td>
+    ${apps.map(a => `<tr><td>${esc(a.icon || "📦")} ${esc(a.name)}</td><td>${a.oldPrice ? "<s>" + esc(a.oldPrice) + "</s> " : ""}${esc(a.price || "")}</td><td>${esc(a.status || "available")}${a.visible === false ? " (hidden)" : ""}</td>
       <td style="max-width:200px;word-break:break-all">${esc(a.demoUrl || "—")}</td>
       <td><button class="alt" data-e="${a.id}">Edit</button></td></tr>`).join("") || `<tr><td colspan="5">Nothing yet.</td></tr>`}</table></div>`;
   $("#add").onclick = () => appForm();
@@ -290,8 +313,10 @@ function appForm(a = {}){
   const m = modal(`<h2 style="margin-top:0">${a.id ? "Edit" : "Add"} app</h2>
     <label>Name</label><input id="f_n" value="${esc(a.name)}">
     <label>Icon (emoji)</label><input id="f_i" value="${esc(a.icon)}" placeholder="💈">
-    <label>Description</label><textarea id="f_d" rows="2">${esc(a.description)}</textarea>
-    <label>Price (text, e.g. KES 15,000)</label><input id="f_p" value="${esc(a.price)}">
+    <label>Short description (shown on the card, one or two lines)</label><textarea id="f_d" rows="2" maxlength="160">${esc(a.description)}</textarea>
+    <label>How it works (shown under Details, one point per line)</label><textarea id="f_h" rows="6" placeholder="Record each sale in seconds&#10;Pick the stylist and payment&#10;See profit and commission in Reports">${esc(a.details)}</textarea>
+    <label>Price now (e.g. 3500 or KES 3,500)</label><input id="f_p" value="${esc(a.price)}">
+    <label>Old price before discount (optional, e.g. 5000)</label><input id="f_op" value="${esc(a.oldPrice)}">
     <label>Demo URL (e.g. apps/water-station/index.html)</label><input id="f_u" value="${esc(a.demoUrl)}" placeholder="apps/water-station/index.html">
     <label>Status</label><select id="f_s"><option value="available">Available</option><option value="sold">Sold</option></select>
     <label>Owner name (when sold)</label><input id="f_o" value="${esc(a.owner)}">
@@ -302,6 +327,7 @@ function appForm(a = {}){
   m.querySelector("#f_x").onclick = () => m.remove();
   m.querySelector("#f_save").onclick = async () => {
     const data = { name: m.querySelector("#f_n").value.trim(), icon: m.querySelector("#f_i").value.trim(), description: m.querySelector("#f_d").value.trim(),
+      details: m.querySelector("#f_h").value.trim(), oldPrice: m.querySelector("#f_op").value.trim(),
       price: m.querySelector("#f_p").value.trim(), demoUrl: m.querySelector("#f_u").value.trim(), status: m.querySelector("#f_s").value,
       owner: m.querySelector("#f_o").value.trim(), visible: m.querySelector("#f_v").value === "true" };
     if (!data.name) return toast("Name is required");
