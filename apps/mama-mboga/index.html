@@ -343,9 +343,7 @@ function render(){
   if (!S.user) return;
   const v = { sell: vSell, credit: vCredit, buy: vBuy, reports: vRep, more: vMore, expenses: vExp, staff: vStaff, settings: vSet, items: vItems };
   root.innerHTML = shell((v[S.view] || vSell)());
-}
-
-/* ---- Sell ---- */
+}/* ---- Sell ---- */
 function vSell(){
   const from = startOfDay(Date.now()), td = salesFrom(from), tot = sum(td, s => s.amount);
   const by = m => sum(td.filter(s => s.method === m), s => s.amount);
@@ -573,3 +571,5 @@ document.addEventListener("input", e => {
 </script>
 </body>
 </html>
+
+
