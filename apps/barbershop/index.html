@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f0f12">
+<meta name="theme-color" content="#0a0a0a">
 <title>Barbershop</title>
 <style>
-:root{--bg:#0f0f12;--card:#1a1a21;--card2:#24242d;--line:#33333f;--tx:#f3f1ec;--mut:#a29f96;--acc:#e6b450;--acc2:#d4932a;--ok:#34d399;--warn:#fbbf24;--bad:#f87171}
+:root{--bg:#0a0a0a;--card:#161616;--card2:#222222;--line:#333333;--tx:#f4f1ea;--mut:#9a958a;--acc:#d4a537;--acc2:#b8860b;--ok:#3ecf8e;--warn:#f5b942;--bad:#ef5350}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.45;padding-bottom:84px}
 h1{font-size:22px}h2{font-size:17px;margin:14px 0 8px}h3{font-size:15px}
@@ -23,7 +23,7 @@ button.bad{background:#4a1d1d;border-color:#7f2a2a;color:#fecaca}
 button.sm{padding:6px 10px;font-size:12px}
 button.ghost,.btn.ghost{background:transparent}
 button:disabled{opacity:.5}
-input,select,textarea{width:100%;background:#121217;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;margin:4px 0 10px}
+input,select,textarea{width:100%;background:#0f0f0f;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;margin:4px 0 10px}
 label{font-size:12px;color:var(--mut);display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -42,7 +42,7 @@ label{font-size:12px;color:var(--mut);display:block}
 .total{font-size:24px;font-weight:800;color:var(--acc)}
 .badge{font-size:11px;border-radius:99px;padding:2px 8px;border:1px solid var(--line);color:var(--mut)}
 .badge.ok{color:var(--ok);border-color:var(--ok)}.badge.warn{color:var(--warn);border-color:var(--warn)}.badge.bad{color:var(--bad);border-color:var(--bad)}
-nav{position:fixed;bottom:0;left:0;right:0;background:#0b0b0e;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0a0a0a;display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:10}
 nav button{flex:1;background:transparent;border:0;border-radius:0;color:var(--mut);padding:10px 2px;font-size:11px}
 nav button span{display:block;font-size:20px}
 nav button.on{color:var(--acc)}
@@ -64,6 +64,38 @@ nav button.on{color:var(--acc)}
 .menu button span{display:block;font-size:26px}
 .staffbtn{display:block;width:100%;text-align:left}
 .staffbtn small{float:right;color:var(--mut)}
+
+body{font-family:"Barlow",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:20px}
+h1,h2,h3,header b,.total,.stat b,.tile .p,.qn,nav button{font-family:"Oswald","Arial Narrow",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.8px}
+h2{font-size:18px;color:var(--acc);margin:18px 0 8px;font-weight:600}
+header{background:#000;border-bottom:0;padding:12px 14px}
+header b{font-size:20px;color:var(--acc);font-weight:700}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;background:repeating-linear-gradient(135deg,#c62828 0 10px,#f4f1ea 10px 20px,#1e4fa3 20px 30px)}
+nav{position:sticky;top:57px;bottom:auto;left:auto;right:auto;margin-top:6px;background:#0a0a0a;border:0;border-bottom:1px solid var(--line);padding:0;z-index:9}
+nav button{white-space:nowrap;padding:12px 2px 10px;font-size:11px;border-bottom:3px solid transparent;font-weight:600}
+nav button span{display:inline;font-size:15px;margin-right:4px}
+nav button.on{color:var(--acc);border-bottom-color:var(--acc)}
+.wrap{padding-top:14px}
+button,.btn{border-radius:3px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;font-size:13px}
+button.pri,.btn.pri{background:var(--acc);color:#000;border:0}
+button.sm{font-size:11px}
+input,select,textarea{border-radius:3px}
+.card{border-radius:4px;border:1px solid var(--line);border-left:4px solid var(--acc2);background:var(--card)}
+.tiles{grid-template-columns:repeat(2,1fr);gap:8px}
+.tile{border-radius:3px;border:1px solid var(--line);border-bottom:4px solid var(--acc);padding:16px 8px 12px;background:var(--card)}
+.tile .n{font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.5px}.tile .p{font-size:22px;color:var(--acc)}
+.tile .q{background:#c62828;color:#fff;border-radius:3px}
+.pill{border-radius:3px;text-transform:uppercase;font-size:12px;letter-spacing:.5px}
+.pill.on{background:var(--acc);color:#000}
+.badge{border-radius:3px;text-transform:uppercase;letter-spacing:.5px;font-size:10px}
+.qn{font-size:26px;color:var(--acc);margin-right:8px;font-weight:700}
+.total{font-size:30px}
+.mbox{border-radius:6px 6px 0 0;background:#141414;border-top:4px solid var(--acc)}
+.toast{bottom:24px;border-radius:3px;background:#000}
+.stat{border-radius:4px;border-left:4px solid var(--acc)}
+.bar i{border-radius:0;background:var(--acc)}
+.menu button{border-radius:4px}
+
 </style>
 </head>
 <body>
@@ -124,7 +156,7 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeo
 
 let DEVICE = lsGet("bbs_device", null);
 if (!DEVICE) { DEVICE = "d_" + uid(); lsSet("bbs_device", DEVICE); }
-const PWA = { icon: "✂️", bg: "#0f0f12", short: "Barbershop" };
+const PWA = { icon: "✂️", bg: "#0a0a0a", short: "Barbershop" };
 let DEFER = null;
 
 /* ================= LANGUAGE ================= */
@@ -304,9 +336,7 @@ async function gate(){
     console.error(e);
     if (Date.now() - (lic.checkedAt || 0) < OFFLINE_GRACE_DAYS * 864e5) afterGate(); else showLocked();
   }
-}
-
-/* ================= CLOUD LOGIN + STAFF LOGIN ================= */
+}/* ================= CLOUD LOGIN + STAFF LOGIN ================= */
 async function afterGate(){
   if (CLOUD) {
     const app = initializeApp(BUYER_CONFIG, "station");
@@ -368,14 +398,16 @@ function shell(body){
   <header><div><b>${esc(DB.settings.name)}</b><small>${esc(S.user.name)}</small></div>
   <div class="hr"><button class="sm ghost" data-a="lang">${lang === "en" ? "SW" : "EN"}</button></div></header>
   ${low && role !== "barber" ? `<div class="banner">⚠ ${t("lowstock")}: ${lowItems().map(s => esc(s.name)).join(", ")}</div>` : ""}
-  <div class="wrap">${body}</div>
-  <nav>${navItems.map(n => `<button class="${active === n[0] ? "on" : ""}" data-a="nav" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>`;
+  <nav>${navItems.map(n => `<button class="${active === n[0] ? "on" : ""}" data-a="nav" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>
+  <div class="wrap">${body}</div>`;
 }
 function render(){
   if (!S.user) return;
   const views = { sales: vSales, queue: vQueue, customers: vCust, stock: vStock, more: vMore, expenses: vExp, reports: vRep, staff: vStaff, settings: vSet };
   root.innerHTML = shell((views[S.view] || vSales)());
-}/* ---- Sales ---- */
+}
+
+/* ---- Sales ---- */
 function cartLines(){ return Object.entries(S.cart).filter(([, q]) => q > 0).map(([id, q]) => { const p = item(id); return p ? { id, name: p.name, price: p.price, qty: q, kind: p.kind, stockId: p.stockId } : null; }).filter(Boolean); }
 const loyaltyDue = () => { const c = custOf(S.cust); return !!c && num(c.points) >= num(DB.settings.loyaltyEvery) && num(DB.settings.loyaltyEvery) > 0; };
 function cartSub(){ return cartLines().reduce((a, l) => a + l.price * l.qty, 0); }
@@ -449,7 +481,7 @@ function vQueue(){
   const act = DB.queue.filter(q => q.status !== "done" && q.when >= from - 864e5).sort((a, b) => (a.status === "serving" ? -1 : 0) - (b.status === "serving" ? -1 : 0) || a.when - b.when);
   const done = DB.queue.filter(q => q.status === "done" && q.when >= from).length;
   return `<div class="row sb"><h2 style="margin:0">${t("queue")}</h2><button class="pri sm" data-a="newq">+ ${t("addqueue")}</button></div><div style="height:8px"></div>` +
-    (act.length ? act.map(q => { const it = item(q.serviceId), future = q.kind === "booked"; return `<div class="card"><div class="row sb"><b>${esc(q.name)}</b>
+    (act.length ? act.map((q, i) => { const it = item(q.serviceId), future = q.kind === "booked"; return `<div class="card"><div class="row sb"><b><span class="qn">${i + 1}</span>${esc(q.name)}</b>
       <span class="badge ${q.status === "serving" ? "warn" : future ? "ok" : ""}">${t(q.status)}${future ? " · " + t("booked") : ""}</span></div>
       <div>${esc(it?.name || "")}${q.barberName ? " · ✂️ " + esc(q.barberName) : ""}</div><div class="mut small">${fmtDate(q.when)}${q.phone ? " · " + esc(q.phone) : ""}</div>
       <div class="row" style="margin-top:8px">${q.phone ? `<a class="btn sm" href="tel:${esc(q.phone)}">📞</a>` : ""}${q.phone && future ? `<a class="btn sm" target="_blank" href="https://wa.me/${waNum(q.phone)}?text=${encodeURIComponent("Hello " + q.name + ", reminder of your appointment at " + DB.settings.name + " at " + new Date(q.when).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" }))}">💬 ${t("remind")}</a>` : ""}
@@ -602,9 +634,7 @@ function pinForm(s){
     <div class="row"><button class="pri grow" id="ps">${t("save")}</button><button class="ghost" id="px">${t("cancel")}</button></div>`);
   m.querySelector("#px").onclick = () => m.remove();
   m.querySelector("#ps").onclick = async () => { const pin = m.querySelector("#np").value; if (!/^\d{4}$/.test(pin)) return toast(t("pinfail")); s.salt = uid(); s.pinHash = await hashPin(pin, s.salt); await save("staff", s); m.remove(); toast(t("saved")); };
-}
-
-/* ---- Settings ---- */
+}/* ---- Settings ---- */
 function vSet(){
   const st = DB.settings;
   return `<h2 style="margin-top:0">${t("settings")}</h2><div class="card"><label>${t("shopname")}</label><input data-set="name" value="${esc(st.name)}">
@@ -634,7 +664,9 @@ function exportCsv(){
   [...DB.sales].sort((a, b) => a.ts - b.ts).forEach(s => rows.push([new Date(s.ts).toISOString(), s.items.map(i => i.qty + "x " + i.name).join("; "), s.discount || 0, s.total, s.method, custName(s.customerId), s.barberName || "", s.commission || 0, s.staffName, s.mpesaRef || ""]));
   const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "sales.csv"; a.click();
-}/* ================= ACTIONS ================= */
+}
+
+/* ================= ACTIONS ================= */
 const actions = {
   nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
   lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("bbs_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
