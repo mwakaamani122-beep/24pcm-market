@@ -119,6 +119,8 @@ async function render(){
   await loadApps();
   if (isAdminRoute()) return isAdmin ? renderAdmin() : renderLogin();
   renderMarket();
+  const want = new URLSearchParams(location.search).get("app");
+  if (want && !window.__deepDone) { window.__deepDone = true; const a = apps.find(x => x.id === want || (x.name || "").toLowerCase() === want.toLowerCase()); if (a) showDetails(a); }
 }
 
 // ---------- MARKETPLACE ----------
@@ -305,7 +307,11 @@ function paneApps(){
     <tr><th>App</th><th>Price</th><th>Status</th><th>Demo URL</th><th></th></tr>
     ${apps.map(a => `<tr><td>${esc(a.icon || "📦")} ${esc(a.name)}</td><td>${a.oldPrice ? "<s>" + esc(a.oldPrice) + "</s> " : ""}${esc(a.price || "")}</td><td>${esc(a.status || "available")}${a.visible === false ? " (hidden)" : ""}</td>
       <td style="max-width:200px;word-break:break-all">${esc(a.demoUrl || "—")}</td>
-      <td><button class="alt" data-e="${a.id}">Edit</button></td></tr>`).join("") || `<tr><td colspan="5">Nothing yet.</td></tr>`}</table></div>`;
+      <td><button class="alt" data-e="${a.id}">Edit</button> <button class="alt" data-l="${a.id}">🔗 Ad link</button></td></tr>`).join("") || `<tr><td colspan="5">Nothing yet.</td></tr>`}</table></div>`;
+  document.querySelectorAll("[data-l]").forEach(b => b.onclick = async () => {
+    const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "market.html?app=" + b.dataset.l;
+    try { await navigator.clipboard.writeText(url); toast("Ad link copied. Paste it in your WhatsApp status."); } catch (e) { prompt("Copy this link:", url); }
+  });
   $("#add").onclick = () => appForm();
   document.querySelectorAll("[data-e]").forEach(b => b.onclick = () => appForm(apps.find(a => a.id === b.dataset.e)));
 }
