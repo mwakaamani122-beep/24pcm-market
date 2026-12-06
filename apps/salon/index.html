@@ -553,7 +553,7 @@ function vMore(){
   return `<div class="menu">
     ${own ? `<button data-a="nav" data-v="expenses"><span>🧾</span>${t("expenses")}</button><button data-a="nav" data-v="reports"><span>📊</span>${t("reports")}</button>
     <button data-a="nav" data-v="staff"><span>🧑‍🤝‍🧑</span>${t("staff")}</button><button data-a="nav" data-v="settings"><span>⚙️</span>${t("settings")}</button>` : ""}
-    <button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button>
+    <button data-a="help"><span>❓</span>${lang === "sw" ? "Jinsi ya kutumia" : "How to use"}</button><button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button>
     <button data-a="logout"><span>🔒</span>${t("switchuser")}</button></div>
     ${standalone() || DEMO ? "" : `<div class="card" style="margin-top:12px"><button class="pri" style="width:100%" data-a="install">📲 ${t("install")}</button>${DEFER ? "" : `<p class="mut small" style="margin-top:8px">${t("installhint")}</p>`}</div>`}
     <p class="mut small" style="text-align:center;margin-top:20px">${t("poweredby")}</p>`;
@@ -680,8 +680,18 @@ function shareReport(){
 }
 
 /* ================= ACTIONS ================= */
+
+const HELP = {"en": ["Sales: pick the service, the stylist and the payment, add a tip if given, then Save.", "Queue: book or add a client, then Start and Done as the service goes.", "Clients: save phone, hair notes and last visit.", "Stock: track products you use and sell.", "Expenses: record rent, power and supplies.", "Reports (under More): see income, tips and each stylist's commission, and share on WhatsApp.", "Staff: the owner adds stylists with a PIN and commission percentage."], "sw": ["Mauzo: chagua huduma, msusi na malipo, ongeza bakshishi ikiwepo, kisha Hifadhi.", "Foleni: weka miadi au ongeza mteja, kisha Anza na Imekwisha huduma inavyoendelea.", "Wateja: hifadhi simu, maelezo ya nywele na ziara ya mwisho.", "Bidhaa: fuatilia bidhaa unazotumia na kuuza.", "Matumizi: andika kodi, umeme na vifaa.", "Ripoti (chini ya Zaidi): ona mapato, bakshishi na kamisheni ya kila msusi, na utume kwa WhatsApp.", "Wafanyakazi: mmiliki huongeza wasusi wenye PIN na asilimia ya kamisheni."]};
+function showHelp(){
+  const sw = lang === "sw", L = HELP[sw ? "sw" : "en"];
+  const m = modal(`<h2 style="margin-top:0">${sw ? "Jinsi ya kutumia" : "How to use"}</h2><ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px;margin:10px 0 14px">${L.map(x => `<li>${x}</li>`).join("")}</ol>
+    <p class="mut small" style="margin-bottom:10px">${sw ? "Msaada: WhatsApp 24PCM" : "Help: WhatsApp 24PCM"} +254740185347</p><button class="pri" style="width:100%" id="hx">${sw ? "Sawa" : "Got it"}</button>`);
+  m.querySelector("#hx").onclick = () => m.remove();
+}
+
 const actions = {
   sharereport(){ shareReport(); },
+  help(){ showHelp(); },
   nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
   lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("sal_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
   add(d){ S.cart[d.id] = (S.cart[d.id] || 0) + 1; render(); },
