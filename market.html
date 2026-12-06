@@ -273,10 +273,10 @@ const setupDone = c => SETUP.filter(([k]) => c.setup && c.setup[k]).length;
 
 async function renderAdmin(){
   await loadAdminData();
-  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"]];
+  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"]];
   $("#app").innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adminTab = b.dataset.t; renderAdmin(); });
-  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements })[adminTab]();
+  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients })[adminTab]();
 }
 
 function statusOf(a){
@@ -393,7 +393,7 @@ function newAgreement(){
     <label>Buyer full name</label><input id="n_b"><label>Buyer phone</label><input id="n_p" type="tel"><label>Buyer Gmail</label><input id="n_m" type="email">
     <label>Agreed price (KES)</label><input id="n_pr" type="number" inputmode="numeric"><label>Paid so far (KES)</label><input id="n_pd" type="number" inputmode="numeric" value="0">
     <label>Free support (months)</label><input id="n_s" type="number" value="3"><label>Extra terms (optional)</label><textarea id="n_x" rows="2"></textarea>
-    <label>Your signature</label><canvas id="n_pad" style="width:100%;height:110px;background:#fff;border-radius:9px;touch-action:none;display:block"></canvas>
+    <label>Your signature</label><canvas id="n_pad" style="width:100%;height:170px;background:#fff;border-radius:9px;touch-action:none;display:block"></canvas>
     <div class="row" style="margin:6px 0"><button class="alt" id="n_cl">Clear</button>${saved ? `<button class="alt" id="n_us">Use saved signature</button>` : ""}</div>
     <div class="row"><button class="gold" id="n_go">Create agreement</button><button class="alt" id="n_x2">Cancel</button></div>`);
   const sel = m.querySelector("#n_a"), setPrice = () => { const a = apps.find(x => x.id === sel.value); m.querySelector("#n_pr").value = amt(a?.price) || ""; }; sel.onchange = setPrice; setPrice();
@@ -411,6 +411,43 @@ function newAgreement(){
       await setDoc(doc(db, "agreements", id), { appId: a.id, appName: a.name, buyer, buyerPhone: m.querySelector("#n_p").value.trim(), buyerGmail: m.querySelector("#n_m").value.trim(), price, paid: amt(m.querySelector("#n_pd").value), support: amt(m.querySelector("#n_s").value) || 3, extra: m.querySelector("#n_x").value.trim(), status: "sent", adminName: "Amani Mwaka", adminSig: sig, buyerSig: "", buyerNameSigned: "", codeId: "", createdAt: serverTimestamp() });
       m.remove(); renderAdmin(); toast("Agreement created. Tap Send link.");
     } catch (e) { console.error(e); toast("Failed (check rules)"); }
+  };
+}
+
+
+function paneClients(){
+  const open = cache.codes.filter(c => c.status !== "revoked" && !c.appUrl);
+  $("#pane").innerHTML = `<p class="sub">Make a buyer's own copy of an app with their Firebase settings filled in. Then paste it into GitHub as <code>clients/&lt;folder&gt;/index.html</code>.</p>
+    <div class="card" style="gap:2px"><label>App</label><select id="cc_a">${apps.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+    <label>Buyer folder name (letters, numbers, dashes. e.g. drewjon-barbers)</label><input id="cc_f" autocapitalize="none">
+    <label>Ownership code this copy is for (optional, saves the link to the code)</label><select id="cc_c"><option value="">None</option>${open.map(c => `<option value="${esc(c.id)}">${esc(c.buyer)} · ${esc(c.appName)} · ${esc(c.id)}</option>`).join("")}</select>
+    <label>Paste the buyer's Firebase config (the whole firebaseConfig block)</label><textarea id="cc_cfg" rows="8" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." };'></textarea>
+    <div class="row"><button class="gold" id="cc_go">Build copy</button></div></div><div id="cc_out"></div>`;
+  $("#cc_go").onclick = async () => {
+    const a = apps.find(x => x.id === $("#cc_a").value), folder = $("#cc_f").value.trim().toLowerCase(), cfgText = $("#cc_cfg").value, out = $("#cc_out");
+    if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(folder)) return toast("Folder name: letters, numbers and dashes only");
+    const keys = ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId"], cfg = {};
+    for (const k of keys) { const m = cfgText.match(new RegExp(k + "\\s*:\\s*[\"']([^\"']+)[\"']")); if (!m) return toast("Config is missing " + k); cfg[k] = m[1]; }
+    if (cfg.projectId === firebaseConfig.projectId) return toast("That is YOUR 24PCM project. Use the buyer's own Firebase.");
+    const src = appLink(a); if (!src) return toast("This app has no demo URL");
+    let html; try { const r = await fetch(src, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); html = await r.text(); } catch (e) { console.error(e); return toast("Could not load the app file"); }
+    const re = /const BUYER_CONFIG = \{[\s\S]*?\};/;
+    if (!re.test(html)) return toast("This app has no BUYER_CONFIG block");
+    const block = "const BUYER_CONFIG = {\n" + keys.map(k => `  ${k}: ${JSON.stringify(cfg[k])}`).join(",\n") + "\n};";
+    html = html.replace(re, () => block);
+    if (html.includes("PASTE_BUYER_API_KEY")) return toast("Build failed");
+    const marks = [...html.matchAll(/\n\/\* (?:={3,}|-{4}) /g)].map(m => m.index + 1), parts = []; let cur = 0;
+    while (html.length - cur > 24000) { const cands = marks.filter(i => i > cur + 3000 && i < cur + 24000); const cut = cands.length ? Math.max(...cands) : cur + 24000; parts.push(html.slice(cur, cut)); cur = cut; }
+    parts.push(html.slice(cur));
+    const link = baseUrl() + "clients/" + folder + "/index.html";
+    if ($("#cc_c").value) { try { await updateDoc(doc(db, "codes", $("#cc_c").value), { appUrl: link }); } catch (e) { console.error(e); toast("Built, but could not save the link to the code"); } }
+    out.innerHTML = `<div class="card" style="margin-top:12px"><b>Done. ${esc(cfg.projectId)} · ${parts.length} part${parts.length > 1 ? "s" : ""}</b>
+      <ol style="padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:4px;margin:6px 0"><li>GitHub, Create file, name it <code>clients/${esc(folder)}/index.html</code></li><li>Copy and paste Part 1. Then Part 2 right after it${parts.length > 2 ? ", and so on" : ""}. Commit.</li><li>Open the link below to test, then send it to the buyer with their code.</li></ol>
+      <div class="row" style="margin:0"><button class="alt" id="cc_cl">Copy link</button><button class="alt" id="cc_cp">Copy path</button></div><p class="code" style="word-break:break-all;margin-top:8px;font-size:12px">${esc(link)}</p></div>
+      ${parts.map((x, i) => `<div class="card" style="margin-top:10px"><div class="row" style="margin:0;justify-content:space-between"><b>Part ${i + 1}</b><button data-cp="${i}">Copy Part ${i + 1}</button></div><textarea readonly rows="4" id="cc_p${i}">${esc(x)}</textarea></div>`).join("")}`;
+    $("#cc_cl").onclick = async () => { try { await navigator.clipboard.writeText(link); toast("Link copied"); } catch { prompt("Copy this link:", link); } };
+    $("#cc_cp").onclick = async () => { try { await navigator.clipboard.writeText("clients/" + folder + "/index.html"); toast("Path copied"); } catch { prompt("Copy this path:", "clients/" + folder + "/index.html"); } };
+    document.querySelectorAll("[data-cp]").forEach(b => b.onclick = async () => { const t = $("#cc_p" + b.dataset.cp); try { await navigator.clipboard.writeText(parts[+b.dataset.cp]); toast("Part " + (+b.dataset.cp + 1) + " copied"); } catch { t.select(); toast("Select all and copy"); } });
   };
 }
 
@@ -456,7 +493,7 @@ function paneCodes(){
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { if (confirm("Revoke this code?")) { await updateDoc(doc(db, "codes", b.dataset.r), { status: "revoked" }); renderAdmin(); } });
   document.querySelectorAll("[data-rd]").forEach(b => b.onclick = async () => { if (confirm("Free both device slots for this code?")) { await updateDoc(doc(db, "codes", b.dataset.rd), { devices: [], status: "unused" }); toast("Devices reset"); renderAdmin(); } });
   document.querySelectorAll("[data-sd]").forEach(b => b.onclick = () => {
-    const c = cache.codes.find(x => x.id === b.dataset.sd), a = apps.find(x => x.id === c.appId) || {}, link = appLink(a);
+    const c = cache.codes.find(x => x.id === b.dataset.sd), a = apps.find(x => x.id === c.appId) || {}, link = c.appUrl || appLink(a);
     const ag = c.agreementId ? cache.agreements.find(x => x.id === c.agreementId) : null;
     if (ag && ag.status !== "complete") return toast("The buyer has not signed the agreement yet");
     if (!ag && !confirm("No signed agreement is linked to this code. Send anyway?")) return;
