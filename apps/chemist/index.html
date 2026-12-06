@@ -477,7 +477,7 @@ function vMore(){
   const own = isOwner();
   return `<div class="menu">${own ? `<button data-a="nav" data-v="expenses"><span>🧾</span>${t("expenses")}</button><button data-a="nav" data-v="suppliers"><span>🚚</span>${t("suppliers")}</button>
     <button data-a="nav" data-v="staff"><span>🧑‍⚕️</span>${t("staff")}</button><button data-a="nav" data-v="settings"><span>⚙️</span>${t("settings")}</button>` : ""}
-    <button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button><button data-a="logout"><span>🔒</span>${t("switchuser")}</button></div>
+    <button data-a="help"><span>❓</span>${lang === "sw" ? "Jinsi ya kutumia" : "How to use"}</button><button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button><button data-a="logout"><span>🔒</span>${t("switchuser")}</button></div>
     ${standalone() || DEMO ? "" : `<div class="card" style="margin-top:12px"><button class="pri" style="width:100%" data-a="install">📲 ${t("install")}</button>${DEFER ? "" : `<p class="mut small" style="margin-top:8px">${t("installhint")}</p>`}</div>`}
     <p class="mut small" style="text-align:center;margin-top:20px">${t("poweredby")}</p>`;
 }
@@ -566,8 +566,18 @@ function shareReport(){
 }
 
 /* ================= ACTIONS ================= */
+
+const HELP = {"en": ["Stock: add each medicine with price, quantity and expiry date. Do this first.", "Sell: search the medicine, set the quantity, choose the payment, then Save. Stock goes down by itself.", "Low stock and expiry: the app warns you about medicines that are finishing or expiring.", "Suppliers (under More): keep your suppliers and what you bought from them.", "Expenses: record rent, power and other costs.", "Reports (under More): see sales and profit, and share the report on WhatsApp.", "Staff: the owner adds helpers with a PIN. Helpers only sell."], "sw": ["Hifadhi: ongeza kila dawa na bei, idadi na tarehe ya kuisha. Anza hapa.", "Uza: tafuta dawa, weka idadi, chagua malipo, kisha Hifadhi. Hifadhi hupungua yenyewe.", "Dawa zinazoisha: programu inakuonya kuhusu dawa zinazokwisha au kuisha muda.", "Wasambazaji (chini ya Zaidi): hifadhi wasambazaji na ulichonunua kwao.", "Matumizi: andika kodi, umeme na gharama nyingine.", "Ripoti (chini ya Zaidi): ona mauzo na faida, na utume ripoti kwa WhatsApp.", "Wafanyakazi: mmiliki huongeza wasaidizi wenye PIN. Wasaidizi huuza tu."]};
+function showHelp(){
+  const sw = lang === "sw", L = HELP[sw ? "sw" : "en"];
+  const m = modal(`<h2 style="margin-top:0">${sw ? "Jinsi ya kutumia" : "How to use"}</h2><ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px;margin:10px 0 14px">${L.map(x => `<li>${x}</li>`).join("")}</ol>
+    <p class="mut small" style="margin-bottom:10px">${sw ? "Msaada: WhatsApp 24PCM" : "Help: WhatsApp 24PCM"} +254740185347</p><button class="pri" style="width:100%" id="hx">${sw ? "Sawa" : "Got it"}</button>`);
+  m.querySelector("#hx").onclick = () => m.remove();
+}
+
 const actions = {
   sharereport(){ shareReport(); },
+  help(){ showHelp(); },
   nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
   alerts(){ S.view = "stock"; S.sf = DB.stock.some(isLow) ? "low" : "expiring"; render(); },
   lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("chm_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
@@ -639,4 +649,4 @@ document.addEventListener("change", e => {
 })();
 </script>
 </body>
-</html> 
+</html>
