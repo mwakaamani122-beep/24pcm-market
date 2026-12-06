@@ -535,7 +535,7 @@ function vMore(){
   return `<div class="menu">
     ${own ? `<button data-a="nav" data-v="expenses"><span>🧾</span>${t("expenses")}</button><button data-a="nav" data-v="reports"><span>📊</span>${t("reports")}</button>
     <button data-a="nav" data-v="staff"><span>🧑‍🤝‍🧑</span>${t("staff")}</button><button data-a="nav" data-v="settings"><span>⚙️</span>${t("settings")}</button>` : ""}
-    <button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button>
+    <button data-a="help"><span>❓</span>${lang === "sw" ? "Jinsi ya kutumia" : "How to use"}</button><button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button>
     <button data-a="logout"><span>🔒</span>${t("switchuser")}</button></div>
     ${(matchMedia("(display-mode: standalone)").matches || navigator.standalone || DEMO) ? "" : `<div class="card" style="margin-top:12px"><button class="pri" style="width:100%" data-a="install">📲 ${t("install")}</button>${DEFER ? "" : `<p class="mut small" style="margin-top:8px">${t("installhint")}</p>`}</div>`}
     <p class="mut small" style="text-align:center;margin-top:20px">${t("poweredby")}</p>`;
@@ -652,8 +652,18 @@ function shareReport(){
 }
 
 /* ================= ACTIONS ================= */
+
+const HELP = {"en": ["Sales: tap the size (20L, 10L, 5L...) or enter litres, choose Cash, M-Pesa or Credit, then Save.", "Customers: add a customer so you can sell on credit and see what they owe.", "Deliveries: record where the water goes and mark it done when delivered.", "Stock: count bottles and containers, and add what you buy.", "Expenses: write down electricity, salaries and repairs.", "Reports (under More): see today's, weekly and monthly sales and profit, and share the report on WhatsApp.", "Staff: the owner adds helpers with a PIN. Helpers only see selling."], "sw": ["Mauzo: gusa ukubwa (20L, 10L, 5L...) au weka lita, chagua Taslimu, M-Pesa au Deni, kisha Hifadhi.", "Wateja: ongeza mteja ili uuze kwa deni na uone anachodaiwa.", "Usafirishaji: andika maji yanakoenda na weka alama yakifikishwa.", "Bidhaa: hesabu chupa na madumu, na ongeza ulichonunua.", "Matumizi: andika umeme, mishahara na marekebisho.", "Ripoti (chini ya Zaidi): ona mauzo na faida ya leo, wiki na mwezi, na utume ripoti kwa WhatsApp.", "Wafanyakazi: mmiliki huongeza wasaidizi wenye PIN. Wasaidizi huona kuuza tu."]};
+function showHelp(){
+  const sw = lang === "sw", L = HELP[sw ? "sw" : "en"];
+  const m = modal(`<h2 style="margin-top:0">${sw ? "Jinsi ya kutumia" : "How to use"}</h2><ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px;margin:10px 0 14px">${L.map(x => `<li>${x}</li>`).join("")}</ol>
+    <p class="mut small" style="margin-bottom:10px">${sw ? "Msaada: WhatsApp 24PCM" : "Help: WhatsApp 24PCM"} +254740185347</p><button class="pri" style="width:100%" id="hx">${sw ? "Sawa" : "Got it"}</button>`);
+  m.querySelector("#hx").onclick = () => m.remove();
+}
+
 const actions = {
   sharereport(){ shareReport(); },
+  help(){ showHelp(); },
   nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
   lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("wrs_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
   add(d){ S.cart[d.id] = (S.cart[d.id] || 0) + 1; render(); },
@@ -735,4 +745,4 @@ document.addEventListener("change", e => {
 })();
 </script>
 </body>
-</html> 
+</html>
