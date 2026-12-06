@@ -54,6 +54,34 @@ th{color:var(--mut);font-weight:600}
 .chk{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--tx)}
 .chk input{width:20px;height:20px;margin:0;flex:none}
 .note{background:#2a2410;border:1px solid var(--gold);color:var(--gold);border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+
+body{padding-bottom:70px}
+.searchbar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 16px;margin-bottom:12px}
+.searchbar input{border:0;background:transparent;margin:0;padding:9px 0;outline:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.chip{background:transparent;border:1px solid var(--line);color:var(--tx);border-radius:99px;white-space:nowrap}
+.chip.on{background:#1d3a66;border-color:var(--blue);color:#cfe1ff}
+.banner{background:linear-gradient(135deg,#16305a,#1b2540);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.banner span{color:var(--mut);font-size:13px}.banner.soon{background:#2a2410;border-color:#5a4a1a}.banner.soon b{color:var(--gold)}
+.hscroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.hcard{flex:0 0 118px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.tile{width:56px;height:56px;border-radius:14px;background:#1b2338;display:flex;align-items:center;justify-content:center;font-size:30px;flex:none}
+.tile.big{width:100%;height:96px;font-size:44px;border-radius:18px}
+.dhead .tile.big{width:80px;height:80px;flex:none}
+.hcard b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmeta{font-size:12px;color:var(--mut)}.rt{color:var(--gold)}
+.prow,.lrow{display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer;color:var(--tx);text-decoration:none}
+.pinfo{flex:1;min-width:0;display:flex;flex-direction:column}
+.pinfo b{font-size:15px}.pdesc{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank{width:20px;font-weight:700;color:var(--mut);text-align:center}
+.pill{background:transparent;border:1px solid var(--ok);color:var(--ok);border-radius:99px;padding:6px 16px;font-weight:600}
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:10}
+.bnav button{flex:1;background:transparent;color:var(--mut);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:8px 0}
+.bnav button span{font-size:20px}.bnav button.on{color:var(--blue)}
+.dhead{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.dstats{display:flex;justify-content:space-around;text-align:center;border:1px solid var(--line);border-radius:12px;padding:10px 4px}
+.dstats div{display:flex;flex-direction:column}.dstats span{font-size:11px;color:var(--mut)}
+@media(min-width:700px){.wrap{max-width:760px}}
 </style>
 </head>
 <body>
@@ -96,7 +124,7 @@ if (!deviceId) { deviceId = "d_" + Math.random().toString(36).slice(2) + Date.no
 const usedMs = id => (lsGet("pcm_demo_used", {})[id] || 0);
 const addUsed = (id, ms) => { const u = lsGet("pcm_demo_used", {}); u[id] = (u[id] || 0) + ms; lsSet("pcm_demo_used", u); };
 
-let apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
+let links = { items: [] }, apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
 
 // ---------- routing ----------
 const isAdminRoute = () => location.hash === "#admin";
@@ -106,7 +134,8 @@ onAuthStateChanged(auth, u => { isAdmin = !!u; render(); });
 async function loadApps(){
   try {
     const snap = await getDocs(collection(db, "apps"));
-    apps = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    links = (snap.docs.find(d => d.id === "_links")?.data()) || { items: [] };
+    apps = snap.docs.filter(d => !d.id.startsWith("_")).map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   } catch (e) { console.error(e); apps = []; toast("Could not load apps. Check Firestore rules."); }
 }
 
@@ -133,35 +162,76 @@ function priceHtml(a){
 }
 const baseUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "");
 const appLink = a => a.demoUrl ? baseUrl() + String(a.demoUrl).split("?")[0].replace(/^\//, "") : "";
+let mview = "home", mcat = "For you", mq = "";
+const catOf = a => (a.category || "Business").trim() || "Business";
+const cats = () => [...new Set(apps.filter(a => a.visible !== false).map(catOf))].sort();
+const rate = a => parseFloat(a.rating) || 0;
+const star = a => rate(a) ? `<span class="rt">${rate(a).toFixed(1)} ★</span>` : "";
+function metaLine(a){
+  const sold = a.status === "sold";
+  return [star(a), esc(catOf(a)), a.size ? esc(a.size) : "", sold ? "Sold" : esc(money(a.price) || "Free demo")].filter(Boolean).join(" · ");
+}
+function tile(a, big){ return `<div class="tile${big ? " big" : ""}">${esc(a.icon || "📦")}</div>`; }
+function rowHtml(a, rank){
+  const sold = a.status === "sold";
+  return `<div class="prow" data-open="${a.id}">${rank ? `<span class="rank">${rank}</span>` : ""}${tile(a)}
+    <div class="pinfo"><b>${esc(a.name)}</b><span class="pdesc">${esc(a.description || "")}</span><span class="pmeta">${metaLine(a)}</span></div>
+    ${sold ? `<span class="badge sold">Sold</span>` : `<button class="pill" data-demo="${a.id}">Try</button>`}</div>`;
+}
+function hcard(a){
+  return `<div class="hcard" data-open="${a.id}">${tile(a, true)}<b>${esc(a.name)}</b><span class="pmeta">${star(a) || esc(catOf(a))}</span><span class="pmeta">${a.status === "sold" ? "Sold" : esc(money(a.price) || "Free demo")}</span></div>`;
+}
+function wireMarket(list){
+  document.querySelectorAll("[data-open]").forEach(el => el.onclick = () => { const a = list.find(x => x.id === el.dataset.open); if (a) showDetails(a); });
+  document.querySelectorAll("[data-demo]").forEach(el => el.onclick = e => { e.stopPropagation(); const a = list.find(x => x.id === el.dataset.demo); if (a) openDemo(a); });
+}
 function renderMarket(){
   const list = apps.filter(a => a.visible !== false);
-  $("#app").innerHTML = `
-    <h1>Ready-made business systems</h1>
-    <p class="sub">Try any system for ${DEMO_MINUTES} minutes. Like it? Request it and get your own private copy.</p>
-    ${list.length ? `<div class="grid">${list.map(card).join("")}</div>` :
-      `<div class="empty">No systems listed yet. Check back soon.</div>`}
-    <p class="sub" style="margin-top:30px;text-align:center">Need a system we don't have? <a href="#" id="custom">Tell us what you need</a></p>`;
-  list.forEach(a => {
-    const d = $(`[data-demo="${a.id}"]`), b = $(`[data-buy="${a.id}"]`);
-    if (d) d.onclick = () => openDemo(a);
-    if (b) b.onclick = () => buy(a);
-    const mo = $(`[data-more="${a.id}"]`); if (mo) mo.onclick = () => showDetails(a);
-  });
-  $("#custom").onclick = e => { e.preventDefault(); customRequest(); };
+  const sorted = [...list].sort((a, b) => rate(b) - rate(a) || (a.name || "").localeCompare(b.name || ""));
+  let body = "";
+  if (mview === "links") return renderLinks();
+  if (mview === "top") {
+    body = `<h2>Top charts</h2>` + (sorted.length ? sorted.map((a, i) => rowHtml(a, i + 1)).join("") : `<div class="empty">Nothing listed yet.</div>`);
+  } else if (mq) {
+    const q = mq.toLowerCase(), r = list.filter(a => (a.name + " " + (a.description || "") + " " + catOf(a)).toLowerCase().includes(q));
+    body = `<h2>Results for "${esc(mq)}"</h2>` + (r.length ? r.map(a => rowHtml(a)).join("") : `<div class="empty">No match. <a href="#" id="custom">Tell us what you need</a></div>`);
+  } else if (mcat !== "For you") {
+    const r = list.filter(a => catOf(a) === mcat);
+    body = `<h2>${esc(mcat)}</h2>` + r.map(a => rowHtml(a)).join("");
+  } else if (!list.length) {
+    body = `<div class="empty">No systems listed yet. Check back soon.</div>`;
+  } else {
+    body = `<div class="banner"><b>Ready-made systems for your business</b><span>Try any system for ${DEMO_MINUTES} minutes. Like it? Get your own private copy.</span></div>
+      <h2>Popular apps</h2><div class="hscroll">${sorted.slice(0, 8).map(hcard).join("")}</div>
+      <h2>Suggested for you</h2>${list.map(a => rowHtml(a)).join("")}
+      <div class="banner soon"><b>More than apps</b><span>Services and online tasks are coming to 24PCM. Follow us on the Links tab.</span></div>`;
+  }
+  $("#app").innerHTML = `<div class="searchbar"><span>🔍</span><input id="q" placeholder="Search apps and services" value="${esc(mq)}"></div>
+    ${mview === "home" ? `<div class="chips">${["For you", ...cats()].map(c => `<button class="chip${mcat === c && !mq ? " on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}
+    ${body}
+    <p class="sub" style="margin:26px 0 0;text-align:center">Need a system we don't have? <a href="#" id="custom2">Tell us what you need</a></p>${navHtml()}`;
+  $("#q").oninput = e => { mq = e.target.value; const p = e.target.selectionStart; renderMarket(); const n = $("#q"); n.focus(); n.setSelectionRange(p, p); };
+  document.querySelectorAll("[data-cat]").forEach(b => b.onclick = () => { mcat = b.dataset.cat; mq = ""; renderMarket(); });
+  const c1 = $("#custom"), c2 = $("#custom2");
+  if (c1) c1.onclick = e => { e.preventDefault(); customRequest(); };
+  c2.onclick = e => { e.preventDefault(); customRequest(); };
+  wireNav(); wireMarket(list);
 }
-function card(a){
-  const sold = a.status === "sold";
-  return `<div class="card">
-    <div class="ico">${esc(a.icon || "📦")}</div>
-    <b>${esc(a.name)}</b>
-    <span class="badge ${sold ? "sold" : "ok"}">${sold ? "Sold" : "Available"}</span>
-    <span class="sub" style="margin:0;font-size:13px">${esc(a.description || "")}</span>
-    ${priceHtml(a)}
-    <div class="row">
-      ${sold
-        ? `<button data-buy="${a.id}" class="gold">Request similar</button>`
-        : `<button data-demo="${a.id}">Try demo</button>${a.details ? `<button data-more="${a.id}" class="alt">Details</button>` : ""}<button data-buy="${a.id}" class="gold">Buy</button>`}
-    </div></div>`;
+function navHtml(){
+  const it = [["home", "🏠", "Apps"], ["top", "🏆", "Top charts"], ["links", "🔗", "Links"], ["req", "✉️", "Request"]];
+  return `<nav class="bnav">${it.map(([k, i, l]) => `<button data-nav="${k}" class="${mview === k ? "on" : ""}"><span>${i}</span>${l}</button>`).join("")}</nav>`;
+}
+function wireNav(){
+  document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { const k = b.dataset.nav; if (k === "req") return customRequest(); mview = k; mq = ""; renderMarket(); window.scrollTo(0, 0); });
+}
+const linkIcon = (l, u) => { const s = (l + " " + u).toLowerCase(); return /facebook|fb\./.test(s) ? "📘" : /youtube|youtu\.be/.test(s) ? "▶️" : /tiktok/.test(s) ? "🎵" : /instagram/.test(s) ? "📸" : /whatsapp|wa\.me/.test(s) ? "💬" : /twitter|x\.com/.test(s) ? "🐦" : /web|site|http/.test(s) ? "🌐" : "🔗"; };
+function renderLinks(){
+  const items = (links.items || []).filter(x => x.url);
+  const all = [{ label: "WhatsApp 24PCM", url: "https://wa.me/" + WHATSAPP }, ...items];
+  $("#app").innerHTML = `<h2>Find us online</h2><p class="sub">Website, social media and channels from 24PCM.</p>
+    ${all.map(x => `<a class="lrow" href="${esc(x.url)}" target="_blank" rel="noopener"><div class="tile">${linkIcon(x.label, x.url)}</div><div class="pinfo"><b>${esc(x.label)}</b><span class="pmeta">${esc(x.url.replace(/^https?:\/\//, ""))}</span></div><span>›</span></a>`).join("")}
+    ${navHtml()}`;
+  wireNav();
 }
 
 async function logDemoStart(a){
@@ -211,10 +281,12 @@ function modal(html){
 
 function showDetails(a){
   const lines = String(a.details || "").split("\n").map(x => x.trim()).filter(Boolean), sold = a.status === "sold";
-  const m = modal(`<div class="ico">${esc(a.icon || "📦")}</div><h2 style="margin:4px 0">${esc(a.name)}</h2>${priceHtml(a)}
-    <p class="sub" style="margin:8px 0">${esc(a.description || "")}</p>
-    <b>How it works</b><ul class="how">${lines.map(l => `<li><span>${esc(l)}</span></li>`).join("")}</ul>
-    <div class="row">${sold ? "" : `<button id="d_try">Try demo</button>`}<button class="gold" id="d_buy">${sold ? "Request similar" : "Buy"}</button><button class="alt" id="d_x">Close</button></div>`);
+  const m = modal(`<div class="dhead">${tile(a, true)}<div><h2 style="margin:0">${esc(a.name)}</h2><span class="pmeta">${esc(catOf(a))}</span></div></div>
+    <div class="dstats"><div><b>${rate(a) ? rate(a).toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${esc(a.size || DEMO_MINUTES + " min")}</b><span>${a.size ? "Size" : "Free demo"}</span></div><div><b>${esc(money(a.price) || "Free")}</b><span>${a.oldPrice ? "was " + esc(money(a.oldPrice)) : "One-time"}</span></div></div>
+    <div class="row" style="margin:10px 0">${sold ? "" : `<button class="pill" id="d_try">Try demo</button>`}<button class="gold" id="d_buy">${sold ? "Request similar" : "Buy"}</button></div>
+    <b>About this system</b><p class="sub" style="margin:6px 0 10px">${esc(a.description || "")}</p>
+    ${lines.length ? `<b>How it works</b><ul class="how">${lines.map(l => `<li><span>${esc(l)}</span></li>`).join("")}</ul>` : ""}
+    <div class="row"><button class="alt" id="d_x">Close</button></div>`);
   m.querySelector("#d_x").onclick = () => m.remove();
   const tr = m.querySelector("#d_try"); if (tr) tr.onclick = () => { m.remove(); openDemo(a); };
   m.querySelector("#d_buy").onclick = () => { m.remove(); buy(a); };
@@ -273,10 +345,10 @@ const setupDone = c => SETUP.filter(([k]) => c.setup && c.setup[k]).length;
 
 async function renderAdmin(){
   await loadAdminData();
-  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"]];
+  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["links","Links"]];
   $("#app").innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adminTab = b.dataset.t; renderAdmin(); });
-  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients })[adminTab]();
+  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients, links: paneLinks })[adminTab]();
 }
 
 function statusOf(a){
@@ -330,6 +402,9 @@ function appForm(a = {}){
     <label>Icon (emoji)</label><input id="f_i" value="${esc(a.icon)}" placeholder="💈">
     <label>Short description (shown on the card, one or two lines)</label><textarea id="f_d" rows="2" maxlength="160">${esc(a.description)}</textarea>
     <label>How it works (shown under Details, one point per line)</label><textarea id="f_h" rows="6" placeholder="Record each sale in seconds&#10;Pick the stylist and payment&#10;See profit and commission in Reports">${esc(a.details)}</textarea>
+    <label>Category (e.g. Business, Beauty, Health, Services)</label><input id="f_c" value="${esc(a.category)}" placeholder="Business">
+    <label>Rating (0 to 5, optional)</label><input id="f_r" value="${esc(a.rating)}" placeholder="4.8">
+    <label>Size (optional, e.g. 1.2 MB)</label><input id="f_z" value="${esc(a.size)}">
     <label>Price now (e.g. 3500 or KES 3,500)</label><input id="f_p" value="${esc(a.price)}">
     <label>Old price before discount (optional, e.g. 5000)</label><input id="f_op" value="${esc(a.oldPrice)}">
     <label>Demo URL (e.g. apps/water-station/index.html)</label><input id="f_u" value="${esc(a.demoUrl)}" placeholder="apps/water-station/index.html">
@@ -344,13 +419,24 @@ function appForm(a = {}){
     const data = { name: m.querySelector("#f_n").value.trim(), icon: m.querySelector("#f_i").value.trim(), description: m.querySelector("#f_d").value.trim(),
       details: m.querySelector("#f_h").value.trim(), oldPrice: m.querySelector("#f_op").value.trim(),
       price: m.querySelector("#f_p").value.trim(), demoUrl: m.querySelector("#f_u").value.trim(), status: m.querySelector("#f_s").value,
-      owner: m.querySelector("#f_o").value.trim(), visible: m.querySelector("#f_v").value === "true" };
+      owner: m.querySelector("#f_o").value.trim(), category: m.querySelector("#f_c").value.trim(), rating: m.querySelector("#f_r").value.trim(), size: m.querySelector("#f_z").value.trim(), visible: m.querySelector("#f_v").value === "true" };
     if (!data.name) return toast("Name is required");
     try { a.id ? await updateDoc(doc(db, "apps", a.id), data) : await addDoc(collection(db, "apps"), { ...data, createdAt: serverTimestamp() }); m.remove(); renderAdmin(); }
     catch (e) { console.error(e); toast("Save failed (check rules)"); }
   };
   const del = m.querySelector("#f_del");
   if (del) del.onclick = async () => { if (confirm("Delete this app?")) { await deleteDoc(doc(db, "apps", a.id)); m.remove(); renderAdmin(); } };
+}
+
+function paneLinks(){
+  const txt = (links.items || []).map(x => x.label + " | " + x.url).join("\n");
+  $("#pane").innerHTML = `<p class="sub">These show on the Links tab of the marketplace. One per line: Label | Link</p>
+    <textarea id="lk" rows="8" placeholder="Website | https://developer24pcm.com&#10;Facebook | https://facebook.com/...&#10;YouTube | https://youtube.com/@...&#10;TikTok | https://tiktok.com/@...">${esc(txt)}</textarea>
+    <div class="row"><button id="lks">Save links</button></div>`;
+  $("#lks").onclick = async () => {
+    const items = $("#lk").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf("|"); const label = i < 0 ? l : l.slice(0, i).trim(); let url = i < 0 ? "" : l.slice(i + 1).trim(); if (url && !/^https?:\/\//.test(url)) url = "https://" + url; return { label, url }; }).filter(x => x.label && x.url);
+    try { await setDoc(doc(db, "apps", "_links"), { items }); links = { items }; toast("Links saved"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
+  };
 }
 
 function paneRequests(){
