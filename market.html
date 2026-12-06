@@ -96,7 +96,7 @@ if (!deviceId) { deviceId = "d_" + Math.random().toString(36).slice(2) + Date.no
 const usedMs = id => (lsGet("pcm_demo_used", {})[id] || 0);
 const addUsed = (id, ms) => { const u = lsGet("pcm_demo_used", {}); u[id] = (u[id] || 0) + ms; lsSet("pcm_demo_used", u); };
 
-let apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [] };
+let apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
 
 // ---------- routing ----------
 const isAdminRoute = () => location.hash === "#admin";
@@ -265,6 +265,7 @@ async function loadAdminData(){
   cache.sessions = await get("demoSessions");
   cache.requests = await get("requests", "createdAt");
   cache.codes = await get("codes", "createdAt");
+  cache.agreements = await get("agreements", "createdAt");
 }
 const fmt = t => t?.toDate ? t.toDate().toLocaleString() : "";
 const SETUP = [["gmail", "Got buyer's Gmail"], ["firebase", "Firebase project created"], ["owner", "Buyer added as Owner"], ["config", "Config pasted in their app and tested"], ["sent", "Code and app link sent"]];
@@ -272,10 +273,10 @@ const setupDone = c => SETUP.filter(([k]) => c.setup && c.setup[k]).length;
 
 async function renderAdmin(){
   await loadAdminData();
-  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"]];
+  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"]];
   $("#app").innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adminTab = b.dataset.t; renderAdmin(); });
-  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes })[adminTab]();
+  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements })[adminTab]();
 }
 
 function statusOf(a){
@@ -358,32 +359,83 @@ function paneRequests(){
   document.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const [id, st] = b.dataset.s.split("|"); await updateDoc(doc(db, "requests", id), { status: st }); renderAdmin(); });
 }
 
+
+const signLink = id => baseUrl() + "sign.html?id=" + id;
+function sigPad(canvas){
+  const c = canvas, ctx = c.getContext("2d"); let dr = false, drawn = false;
+  const fit = () => { const r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2; ctx.scale(2, 2); ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#111"; }; fit();
+  const pos = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  c.addEventListener("pointerdown", e => { dr = true; drawn = true; c.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + .1, y + .1); ctx.stroke(); });
+  c.addEventListener("pointermove", e => { if (!dr) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); });
+  c.addEventListener("pointerup", () => { dr = false; }); c.addEventListener("pointercancel", () => { dr = false; });
+  return { isEmpty: () => !drawn, clear: () => { ctx.clearRect(0, 0, c.width, c.height); drawn = false; }, data: () => { const t = document.createElement("canvas"); t.width = 400; t.height = 160; t.getContext("2d").drawImage(c, 0, 0, 400, 160); return t.toDataURL("image/png"); } };
+}
+function paneAgreements(){
+  const lab = g => g.status === "complete" ? `<span class="badge ok">Signed ${esc(fmt(g.signedAt))}</span>` : `<span class="badge gold">Waiting for buyer</span>`;
+  $("#pane").innerHTML = `<button id="nag">+ New agreement</button><p class="sub" style="margin-top:8px">Create the agreement, send the link to the buyer, and they sign on their phone. Generate the ownership code after it is signed.</p>
+    <div class="tablewrap"><table><tr><th>Buyer</th><th>App</th><th>Price / Paid</th><th>Status</th><th></th></tr>
+    ${cache.agreements.map(g => `<tr><td>${esc(g.buyer)}${g.buyerPhone ? "<br><small>" + esc(g.buyerPhone) + "</small>" : ""}</td><td>${esc(g.appName)}</td><td>${esc(money(g.price))}<br><small>${esc(money(g.paid))} paid</small></td><td>${lab(g)}${g.codeId ? `<br><small class="code">${esc(g.codeId)}</small>` : ""}</td>
+      <td><div class="row" style="margin:0"><button class="alt" data-ags="${g.id}">📤 Send link</button><a class="btn alt" target="_blank" href="${signLink(g.id)}">View / PDF</a>${g.status === "complete" && !g.codeId ? `<button class="gold" data-agc="${g.id}">Generate code</button>` : ""}<button class="danger" data-agd="${g.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="5">No agreements yet.</td></tr>`}</table></div>`;
+  $("#nag").onclick = newAgreement;
+  document.querySelectorAll("[data-ags]").forEach(b => b.onclick = () => {
+    const g = cache.agreements.find(x => x.id === b.dataset.ags); let ph = String(g.buyerPhone || "").replace(/\D/g, ""); if (ph.startsWith("0")) ph = "254" + ph.slice(1);
+    const msg = `Hello ${g.buyer}, here is your 24PCM sales agreement for ${g.appName}. Please open it, read it and sign on your phone:\n${signLink(g.id)}`;
+    window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, "_blank");
+  });
+  document.querySelectorAll("[data-agc]").forEach(b => b.onclick = () => { const g = cache.agreements.find(x => x.id === b.dataset.agc); openGenCode({ appId: g.appId, buyer: g.buyer, gmail: g.buyerGmail, phone: g.buyerPhone, agreementId: g.id }); });
+  document.querySelectorAll("[data-agd]").forEach(b => b.onclick = async () => { if (confirm("Delete this agreement?")) { await deleteDoc(doc(db, "agreements", b.dataset.agd)); renderAdmin(); } });
+}
+function newAgreement(){
+  if (!apps.length) return toast("Add an app first");
+  const saved = lsGet("pcm_admin_sig", "");
+  const m = modal(`<h2 style="margin-top:0">New agreement</h2>
+    <label>App</label><select id="n_a">${apps.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+    <label>Buyer full name</label><input id="n_b"><label>Buyer phone</label><input id="n_p" type="tel"><label>Buyer Gmail</label><input id="n_m" type="email">
+    <label>Agreed price (KES)</label><input id="n_pr" type="number" inputmode="numeric"><label>Paid so far (KES)</label><input id="n_pd" type="number" inputmode="numeric" value="0">
+    <label>Free support (months)</label><input id="n_s" type="number" value="3"><label>Extra terms (optional)</label><textarea id="n_x" rows="2"></textarea>
+    <label>Your signature</label><canvas id="n_pad" style="width:100%;height:110px;background:#fff;border-radius:9px;touch-action:none;display:block"></canvas>
+    <div class="row" style="margin:6px 0"><button class="alt" id="n_cl">Clear</button>${saved ? `<button class="alt" id="n_us">Use saved signature</button>` : ""}</div>
+    <div class="row"><button class="gold" id="n_go">Create agreement</button><button class="alt" id="n_x2">Cancel</button></div>`);
+  const sel = m.querySelector("#n_a"), setPrice = () => { const a = apps.find(x => x.id === sel.value); m.querySelector("#n_pr").value = amt(a?.price) || ""; }; sel.onchange = setPrice; setPrice();
+  const p = sigPad(m.querySelector("#n_pad")); let useSaved = false;
+  m.querySelector("#n_cl").onclick = () => { p.clear(); useSaved = false; };
+  const us = m.querySelector("#n_us"); if (us) us.onclick = () => { useSaved = true; toast("Saved signature will be used"); };
+  m.querySelector("#n_x2").onclick = () => m.remove();
+  m.querySelector("#n_go").onclick = async () => {
+    const a = apps.find(x => x.id === sel.value), buyer = m.querySelector("#n_b").value.trim(), price = amt(m.querySelector("#n_pr").value);
+    if (!buyer) return toast("Enter buyer name"); if (!price) return toast("Enter the agreed price");
+    if (p.isEmpty() && !useSaved) return toast("Please draw your signature");
+    const sig = useSaved && p.isEmpty() ? saved : p.data(); lsSet("pcm_admin_sig", sig);
+    const A = "abcdefghijkmnpqrstuvwxyz23456789", id = Array.from(crypto.getRandomValues(new Uint8Array(20)), x => A[x % A.length]).join("");
+    try {
+      await setDoc(doc(db, "agreements", id), { appId: a.id, appName: a.name, buyer, buyerPhone: m.querySelector("#n_p").value.trim(), buyerGmail: m.querySelector("#n_m").value.trim(), price, paid: amt(m.querySelector("#n_pd").value), support: amt(m.querySelector("#n_s").value) || 3, extra: m.querySelector("#n_x").value.trim(), status: "sent", adminName: "Amani Mwaka", adminSig: sig, buyerSig: "", buyerNameSigned: "", codeId: "", createdAt: serverTimestamp() });
+      m.remove(); renderAdmin(); toast("Agreement created. Tap Send link.");
+    } catch (e) { console.error(e); toast("Failed (check rules)"); }
+  };
+}
+
 function genCode(){
   const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => A[x % A.length]).join("");
   return `PCM-${r(4)}-${r(4)}-${r(4)}`;
 }
-function paneCodes(){
-  $("#pane").innerHTML = `<button id="gen">+ Generate ownership code</button><div class="tablewrap" style="margin-top:12px"><table>
-    <tr><th>Code</th><th>App</th><th>Buyer</th><th>Status</th><th>Devices</th><th>Setup</th><th></th></tr>
-    ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}${c.buyerGmail ? "<br><small>" + esc(c.buyerGmail) + "</small>" : ""}</td><td>${esc(c.status)}${c.expiresAt ? "<br><small>exp " + esc(c.expiresAt) + "</small>" : ""}</td>
-      <td>${(c.devices || []).length}/2</td>
-      <td><span class="badge ${setupDone(c) === 5 ? "ok" : "gold"}">${setupDone(c)}/5</span></td>
-      <td><div class="row" style="margin:0"><button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button>${(c.devices || []).length && c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Reset devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}</div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
-  $("#gen").onclick = () => {
+function openGenCode(pre = {}){
     if (!apps.length) return toast("Add an app first");
     const m = modal(`<h2 style="margin-top:0">New ownership code</h2>
       <label>App</label><select id="g_a">${apps.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
       <label>Buyer name</label><input id="g_b"><label>Buyer Gmail (ask for it, needed to create their Firebase)</label><input id="g_m" type="email"><label>Buyer phone (optional)</label><input id="g_p">
-      <label>Expires (optional)</label><input id="g_e" type="date">
+      <label>Expires (optional)</label><input id="g_e" type="date">${pre.agreementId ? `<div class="note" style="margin:6px 0">Linked to a signed agreement.</div>` : ""}
       <div class="row"><button id="g_go" class="gold">Generate</button><button class="alt" id="g_x">Cancel</button></div>`);
+    if (pre.appId) m.querySelector("#g_a").value = pre.appId;
+    m.querySelector("#g_b").value = pre.buyer || ""; m.querySelector("#g_m").value = pre.gmail || ""; m.querySelector("#g_p").value = pre.phone || "";
     m.querySelector("#g_x").onclick = () => m.remove();
     m.querySelector("#g_go").onclick = async () => {
       const a = apps.find(x => x.id === m.querySelector("#g_a").value), buyer = m.querySelector("#g_b").value.trim(), gm = m.querySelector("#g_m").value.trim();
       if (!buyer) return toast("Enter buyer name");
       const code = genCode();
       try {
-        await setDoc(doc(db, "codes", code), { appId: a.id, appName: a.name, buyer, phone: m.querySelector("#g_p").value.trim(), expiresAt: m.querySelector("#g_e").value || "", status: "unused", devices: [], buyerGmail: gm, note: "", setup: { gmail: !!gm, firebase: false, owner: false, config: false, sent: false }, createdAt: serverTimestamp() });
+        await setDoc(doc(db, "codes", code), { appId: a.id, appName: a.name, buyer, phone: m.querySelector("#g_p").value.trim(), expiresAt: m.querySelector("#g_e").value || "", status: "unused", agreementId: pre.agreementId || "", devices: [], buyerGmail: gm, note: "", setup: { gmail: !!gm, firebase: false, owner: false, config: false, sent: false }, createdAt: serverTimestamp() });
         await updateDoc(doc(db, "apps", a.id), { status: "sold", owner: buyer });
+        if (pre.agreementId) await updateDoc(doc(db, "agreements", pre.agreementId), { codeId: code });
         m.remove(); renderAdmin();
         modal(`<h2 style="margin-top:0">Code ready</h2><p class="code" style="font-size:22px;margin:10px 0">${code}</p>
           <p class="sub">It works for ${esc(a.name)} only, on up to 2 devices.</p>
@@ -392,11 +444,22 @@ function paneCodes(){
           .querySelector("#cp").onclick = () => { navigator.clipboard?.writeText(code); toast("Copied"); };
       } catch (e) { console.error(e); toast("Failed (check rules)"); }
     };
-  };
+}
+function paneCodes(){
+  $("#pane").innerHTML = `<button id="gen">+ Generate ownership code</button><div class="tablewrap" style="margin-top:12px"><table>
+    <tr><th>Code</th><th>App</th><th>Buyer</th><th>Status</th><th>Devices</th><th>Setup</th><th></th></tr>
+    ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}${c.buyerGmail ? "<br><small>" + esc(c.buyerGmail) + "</small>" : ""}</td><td>${esc(c.status)}${c.expiresAt ? "<br><small>exp " + esc(c.expiresAt) + "</small>" : ""}</td>
+      <td>${(c.devices || []).length}/2</td>
+      <td><span class="badge ${setupDone(c) === 5 ? "ok" : "gold"}">${setupDone(c)}/5</span></td>
+      <td><div class="row" style="margin:0"><button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button>${(c.devices || []).length && c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Reset devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}</div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
+  $("#gen").onclick = () => openGenCode();
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { if (confirm("Revoke this code?")) { await updateDoc(doc(db, "codes", b.dataset.r), { status: "revoked" }); renderAdmin(); } });
   document.querySelectorAll("[data-rd]").forEach(b => b.onclick = async () => { if (confirm("Free both device slots for this code?")) { await updateDoc(doc(db, "codes", b.dataset.rd), { devices: [], status: "unused" }); toast("Devices reset"); renderAdmin(); } });
   document.querySelectorAll("[data-sd]").forEach(b => b.onclick = () => {
     const c = cache.codes.find(x => x.id === b.dataset.sd), a = apps.find(x => x.id === c.appId) || {}, link = appLink(a);
+    const ag = c.agreementId ? cache.agreements.find(x => x.id === c.agreementId) : null;
+    if (ag && ag.status !== "complete") return toast("The buyer has not signed the agreement yet");
+    if (!ag && !confirm("No signed agreement is linked to this code. Send anyway?")) return;
     let ph = String(c.phone || "").replace(/\D/g, ""); if (ph.startsWith("0")) ph = "254" + ph.slice(1);
     const msg = `Hello ${c.buyer || ""}, your 24PCM ownership code for ${c.appName}: ${c.id}` + (link ? `\n\nOpen your app here: ${link}\nPaste the code when asked, then create your owner account.` : "");
     window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, "_blank");
