@@ -284,9 +284,20 @@ async function afterGate(){
     sdb = getFirestore(app); sauth = getAuth(app);
     await new Promise(res => onAuthStateChanged(sauth, u => { if (u) res(); else showCloudLogin(); }));
   }
+  return loadStage();
+}
+async function loadStage(){
   root.innerHTML = `<div class="center"><div class="box mut">…</div></div>`;
-  await loadAll();
+  try { await Promise.race([loadAll(), new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), 20000))]); }
+  catch (e) { console.error(e); return showLoadError(e); }
   showLogin();
+}
+function showLoadError(e){
+  const c = String((e && e.code) || ""), sw = lang === "sw";
+  const msg = c.includes("permission") ? (sw ? "Hakuna ruhusa ya kusoma data. Angalia Firestore Rules kwenye Firebase yako." : "Permission denied. Check the Firestore Rules in your Firebase project.")
+    : (sw ? "Imeshindwa kufikia hifadhidata. Hakikisha una intaneti na Firestore Database imeundwa." : "Could not reach the database. Check your internet and that the Firestore Database is created.");
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">⚠️</div><h1>${sw ? "Tatizo la data" : "Data problem"}</h1><p class="mut" style="margin:8px 0 14px">${msg}</p><button class="pri" id="rt">${sw ? "Jaribu tena" : "Try again"}</button><p class="mut small" style="margin-top:14px">${esc(c)}</p></div></div>`;
+  $("#rt").onclick = () => loadStage();
 }
 function showCloudLogin(msg){
   root.innerHTML = `<div class="center"><div class="box"><div class="logo">🔐</div><h1>${t("signin")}</h1>
@@ -343,7 +354,9 @@ function render(){
   if (!S.user) return;
   const v = { sell: vSell, credit: vCredit, buy: vBuy, reports: vRep, more: vMore, expenses: vExp, staff: vStaff, settings: vSet, items: vItems };
   root.innerHTML = shell((v[S.view] || vSell)());
-}/* ---- Sell ---- */
+}
+
+/* ---- Sell ---- */
 function vSell(){
   const from = startOfDay(Date.now()), td = salesFrom(from), tot = sum(td, s => s.amount);
   const by = m => sum(td.filter(s => s.method === m), s => s.amount);
@@ -429,6 +442,7 @@ function vRep(){
   const mx = Math.max(1, ...days.map(d => d.v));
   return `<div class="pills">${[[1, "today"], [7, "d7"], [30, "d30"]].map(([n, l]) => `<div class="pill ${S.period === n ? "on" : ""}" data-a="period" data-v="${n}">${t(l)}</div>`).join("")}</div>
   <div class="hero"><div class="hl">${t("profit")}</div><div class="big" style="${pr < 0 ? "color:#ffd2cc" : ""}">${fmtMoney(pr)}</div></div>
+  <div class="row" style="margin-bottom:10px"><button class="pri" style="width:100%" data-a="sharereport">📤 ${lang === "sw" ? "Tuma ripoti kwa WhatsApp" : "Share report on WhatsApp"}</button></div>
   <div class="stats"><div class="stat"><span class="mut small">${t("sold")}</span><b>${fmtMoney(rev)}</b></div><div class="stat"><span class="mut small">${t("bought")}</span><b>${fmtMoney(bought)}</b></div>
   <div class="stat"><span class="mut small">${t("expenses")}</span><b>${fmtMoney(oth)}</b></div><div class="stat"><span class="mut small">${t("owedtoyou")}</span><b style="color:var(--acc)">${fmtMoney(owedTotal())}</b></div></div>
   <div class="card"><h3>${t("byitem")}</h3>${items.length ? items.map(([n, o]) => `<div class="hb"><span>${esc(o.e || "")} ${esc(n)}</span><div class="hbar"><i style="width:${Math.round(o.a / mxi * 100)}%"></i></div><b>${fmtMoney(o.a)}</b></div>`).join("") : `<span class="mut">${t("nosales")}</span>`}</div>
@@ -502,8 +516,24 @@ function vSet(){
     <button style="width:100%" data-a="csv">⬇ ${t("export")}</button>`;
 }
 
+
+/* ================= SHARE REPORT ================= */
+const L = (e, s) => lang === "sw" ? s : e;
+function reportRows(from){
+  const s = salesFrom(from), rev = sum(s, x => x.amount), ex = DB.expenses.filter(e => e.ts >= from), bought = sum(ex.filter(e => e.kind === "stock"), e => num(e.amount)), oth = sum(ex.filter(e => e.kind !== "stock"), e => num(e.amount));
+  return [["💰 " + L("Sold", "Mauzo"), fmtMoney(rev)], ["🛒 " + L("Bought stock", "Nilizonunua"), fmtMoney(bought)], ["🧾 " + L("Expenses", "Matumizi"), fmtMoney(oth)], ["📈 " + L("Profit", "Faida"), fmtMoney(rev - bought - oth)], ["📒 " + L("Owed to you", "Unadai"), fmtMoney(owedTotal())]];
+}
+function shareReport(){
+  const days = S.period, from = startOfDay(Date.now() - (days - 1) * 864e5), rows = reportRows(from);
+  const when = days === 1 ? L("Today", "Leo") : L("Last " + days + " days", "Siku " + days + " zilizopita");
+  const text = "📊 " + DB.settings.name + "\n" + when + " · " + new Date().toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) + "\n\n" + rows.map(r => r[0] + ": " + r[1]).join("\n") + "\n\n— 24PCM";
+  let ph = String(DB.settings.phone || "").replace(/\D/g, ""); if (ph.startsWith("0")) ph = "254" + ph.slice(1);
+  window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(text), "_blank");
+}
+
 /* ================= ACTIONS ================= */
 const actions = {
+  sharereport(){ shareReport(); },
   nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
   lang(){ lang = lang === "sw" ? "en" : "sw"; lsSet("mbg_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
   sellitem(d){ sellSheet(item(d.id)); },
@@ -571,5 +601,3 @@ document.addEventListener("input", e => {
 </script>
 </body>
 </html>
-
-
