@@ -302,7 +302,8 @@ function paneOverview(){
       return `<tr><td>${esc(a.icon || "📦")} ${esc(a.name)}</td><td><span class="badge gold">${statusOf(a)}</span></td>
         <td>${new Set(ss.map(s => s.deviceId)).size}</td><td>${ss.length}</td>
         <td>${cache.requests.filter(r => r.appId === a.id).length}</td><td>${esc(a.owner || "—")}</td></tr>`; }).join("") || `<tr><td colspan="6">No apps yet. Add one in the Apps tab.</td></tr>`}
-    </table></div>`;
+    </table></div><div class="row" style="margin-top:12px"><button class="danger" id="clrdemo">Clear all demo history</button></div>`;
+  $("#clrdemo").onclick = async () => { if (!cache.sessions.length) return toast("Nothing to clear"); if (confirm("Delete all " + cache.sessions.length + " demo records? The tester counts will go back to zero.")) { for (const x of cache.sessions) { try { await deleteDoc(doc(db, "demoSessions", x.id)); } catch (e) { console.error(e); } } toast("Demo history cleared"); renderAdmin(); } };
 }
 
 function paneApps(){
@@ -310,7 +311,7 @@ function paneApps(){
     <tr><th>App</th><th>Price</th><th>Status</th><th>Demo URL</th><th></th></tr>
     ${apps.map(a => `<tr><td>${esc(a.icon || "📦")} ${esc(a.name)}</td><td>${a.oldPrice ? "<s>" + esc(a.oldPrice) + "</s> " : ""}${esc(a.price || "")}</td><td>${esc(a.status || "available")}${a.visible === false ? " (hidden)" : ""}</td>
       <td style="max-width:200px;word-break:break-all">${esc(a.demoUrl || "—")}</td>
-      <td><button class="alt" data-e="${a.id}">Edit</button> <button class="alt" data-l="${a.id}">🔗 Ad link</button> <button class="alt" data-al="${a.id}">📲 App link</button></td></tr>`).join("") || `<tr><td colspan="5">Nothing yet.</td></tr>`}</table></div>`;
+      <td><button class="alt" data-e="${a.id}">Edit</button> <button class="alt" data-l="${a.id}">🔗 Ad link</button> <button class="alt" data-al="${a.id}">📲 App link</button> <button class="danger" data-ad="${a.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="5">Nothing yet.</td></tr>`}</table></div>`;
   document.querySelectorAll("[data-l]").forEach(b => b.onclick = async () => {
     const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "market.html?app=" + b.dataset.l;
     try { await navigator.clipboard.writeText(url); toast("Ad link copied. Paste it in your WhatsApp status."); } catch (e) { prompt("Copy this link:", url); }
@@ -319,6 +320,7 @@ function paneApps(){
     const a = apps.find(x => x.id === b.dataset.al), url = appLink(a); if (!url) return toast("Add the demo URL first");
     try { await navigator.clipboard.writeText(url); toast("App link copied"); } catch (e) { prompt("Copy this link:", url); }
   });
+  document.querySelectorAll("[data-ad]").forEach(b => b.onclick = async () => { const a = apps.find(x => x.id === b.dataset.ad); if (confirm("Delete the app " + a.name + " from the marketplace? This cannot be undone.")) { try { await deleteDoc(doc(db, "apps", a.id)); apps = apps.filter(x => x.id !== a.id); toast("App deleted"); renderAdmin(); } catch (e) { console.error(e); toast("Delete failed (check rules)"); } } });
   $("#add").onclick = () => appForm();
   document.querySelectorAll("[data-e]").forEach(b => b.onclick = () => appForm(apps.find(a => a.id === b.dataset.e)));
 }
@@ -355,7 +357,8 @@ function paneRequests(){
   $("#pane").innerHTML = `<div class="tablewrap"><table><tr><th>When</th><th>Who</th><th>App</th><th>Type</th><th>Status</th><th></th></tr>
     ${cache.requests.map(r => `<tr><td>${fmt(r.createdAt)}</td><td>${esc(r.name)}${r.business ? "<br><small>" + esc(r.business) + "</small>" : ""}</td>
       <td>${esc(r.appName)}</td><td>${esc(r.type)}</td><td>${esc(r.status)}</td>
-      <td><button class="alt" data-s="${r.id}|contacted">Contacted</button> <button class="alt" data-s="${r.id}|closed">Close</button></td></tr>`).join("") || `<tr><td colspan="6">No requests yet.</td></tr>`}</table></div>`;
+      <td><button class="alt" data-s="${r.id}|contacted">Contacted</button> <button class="alt" data-s="${r.id}|closed">Close</button> <button class="danger" data-rq="${r.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="6">No requests yet.</td></tr>`}</table></div>`;
+  document.querySelectorAll("[data-rq]").forEach(b => b.onclick = async () => { if (confirm("Delete this request?")) { await deleteDoc(doc(db, "requests", b.dataset.rq)); renderAdmin(); } });
   document.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => { const [id, st] = b.dataset.s.split("|"); await updateDoc(doc(db, "requests", id), { status: st }); renderAdmin(); });
 }
 
@@ -488,9 +491,10 @@ function paneCodes(){
     ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}${c.buyerGmail ? "<br><small>" + esc(c.buyerGmail) + "</small>" : ""}</td><td>${esc(c.status)}${c.expiresAt ? "<br><small>exp " + esc(c.expiresAt) + "</small>" : ""}</td>
       <td>${(c.devices || []).length}/2</td>
       <td><span class="badge ${setupDone(c) === 5 ? "ok" : "gold"}">${setupDone(c)}/5</span></td>
-      <td><div class="row" style="margin:0"><button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button>${(c.devices || []).length && c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Reset devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}</div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
+      <td><div class="row" style="margin:0"><button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button>${(c.devices || []).length && c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Reset devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}<button class="danger" data-cd="${c.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
   $("#gen").onclick = () => openGenCode();
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { if (confirm("Revoke this code?")) { await updateDoc(doc(db, "codes", b.dataset.r), { status: "revoked" }); renderAdmin(); } });
+  document.querySelectorAll("[data-cd]").forEach(b => b.onclick = async () => { const c = cache.codes.find(x => x.id === b.dataset.cd); if (confirm("Delete this code" + (c.status === "used" ? ". It is IN USE: the buyer's app will stop working" : "") + "? This cannot be undone.")) { await deleteDoc(doc(db, "codes", c.id)); renderAdmin(); } });
   document.querySelectorAll("[data-rd]").forEach(b => b.onclick = async () => { if (confirm("Free both device slots for this code?")) { await updateDoc(doc(db, "codes", b.dataset.rd), { devices: [], status: "unused" }); toast("Devices reset"); renderAdmin(); } });
   document.querySelectorAll("[data-sd]").forEach(b => b.onclick = () => {
     const c = cache.codes.find(x => x.id === b.dataset.sd), a = apps.find(x => x.id === c.appId) || {}, link = c.appUrl || appLink(a);
