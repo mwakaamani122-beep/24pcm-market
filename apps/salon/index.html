@@ -322,9 +322,20 @@ async function afterGate(){
     sdb = getFirestore(app); sauth = getAuth(app);
     await new Promise(res => onAuthStateChanged(sauth, u => { if (u) res(); else showCloudLogin(); }));
   }
+  return loadStage();
+}
+async function loadStage(){
   root.innerHTML = `<div class="center"><div class="box mut">…</div></div>`;
-  await loadAll();
+  try { await Promise.race([loadAll(), new Promise((_, rej) => setTimeout(() => rej({ code: "timeout" }), 20000))]); }
+  catch (e) { console.error(e); return showLoadError(e); }
   showLogin();
+}
+function showLoadError(e){
+  const c = String((e && e.code) || ""), sw = lang === "sw";
+  const msg = c.includes("permission") ? (sw ? "Hakuna ruhusa ya kusoma data. Angalia Firestore Rules kwenye Firebase yako." : "Permission denied. Check the Firestore Rules in your Firebase project.")
+    : (sw ? "Imeshindwa kufikia hifadhidata. Hakikisha una intaneti na Firestore Database imeundwa." : "Could not reach the database. Check your internet and that the Firestore Database is created.");
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">⚠️</div><h1>${sw ? "Tatizo la data" : "Data problem"}</h1><p class="mut" style="margin:8px 0 14px">${msg}</p><button class="pri" id="rt">${sw ? "Jaribu tena" : "Try again"}</button><p class="mut small" style="margin-top:14px">${esc(c)}</p></div></div>`;
+  $("#rt").onclick = () => loadStage();
 }
 function showCloudLogin(msg){
   root.innerHTML = `<div class="center"><div class="box"><div class="logo">🔐</div><h1>${t("signin")}</h1>
@@ -384,7 +395,9 @@ function render(){
   if (!S.user) return;
   const views = { sales: vSales, queue: vQueue, customers: vCust, stock: vStock, more: vMore, expenses: vExp, reports: vRep, staff: vStaff, settings: vSet };
   root.innerHTML = shell((views[S.view] || vSales)());
-}/* ---- Sales ---- */
+}
+
+/* ---- Sales ---- */
 function cartLines(){ return Object.entries(S.cart).filter(([, q]) => q > 0).map(([id, q]) => { const p = item(id); return p ? { id, name: p.name, price: p.price, qty: q, kind: p.kind, stockId: p.stockId } : null; }).filter(Boolean); }
 const loyaltyDue = () => { const c = custOf(S.cust); return !!c && num(c.points) >= num(DB.settings.loyaltyEvery) && num(DB.settings.loyaltyEvery) > 0; };
 function cartSub(){ return cartLines().reduce((a, l) => a + l.price * l.qty, 0); }
@@ -575,6 +588,7 @@ function vRep(){
   const days = []; for (let d = 6; d >= 0; d--) { const st = startOfDay(Date.now() - d * 864e5); days.push({ l: new Date(st).toLocaleDateString([], { weekday: "short" }), v: DB.sales.filter(s => s.ts >= st && s.ts < st + 864e5).reduce((a, s) => a + s.total, 0) }); }
   const mx = Math.max(1, ...days.map(d => d.v)), pr = rev - exp - com;
   return `<div class="pills"><div class="pill ${S.period === 1 ? "on" : ""}" data-a="period" data-v="1">${t("today")}</div><div class="pill ${S.period === 7 ? "on" : ""}" data-a="period" data-v="7">${t("d7")}</div><div class="pill ${S.period === 30 ? "on" : ""}" data-a="period" data-v="30">${t("d30")}</div></div>
+  <div class="row" style="margin-bottom:10px"><button class="pri" style="width:100%" data-a="sharereport">📤 ${lang === "sw" ? "Tuma ripoti kwa WhatsApp" : "Share report on WhatsApp"}</button></div>
   <div class="stats"><div class="stat"><span class="mut small">${t("sales")}</span><b>${fmtMoney(rev)}</b></div><div class="stat"><span class="mut small">${t("expenses")}</span><b>${fmtMoney(exp)}</b></div>
   <div class="stat"><span class="mut small">${t("commission")}</span><b>${fmtMoney(com)}</b></div><div class="stat"><span class="mut small">${t("profit")}</span><b style="color:${pr >= 0 ? "var(--ok)" : "var(--bad)"}">${fmtMoney(pr)}</b></div></div>
   <div class="card"><h3>${t("barber")}</h3>${Object.keys(bb).length ? Object.entries(bb).sort((a, b) => b[1].rev - a[1].rev).map(([k, o]) => `<div class="row sb" style="padding:6px 0;border-bottom:1px solid var(--line)"><div><b>${esc(k)}</b><div class="mut small">${o.n} ${t("cuts")} · ${fmtMoney(o.rev)}</div></div><div style="text-align:right"><div class="mut small">${t("commission")}</div><b>${fmtMoney(o.com)}</b>${o.tip ? `<div class="mut small">${t("tips")} ${fmtMoney(o.tip)}</div>` : ""}</div></div>`).join("") : `<span class="mut">—</span>`}</div>
@@ -648,8 +662,26 @@ function exportCsv(){
   [...DB.sales].sort((a, b) => a.ts - b.ts).forEach(s => rows.push([new Date(s.ts).toISOString(), s.items.map(i => i.qty + "x " + i.name).join("; "), s.discount || 0, s.tip || 0, s.total, s.method, custName(s.customerId), s.barberName || "", s.commission || 0, s.staffName, s.mpesaRef || ""]));
   const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(",")).join("\n");
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "sales.csv"; a.click();
-}/* ================= ACTIONS ================= */
+}
+
+
+/* ================= SHARE REPORT ================= */
+const L = (e, s) => lang === "sw" ? s : e;
+function reportRows(from){
+  const s = DB.sales.filter(x => x.ts >= from), rev = s.reduce((a, x) => a + x.total, 0), com = s.reduce((a, x) => a + num(x.commission), 0), exp = DB.expenses.filter(e => e.ts >= from).reduce((a, e) => a + num(e.amount), 0);
+  return [["💰 " + L("Sales", "Mauzo"), fmtMoney(rev)], ["💇 " + L("Customers served", "Wateja"), s.length], ["🎁 " + L("Tips", "Bakshishi"), fmtMoney(s.reduce((a, x) => a + num(x.tip), 0))], ["🤝 " + L("Commission", "Kamisheni"), fmtMoney(com)], ["🧾 " + L("Expenses", "Matumizi"), fmtMoney(exp)], ["📈 " + L("Profit", "Faida"), fmtMoney(rev - com - exp)]];
+}
+function shareReport(){
+  const days = S.period, from = startOfDay(Date.now() - (days - 1) * 864e5), rows = reportRows(from);
+  const when = days === 1 ? L("Today", "Leo") : L("Last " + days + " days", "Siku " + days + " zilizopita");
+  const text = "📊 " + DB.settings.name + "\n" + when + " · " + new Date().toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) + "\n\n" + rows.map(r => r[0] + ": " + r[1]).join("\n") + "\n\n— 24PCM";
+  let ph = String(DB.settings.phone || "").replace(/\D/g, ""); if (ph.startsWith("0")) ph = "254" + ph.slice(1);
+  window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(text), "_blank");
+}
+
+/* ================= ACTIONS ================= */
 const actions = {
+  sharereport(){ shareReport(); },
   nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
   lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("sal_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
   add(d){ S.cart[d.id] = (S.cart[d.id] || 0) + 1; render(); },
