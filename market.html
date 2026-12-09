@@ -81,12 +81,33 @@ body{padding-bottom:70px}
 .dhead{display:flex;gap:14px;align-items:center;margin-bottom:12px}
 .dstats{display:flex;justify-content:space-around;text-align:center;border:1px solid var(--line);border-radius:12px;padding:10px 4px}
 .dstats div{display:flex;flex-direction:column}.dstats span{font-size:11px;color:var(--mut)}
+.fab{position:fixed;right:14px;bottom:78px;z-index:9;display:flex;align-items:center;gap:8px;background:var(--gold);color:#111;border:0;border-radius:99px;padding:0 6px 0 0;height:50px;font-weight:800;font-size:14px;box-shadow:0 6px 20px #0008;cursor:pointer;max-width:200px;transition:max-width .35s,padding .35s}
+.fab .fi{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.fab .fl{white-space:nowrap;overflow:hidden;padding-right:12px}
+.fab.min{max-width:50px;padding:0}.fab.min .fl{display:none}
+.fab.pulse .fi{animation:pl 1.8s ease-out 3}
+@keyframes pl{0%{box-shadow:0 0 0 0 #e6b45099}100%{box-shadow:0 0 0 18px #e6b45000}}
+.sheetbg{position:fixed;inset:0;background:#000a;z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fd .2s}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:6px 16px 22px;animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}@keyframes fd{from{opacity:0}to{opacity:1}}
+.grab{width:42px;height:4px;border-radius:9px;background:var(--line);margin:6px auto 12px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.shead h2{margin:0;font-size:20px}
+.lang{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.lang button{background:transparent;color:var(--mut);border-radius:0;padding:5px 12px;font-size:12px}.lang button.on{background:var(--blue);color:#fff}
+.stp{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.stp .n{width:30px;height:30px;border-radius:50%;background:#1d3a66;color:#cfe1ff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.stp b{display:block;margin-bottom:2px}.stp span{color:var(--mut);font-size:14px}
+.faq details{border-bottom:1px solid var(--line);padding:10px 0}.faq summary{cursor:pointer;font-weight:700;font-size:14px}
+.faq p{color:var(--mut);font-size:14px;margin-top:6px}
+.freebadge{font-size:11px;font-weight:800;color:#111;background:var(--ok);border-radius:99px;padding:2px 8px;margin-left:6px}
+.banner.free{background:linear-gradient(135deg,#0f3a26,#14281f);border-color:#1f6b45;cursor:pointer}
 @media(min-width:700px){.wrap{max-width:760px}}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><a href="index.html" style="color:inherit;text-decoration:none">24<b>PCM</b></a> <span style="font-weight:400;color:var(--mut);font-size:13px" id="hdrTag">Marketplace</span></div>
+  <div class="logo"><a href="market.html" style="color:inherit;text-decoration:none">24<b>PCM</b></a> <span style="font-weight:400;color:var(--mut);font-size:13px" id="hdrTag">Marketplace</span></div>
   <div id="hdrRight"></div>
 </header>
 <div class="wrap" id="app"></div>
@@ -124,7 +145,7 @@ if (!deviceId) { deviceId = "d_" + Math.random().toString(36).slice(2) + Date.no
 const usedMs = id => (lsGet("pcm_demo_used", {})[id] || 0);
 const addUsed = (id, ms) => { const u = lsGet("pcm_demo_used", {}); u[id] = (u[id] || 0) + ms; lsSet("pcm_demo_used", u); };
 
-let links = { items: [] }, apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
+let freeApps = { items: [] }, links = { items: [] }, apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
 
 // ---------- routing ----------
 const isAdminRoute = () => location.hash === "#admin";
@@ -135,6 +156,7 @@ async function loadApps(){
   try {
     const snap = await getDocs(collection(db, "apps"));
     links = (snap.docs.find(d => d.id === "_links")?.data()) || { items: [] };
+    freeApps = (snap.docs.find(d => d.id === "_free")?.data()) || { items: [] };
     apps = snap.docs.filter(d => !d.id.startsWith("_")).map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
   } catch (e) { console.error(e); apps = []; toast("Could not load apps. Check Firestore rules."); }
 }
@@ -145,6 +167,7 @@ async function render(){
     ? (isAdmin ? `<button class="alt" id="lo">Log out</button> <a class="btn alt" href="#">Marketplace</a>` : `<a class="btn alt" href="#">Marketplace</a>`)
     : "";
   if (isAdminRoute() && isAdmin) $("#lo").onclick = () => signOut(auth);
+  const fb2 = document.getElementById("fab"); if (fb2) fb2.style.display = isAdminRoute() ? "none" : "flex";
   await loadApps();
   if (isAdminRoute()) return isAdmin ? renderAdmin() : renderLogin();
   renderMarket();
@@ -163,6 +186,7 @@ function priceHtml(a){
 const baseUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "");
 const appLink = a => a.demoUrl ? baseUrl() + String(a.demoUrl).split("?")[0].replace(/^\//, "") : "";
 let mview = "home", mcat = "For you", mq = "";
+{ const t = new URLSearchParams(location.search).get("tab"); if (["free", "top", "links"].includes(t)) mview = t; }
 const catOf = a => (a.category || "Business").trim() || "Business";
 const cats = () => [...new Set(apps.filter(a => a.visible !== false).map(catOf))].sort();
 const rate = a => parseFloat(a.rating) || 0;
@@ -190,6 +214,7 @@ function renderMarket(){
   const sorted = [...list].sort((a, b) => rate(b) - rate(a) || (a.name || "").localeCompare(b.name || ""));
   let body = "";
   if (mview === "links") return renderLinks();
+  if (mview === "free") return renderFree();
   if (mview === "top") {
     body = `<h2>Top charts</h2>` + (sorted.length ? sorted.map((a, i) => rowHtml(a, i + 1)).join("") : `<div class="empty">Nothing listed yet.</div>`);
   } else if (mq) {
@@ -204,6 +229,7 @@ function renderMarket(){
     body = `<div class="banner"><b>Ready-made systems for your business</b><span>Try any system for ${DEMO_MINUTES} minutes. Like it? Get your own private copy.</span></div>
       <h2>Popular apps</h2><div class="hscroll">${sorted.slice(0, 8).map(hcard).join("")}</div>
       <h2>Suggested for you</h2>${list.map(a => rowHtml(a)).join("")}
+      ${(freeApps.items || []).filter(x => x.url).length ? `<div class="banner free" data-nav="free"><b>🎁 Free apps</b><span>Useful apps you can open and use for free. Tap to see them.</span></div>` : ""}
       <div class="banner soon"><b>More than apps</b><span>Services and online tasks are coming to 24PCM. Follow us on the Links tab.</span></div>`;
   }
   $("#app").innerHTML = `<div class="searchbar"><span>🔍</span><input id="q" placeholder="Search apps and services" value="${esc(mq)}"></div>
@@ -218,11 +244,11 @@ function renderMarket(){
   wireNav(); wireMarket(list);
 }
 function navHtml(){
-  const it = [["home", "🏠", "Apps"], ["top", "🏆", "Top charts"], ["links", "🔗", "Links"], ["req", "✉️", "Request"]];
+  const it = [["home", "🏠", "Apps"], ["free", "🎁", "Free apps"], ["top", "🏆", "Top charts"], ["links", "🔗", "Links"], ["req", "✉️", "Request"]];
   return `<nav class="bnav">${it.map(([k, i, l]) => `<button data-nav="${k}" class="${mview === k ? "on" : ""}"><span>${i}</span>${l}</button>`).join("")}</nav>`;
 }
 function wireNav(){
-  document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { const k = b.dataset.nav; if (k === "req") return customRequest(); mview = k; mq = ""; renderMarket(); window.scrollTo(0, 0); });
+  document.querySelectorAll("[data-nav]").forEach(b => b.onclick = () => { const k = b.dataset.nav; if (k === "req") return customRequest(); mview = k; mq = ""; mcat = "For you"; renderMarket(); window.scrollTo(0, 0); });
 }
 const linkIcon = (l, u) => { const s = (l + " " + u).toLowerCase(); return /facebook|fb\./.test(s) ? "📘" : /youtube|youtu\.be/.test(s) ? "▶️" : /tiktok/.test(s) ? "🎵" : /instagram/.test(s) ? "📸" : /whatsapp|wa\.me/.test(s) ? "💬" : /twitter|x\.com/.test(s) ? "🐦" : /web|site|http/.test(s) ? "🌐" : "🔗"; };
 function renderLinks(){
@@ -233,6 +259,73 @@ function renderLinks(){
     ${navHtml()}`;
   wireNav();
 }
+
+function renderFree(){
+  const items = (freeApps.items || []).filter(x => x.url && x.name);
+  $("#app").innerHTML = `<h2>Free apps</h2><p class="sub">Useful apps from 24PCM. Open them and use them for free.</p>
+    ${items.length ? items.map((x, i) => `<a class="lrow" href="${esc(x.url)}" target="_blank" rel="noopener"><div class="tile">${esc(x.icon || "🎁")}</div><div class="pinfo"><b>${esc(x.name)}<span class="freebadge">FREE</span></b><span class="pdesc">${esc(x.desc || "")}</span></div><span class="pill">Open</span></a>`).join("")
+      : `<div class="empty">Free apps are coming soon.<br><br><a href="#" id="custom3">Tell us what free app you need</a></div>`}
+    <p class="sub" style="margin:26px 0 0;text-align:center">Need a free tool we don't have? <a href="#" id="custom4">Tell us</a></p>${navHtml()}`;
+  const c3 = $("#custom3"); if (c3) c3.onclick = e => { e.preventDefault(); customRequest(); };
+  $("#custom4").onclick = e => { e.preventDefault(); customRequest(); };
+  wireNav();
+}
+
+// ---------- floating help button + how-it-works sheet ----------
+const HELP = {
+  en: { title: "How 24PCM Market works", steps: [
+      ["Browse", "Look through the Apps tab. Each system is made for a business like yours: water, barbershop, salon, chemist, mama mboga, laundry and more."],
+      ["Try it free", "Tap Try. You get 30 minutes with sample data. Nothing you do is real, so play around."],
+      ["Tap Buy", "Like it? Tap Buy, type your name, and WhatsApp opens with the app name already filled in."],
+      ["Talk to us", "We talk about your business and the price. You then sign a simple agreement on your phone."],
+      ["Get your own copy", "We set up your private copy with its own database and give you a personal ownership code. Only you can use it."]],
+    faq: [["Is the demo really free?", "Yes. Every system can be tried free for 30 minutes."],
+      ["Is my business data safe?", "Each buyer gets their own private setup, so your data is not mixed with anyone else's."],
+      ["What if I need something you don't have?", "Tap Request at the bottom and tell us. We can build a system for your business."],
+      ["What are Free apps?", "Free tools from 24PCM you can open and use at no cost. Check the Free apps tab."],
+      ["How do I pay?", "The price is on each app. We agree the payment on WhatsApp before you get your code."]],
+    wa: "Chat with us on WhatsApp", close: "Close", faqh: "Common questions" },
+  sw: { title: "Jinsi 24PCM Market inavyofanya kazi", steps: [
+      ["Tazama", "Pitia kichupo cha Apps. Kila mfumo umetengenezwa kwa biashara kama yako: maji, kinyozi, salon, chemist, mama mboga, laundry na zaidi."],
+      ["Jaribu bure", "Bonyeza Try. Unapata dakika 30 na data ya mfano. Hakuna unachofanya ni halisi, kwa hiyo jaribu kila kitu."],
+      ["Bonyeza Buy", "Umeupenda? Bonyeza Buy, andika jina lako, na WhatsApp itafunguka na jina la app tayari."],
+      ["Ongea nasi", "Tunazungumza kuhusu biashara yako na bei. Kisha unasaini makubaliano mepesi kwenye simu yako."],
+      ["Pata nakala yako", "Tunakuwekea nakala yako binafsi yenye database yake, na tunakupa nambari ya umiliki. Ni wewe tu unayeweza kuitumia."]],
+    faq: [["Demo ni bure kweli?", "Ndiyo. Kila mfumo unajaribiwa bure kwa dakika 30."],
+      ["Data ya biashara yangu iko salama?", "Kila mnunuzi anapata mfumo wake binafsi, kwa hiyo data yako haichanganywi na ya mtu mwingine."],
+      ["Nikihitaji kitu ambacho hamna?", "Bonyeza Request chini na utuambie. Tunaweza kutengeneza mfumo wa biashara yako."],
+      ["Free apps ni nini?", "Ni zana za bure kutoka 24PCM unazoweza kufungua na kutumia bila malipo. Angalia kichupo cha Free apps."],
+      ["Nalipaje?", "Bei iko kwenye kila app. Tunakubaliana malipo kupitia WhatsApp kabla ya kupata nambari yako."]],
+    wa: "Ongea nasi WhatsApp", close: "Funga", faqh: "Maswali ya kawaida" }
+};
+function openHelp(){
+  try { localStorage.setItem("pcm_help_seen", "1"); } catch {}
+  const f = document.getElementById("fab"); if (f) { f.classList.add("min"); f.classList.remove("pulse"); }
+  let lg = lsGet("pcm_lang", "en"); if (!HELP[lg]) lg = "en";
+  const bg = document.createElement("div"); bg.className = "sheetbg";
+  const draw = () => {
+    const h = HELP[lg];
+    bg.innerHTML = `<div class="sheet"><div class="grab"></div>
+      <div class="shead"><h2>${esc(h.title)}</h2><div class="lang"><button data-l="en" class="${lg === "en" ? "on" : ""}">EN</button><button data-l="sw" class="${lg === "sw" ? "on" : ""}">SW</button></div></div>
+      ${h.steps.map(([t, d], i) => `<div class="stp"><div class="n">${i + 1}</div><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join("")}
+      <h2 style="margin-top:18px">${esc(h.faqh)}</h2><div class="faq">${h.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
+      <div class="row" style="margin-top:16px"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">${esc(h.wa)}</a><button class="alt" id="hx">${esc(h.close)}</button></div></div>`;
+    bg.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lg = b.dataset.l; lsSet("pcm_lang", lg); draw(); });
+    bg.querySelector("#hx").onclick = () => bg.remove();
+  };
+  bg.addEventListener("click", e => { if (e.target === bg) bg.remove(); });
+  draw(); document.body.appendChild(bg);
+}
+function setupFab(){
+  if (document.getElementById("fab")) return;
+  let seen = false; try { seen = !!localStorage.getItem("pcm_help_seen"); } catch {}
+  const b = document.createElement("button"); b.id = "fab"; b.className = "fab" + (seen ? " min" : " pulse");
+  b.setAttribute("aria-label", "How it works");
+  b.innerHTML = `<span class="fi">💡</span><span class="fl">How it works</span>`;
+  b.onclick = openHelp; document.body.appendChild(b);
+  if (!seen) setTimeout(() => b.classList.add("min"), 9000);
+}
+setupFab();
 
 async function logDemoStart(a){
   try { await addDoc(collection(db, "demoSessions"), { appId: a.id, appName: a.name, deviceId, startedAt: serverTimestamp() }); } catch (e) { console.error(e); }
@@ -345,10 +438,10 @@ const setupDone = c => SETUP.filter(([k]) => c.setup && c.setup[k]).length;
 
 async function renderAdmin(){
   await loadAdminData();
-  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["links","Links"]];
+  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["free","Free apps"],["links","Links"]];
   $("#app").innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adminTab = b.dataset.t; renderAdmin(); });
-  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients, links: paneLinks })[adminTab]();
+  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients, free: paneFree, links: paneLinks })[adminTab]();
 }
 
 function statusOf(a){
@@ -426,6 +519,26 @@ function appForm(a = {}){
   };
   const del = m.querySelector("#f_del");
   if (del) del.onclick = async () => { if (confirm("Delete this app?")) { await deleteDoc(doc(db, "apps", a.id)); m.remove(); renderAdmin(); } };
+}
+
+function paneFree(){
+  const txt = (freeApps.items || []).map(x => [x.icon || "", x.name || "", x.url || "", x.desc || ""].join(" | ")).join("\n");
+  $("#pane").innerHTML = `<p class="sub">These show on the Free apps tab. One app per line:<br><b>Emoji | Name | Link | Short description</b></p>
+    <textarea id="fr" rows="9" placeholder="📚 | LM24 | https://your-link.com | Short line about what it does&#10;🧮 | Loan Calculator | https://... | Work out loan payments">${esc(txt)}</textarea>
+    <div class="row"><button id="frs">Save free apps</button><a class="btn alt" href="market.html?tab=free" target="_blank">Preview</a></div>
+    <p class="sub" style="margin-top:10px">Share link for this tab: <span class="code">${esc(baseUrl())}market.html?tab=free</span></p>`;
+  $("#frs").onclick = async () => {
+    const items = $("#fr").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+      const p = l.split("|").map(x => x.trim());
+      let icon = "🎁", name, url, desc = "";
+      if (p.length >= 4) { icon = p[0] || "🎁"; name = p[1]; url = p[2]; desc = p.slice(3).join(" | "); }
+      else if (p.length === 3) { name = p[0]; url = p[1]; desc = p[2]; }
+      else { name = p[0]; url = p[1] || ""; }
+      if (url && !/^https?:\/\//.test(url)) url = "https://" + url;
+      return { icon, name, url, desc };
+    }).filter(x => x.name && x.url);
+    try { await setDoc(doc(db, "apps", "_free"), { items }); freeApps = { items }; toast("Free apps saved (" + items.length + ")"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
+  };
 }
 
 function paneLinks(){
