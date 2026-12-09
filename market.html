@@ -528,13 +528,14 @@ function paneFree(){
     <div class="row"><button id="frs">Save free apps</button><a class="btn alt" href="market.html?tab=free" target="_blank">Preview</a></div>
     <p class="sub" style="margin-top:10px">Share link for this tab: <span class="code">${esc(baseUrl())}market.html?tab=free</span></p>`;
   $("#frs").onclick = async () => {
+    const isUrl = x => /^(https?:\/\/)?[^\s\/|]+\.[^\s|]+$/i.test(x);
+    const isEmoji = x => x.length <= 8 && /\p{Extended_Pictographic}/u.test(x);
     const items = $("#fr").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
-      const p = l.split("|").map(x => x.trim());
-      let icon = "🎁", name, url, desc = "";
-      if (p.length >= 4) { icon = p[0] || "🎁"; name = p[1]; url = p[2]; desc = p.slice(3).join(" | "); }
-      else if (p.length === 3) { name = p[0]; url = p[1]; desc = p[2]; }
-      else { name = p[0]; url = p[1] || ""; }
-      if (url && !/^https?:\/\//.test(url)) url = "https://" + url;
+      const p = l.split("|").map(x => x.trim()).filter(Boolean);
+      const url0 = p.find(isUrl) || "", icon = p.find(isEmoji) || "🎁";
+      const rest = p.filter(x => x !== url0 && x !== icon && !/^https?:\/\//i.test(x));
+      const name = rest[0] || "", desc = rest.slice(1).join(" | ");
+      const url = url0 && !/^https?:\/\//i.test(url0) ? "https://" + url0 : url0;
       return { icon, name, url, desc };
     }).filter(x => x.name && x.url);
     try { await setDoc(doc(db, "apps", "_free"), { items }); freeApps = { items }; toast("Free apps saved (" + items.length + ")"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
