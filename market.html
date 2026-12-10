@@ -109,6 +109,7 @@ body{padding-bottom:70px}
 .rsum{display:flex;align-items:center;gap:10px;margin-bottom:10px}.rsum b{font-size:34px;line-height:1}
 .rvw{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.rvw .rb{min-width:0;flex:1}.rvw p{font-size:14px;color:var(--tx);margin:3px 0 0;white-space:pre-wrap;word-break:break-word}
 .rform textarea{font-family:inherit}
+.about{white-space:pre-wrap;word-break:break-word;color:var(--mut);margin:6px 0 4px;font-size:14px;max-height:11em;overflow:hidden}.about.open{max-height:none}
 .vb{font-size:11px;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap}
 .pn{font-size:12px;margin-left:4px}
 .rform{background:#0e121c;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
@@ -404,10 +405,11 @@ function showFree(x, toReviews){
   const m = modal(`<div class="dhead"><div class="tile big">${esc(x.icon || "🎁")}</div><div><h2 style="margin:0">${esc(x.name)}</h2><span class="pmeta">Free app · 24PCM</span></div></div>
     <div class="dstats"><div><b>${r.count ? r.avg.toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${r.count}</b><span>Reviews</span></div><div><b>Free</b><span>Price</span></div></div>
     <div class="row" style="margin:10px 0"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="${esc(x.url)}" target="_blank" rel="noopener">Open app</a><button class="alt" id="f_sh">Share</button></div>
-    ${x.desc ? `<b>About this app</b><p class="sub" style="margin:6px 0 10px">${esc(x.desc)}</p>` : ""}
+    ${(x.details || x.desc) ? `<b>About this app</b><div class="about" id="ab">${esc(x.details || x.desc)}</div><a href="#" id="rmore" style="display:none;font-size:14px">Read more</a>` : ""}
     <div id="rv" data-kind="free"></div><div class="row" style="margin-top:14px"><button class="alt" id="f_x">Close</button></div>`);
   m.querySelector("#f_x").onclick = () => m.remove();
   m.querySelector("#f_sh").onclick = () => shareFree(x);
+  { const ab = m.querySelector("#ab"), rm = m.querySelector("#rmore"); if (ab && rm && ab.scrollHeight > ab.clientHeight + 4) { rm.style.display = "inline"; rm.onclick = e => { e.preventDefault(); ab.classList.toggle("open"); rm.textContent = ab.classList.contains("open") ? "Show less" : "Read more"; }; } }
   mountReviews(m.querySelector("#rv"), id, x.name);
   if (toReviews) setTimeout(() => m.querySelector("#rv").scrollIntoView({ behavior: "smooth" }), 200);
 }
@@ -711,24 +713,33 @@ function paneReviews(){
 }
 
 function paneFree(){
-  const txt = (freeApps.items || []).map(x => [x.icon || "", x.name || "", x.url || "", x.desc || ""].join(" | ")).join("\n");
-  $("#pane").innerHTML = `<p class="sub">These show on the Free apps tab. One app per line:<br><b>Emoji | Name | Link | Short description</b></p>
-    <textarea id="fr" rows="9" placeholder="📚 | LM24 | https://your-link.com | Short line about what it does&#10;🧮 | Loan Calculator | https://... | Work out loan payments">${esc(txt)}</textarea>
-    <div class="row"><button id="frs">Save free apps</button><a class="btn alt" href="market.html?tab=free" target="_blank">Preview</a></div>
-    <p class="sub" style="margin-top:10px">Share link for this tab: <span class="code">${esc(baseUrl())}market.html?tab=free</span></p>`;
-  $("#frs").onclick = async () => {
-    const isUrl = x => /^(https?:\/\/)?[^\s\/|]+\.[^\s|]+$/i.test(x);
-    const isEmoji = x => x.length <= 8 && /\p{Extended_Pictographic}/u.test(x);
-    const items = $("#fr").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
-      const p = l.split("|").map(x => x.trim()).filter(Boolean);
-      const url0 = p.find(isUrl) || "", icon = p.find(isEmoji) || "🎁";
-      const rest = p.filter(x => x !== url0 && x !== icon && !/^https?:\/\//i.test(x));
-      const name = rest[0] || "", desc = rest.slice(1).join(" | ");
-      const url = url0 && !/^https?:\/\//i.test(url0) ? "https://" + url0 : url0;
-      return { icon, name, url, desc };
-    }).filter(x => x.name && x.url);
-    try { await setDoc(doc(db, "apps", "_free"), { items }); freeApps = { items }; toast("Free apps saved (" + items.length + ")"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
+  let fa = (freeApps.items || []).map(x => ({ icon: x.icon || "🎁", name: x.name || "", url: x.url || "", desc: x.desc || "", details: x.details || "" }));
+  const draw = () => {
+    $("#pane").innerHTML = `<p class="sub">Apps shown on the Free apps tab. The <b>short line</b> shows in the list. <b>About</b> is the long description on the app's page.</p>
+      ${fa.map((x, i) => `<div class="card" style="margin-bottom:10px">
+        <div class="row" style="margin-top:0;flex-wrap:nowrap"><input data-f="icon" data-i="${i}" value="${esc(x.icon)}" style="width:64px;text-align:center;font-size:22px"><input data-f="name" data-i="${i}" value="${esc(x.name)}" placeholder="App name"></div>
+        <label>Link</label><input data-f="url" data-i="${i}" value="${esc(x.url)}" placeholder="https://...">
+        <label>Short line (shown in the list)</label><input data-f="desc" data-i="${i}" value="${esc(x.desc)}" maxlength="120" placeholder="One short sentence">
+        <label>About this app (long description, optional)</label><textarea data-f="details" data-i="${i}" rows="8" placeholder="Paste the full description here">${esc(x.details)}</textarea>
+        <div class="row"><button class="danger" data-del="${i}">Remove</button></div></div>`).join("") || `<div class="empty">No free apps yet.</div>`}
+      <div class="row"><button class="alt" id="fadd">+ Add free app</button><button id="frs">Save free apps</button><a class="btn alt" href="market.html?tab=free" target="_blank">Preview</a></div>
+      <p class="sub" style="margin-top:10px">Share link for this tab: <span class="code">${esc(baseUrl())}market.html?tab=free</span></p>`;
+    document.querySelectorAll("[data-f]").forEach(el => el.oninput = () => { fa[+el.dataset.i][el.dataset.f] = el.value; });
+    document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (confirm("Remove this app from the list?")) { fa.splice(+b.dataset.del, 1); draw(); } });
+    $("#fadd").onclick = () => { fa.push({ icon: "🎁", name: "", url: "", desc: "", details: "" }); draw(); window.scrollTo(0, document.body.scrollHeight); };
+    $("#frs").onclick = async () => {
+      const items = [];
+      for (const x of fa) {
+        const name = x.name.trim(); let url = x.url.trim(); if (!name && !url) continue;
+        if (!name) return toast("Every app needs a name");
+        if (!url || /\s/.test(url)) return toast("Check the link of " + name);
+        if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+        items.push({ icon: x.icon.trim() || "🎁", name, url, desc: x.desc.trim(), details: x.details.trim() });
+      }
+      try { await setDoc(doc(db, "apps", "_free"), { items }); freeApps = { items }; toast("Free apps saved (" + items.length + ")"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
+    };
   };
+  draw();
 }
 
 function paneLinks(){
@@ -914,4 +925,4 @@ function setupForm(c){
 render();
 </script>
 </body>
-</html> 
+</html>
