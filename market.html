@@ -109,6 +109,8 @@ body{padding-bottom:70px}
 .rsum{display:flex;align-items:center;gap:10px;margin-bottom:10px}.rsum b{font-size:34px;line-height:1}
 .rvw{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.rvw .rb{min-width:0;flex:1}.rvw p{font-size:14px;color:var(--tx);margin:3px 0 0;white-space:pre-wrap;word-break:break-word}
 .rform textarea{font-family:inherit}
+.vb{font-size:11px;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap}
+.pn{font-size:12px;margin-left:4px}
 .rform{background:#0e121c;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
 .spick{display:flex;gap:4px;margin:8px 0}.spick button{background:transparent;color:#4a5370;font-size:30px;padding:0 4px;line-height:1}.spick button.on{color:var(--gold)}
 .rcard{flex:0 0 250px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
@@ -245,7 +247,7 @@ function renderMarket(){
     body = `<div class="banner"><b>Ready-made systems for your business</b><span>Try any system for ${DEMO_MINUTES} minutes. Like it? Get your own private copy.</span></div>
       <h2>Popular apps</h2><div class="hscroll">${sorted.slice(0, 8).map(hcard).join("")}</div>
       <h2>Suggested for you</h2>${list.map(a => rowHtml(a)).join("")}
-      ${reviews.length ? `<h2>What people say</h2><div class="hscroll">${reviews.slice(0, 8).map(r => `<div class="rcard"><div class="rtop">${avatar(r.name, r.photo)}<div><b>${esc(r.name || "Customer")}</b><div class="rt">${stars(r.rating)}</div></div></div>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}<span class="pmeta">on ${esc(r.targetName || "24PCM")}</span></div>`).join("")}</div>` : ""}
+      ${pubReviews().length ? `<h2>What people say</h2><div class="hscroll">${pubReviews().slice(0, 8).map(r => `<div class="rcard"><div class="rtop">${avatar(r.name, r.photo)}<div><b>${esc(r.name || "Customer")}</b>${tags(r)}<div class="rt">${stars(r.rating)}</div></div></div>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}<span class="pmeta">on ${esc(r.targetName || "24PCM")}</span></div>`).join("")}</div>` : ""}
       <div class="banner" id="rateMkt" style="cursor:pointer"><b>⭐ Rate 24PCM Market${ratingOf("market").count ? " · " + ratingOf("market").avg.toFixed(1) + " ★ (" + ratingOf("market").count + ")" : ""}</b><span>Tap to read reviews or leave your own.</span></div>
       ${(freeApps.items || []).filter(x => x.url).length ? `<div class="banner free" data-nav="free"><b>🎁 Free apps</b><span>Useful apps you can open and use for free. Tap to see them.</span></div>` : ""}
       <div class="banner soon"><b>More than apps</b><span>Services and online tasks are coming to 24PCM. Follow us on the Links tab.</span></div>`;
@@ -342,12 +344,14 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
 const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 const freeId = x => "free_" + slug(x.name);
 let reviews = [], reviewsLoaded = false;
+const pubReviews = () => reviews.map((r, i) => [r, i]).filter(x => !x[0].hidden).sort((a, b) => (b[0].pinned ? 1 : 0) - (a[0].pinned ? 1 : 0) || a[1] - b[1]).map(x => x[0]);
+const tags = r => (r.verified ? `<span class="vb">✓ Verified buyer</span>` : "") + (r.pinned ? `<span class="pn">📌</span>` : "");
 async function loadReviews(){
   if (reviewsLoaded) return; reviewsLoaded = true;
   try { const snap = await getDocs(query(collection(db, "reviews"), orderBy("createdAt", "desc"), limit(200))); reviews = snap.docs.map(d => ({ id: d.id, ...d.data() })); }
   catch (e) { console.error("reviews", e); reviews = []; }
 }
-function ratingOf(id){ const r = reviews.filter(x => x.targetId === id), n = r.length; return { count: n, avg: n ? r.reduce((t, x) => t + (x.rating || 0), 0) / n : 0 }; }
+function ratingOf(id){ const r = reviews.filter(x => x.targetId === id && !x.hidden), n = r.length; return { count: n, avg: n ? r.reduce((t, x) => t + (x.rating || 0), 0) / n : 0 }; }
 const stars = n => "★".repeat(Math.max(0, Math.min(5, Math.round(n)))) + "☆".repeat(5 - Math.max(0, Math.min(5, Math.round(n))));
 const avatar = (name, photo) => photo ? `<img class="av" src="${esc(photo)}" referrerpolicy="no-referrer" alt="">` : `<div class="av">${esc(String(name || "?").trim().charAt(0).toUpperCase() || "?")}</div>`;
 const dateOf = ms => ms ? new Date(ms).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -364,7 +368,7 @@ function mountReviews(box, targetId, targetName){
   const mine = () => me() ? reviews.find(x => x.id === targetId + "_" + me().uid) : null;
   let pick = mine() ? mine().rating : 0;
   const draw = () => {
-    const sm = ratingOf(targetId), list = reviews.filter(x => x.targetId === targetId), m = mine(), u = me(), ok = !!u && !!u.displayName && (u.providerData || []).some(p => p.providerId === "google.com");
+    const sm = ratingOf(targetId), list = pubReviews().filter(x => x.targetId === targetId), m = mine(), u = me(), ok = !!u && !!u.displayName && (u.providerData || []).some(p => p.providerId === "google.com");
     box.innerHTML = `<h2 style="margin:18px 0 8px">Ratings and reviews</h2>
       <div class="rsum"><b>${sm.count ? sm.avg.toFixed(1) : "–"}</b><div><div class="rt">${stars(sm.avg)}</div><span class="pmeta">${sm.count} review${sm.count === 1 ? "" : "s"}</span></div></div>
       ${ok ? `<div class="rform"><div class="pmeta">Signed in as <b>${esc(u.displayName || u.email || "you")}</b> · <a href="#" id="so">Sign out</a></div>
@@ -373,7 +377,7 @@ function mountReviews(box, targetId, targetName){
           <div class="row"><button class="gold" id="rs">${m ? "Update my review" : "Post review"}</button>${m ? `<button class="alt" id="rd">Delete mine</button>` : ""}</div></div>`
         : u ? `<div class="rform"><p class="sub" style="margin-bottom:8px">You are signed in as <b>${esc(u.email || "another account")}</b> with email and password. To leave a review, use a Google account so your name and photo can show.</p><button class="gbtn" id="gs2"><span style="font-weight:900;color:#4285f4">G</span> Switch to Google</button></div>`
         : `<div class="rform"><p class="sub" style="margin-bottom:8px">Sign in to rate and leave a review. Your name and photo will show with it.</p><button class="gbtn" id="gs"><span style="font-weight:900;color:#4285f4">G</span> Sign in with Google</button></div>`}
-      ${list.length ? list.slice(0, 25).map(r => `<div class="rvw">${avatar(r.name, r.photo)}<div class="rb"><b>${esc(r.name || "Customer")}</b> <span class="rt">${stars(r.rating)}</span> <span class="pmeta">${dateOf(r.updatedAt || r.createdAt)}</span>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}</div></div>`).join("") : `<p class="sub">No reviews yet. Be the first.</p>`}`;
+      ${list.length ? list.slice(0, 25).map(r => `<div class="rvw">${avatar(r.name, r.photo)}<div class="rb"><b>${esc(r.name || "Customer")}</b>${tags(r)} <span class="rt">${stars(r.rating)}</span> <span class="pmeta">${dateOf(r.updatedAt || r.createdAt)}</span>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}</div></div>`).join("") : `<p class="sub">No reviews yet. Be the first.</p>`}`;
     { const st = box.closest(".mbox") && box.closest(".mbox").querySelector(".dstats"); if (st) { const bs = st.querySelectorAll("b"); if (bs[0]) bs[0].textContent = sm.count ? sm.avg.toFixed(1) + " ★" : "New"; if (box.dataset.kind === "free" && bs[1]) bs[1].textContent = sm.count; } }
     const gs = box.querySelector("#gs"); if (gs) gs.onclick = async () => { if (await googleSignIn()) { pick = mine() ? mine().rating : 0; draw(); } };
     const gs2 = box.querySelector("#gs2"); if (gs2) gs2.onclick = async () => { await signOut(auth); if (await googleSignIn()) pick = mine() ? mine().rating : 0; draw(); };
@@ -384,7 +388,7 @@ function mountReviews(box, targetId, targetName){
       const u2 = me(), id = targetId + "_" + u2.uid, old = mine(), now = Date.now();
       const data = { targetId, targetName, uid: u2.uid, name: u2.displayName || "Customer", photo: u2.photoURL || "", rating: pick, comment: box.querySelector("#rc").value.trim().slice(0, 500), createdAt: old ? old.createdAt : now, updatedAt: now };
       rs.disabled = true;
-      try { await setDoc(doc(db, "reviews", id), data); reviews = [{ id, ...data }, ...reviews.filter(x => x.id !== id)]; toast("Thank you for your review!"); if (u2.email !== ADMIN_EMAIL) notifyAdmin("⭐ " + pick + "★ review on " + targetName + " from " + data.name + (data.comment ? ": " + data.comment.slice(0, 80) : "")); draw(); if (!isAdminRoute()) renderMarket(); }
+      try { if (old) { await updateDoc(doc(db, "reviews", id), { rating: data.rating, comment: data.comment, updatedAt: now }); reviews = reviews.map(x => x.id === id ? { ...x, rating: data.rating, comment: data.comment, updatedAt: now } : x); } else { await setDoc(doc(db, "reviews", id), data); reviews = [{ id, ...data }, ...reviews.filter(x => x.id !== id)]; } toast("Thank you for your review!"); if (u2.email !== ADMIN_EMAIL) notifyAdmin("⭐ " + pick + "★ review on " + targetName + " from " + data.name + (data.comment ? ": " + data.comment.slice(0, 80) : "")); draw(); if (!isAdminRoute()) renderMarket(); }
       catch (e) { console.error(e); rs.disabled = false; toast("Could not post. " + (e.code === "permission-denied" ? "Not allowed (rules)" : e.code || "")); }
     };
     const rd = box.querySelector("#rd"); if (rd) rd.onclick = async () => {
@@ -681,8 +685,14 @@ function appForm(a = {}){
 }
 
 function paneReviews(){
-  $("#pane").innerHTML = `<p class="sub">${reviews.length} newest reviews. Delete anything abusive or fake.</p>
-    ${reviews.length ? reviews.map(r => `<div class="rvw">${avatar(r.name, r.photo)}<div class="rb"><b>${esc(r.name || "Customer")}</b> <span class="rt">${stars(r.rating)}</span><div class="pmeta">${esc(r.targetName || r.targetId)} · ${dateOf(r.updatedAt || r.createdAt)}</div>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}<div class="row" style="margin-top:6px"><button class="danger" style="padding:6px 12px" data-rdel="${esc(r.id)}">Delete</button></div></div></div>`).join("") : `<div class="empty">No reviews yet.</div>`}`;
+  const t = (r, k, on, off) => `<button class="alt" style="padding:6px 10px" data-rt="${k}" data-id="${esc(r.id)}">${r[k] ? on : off}</button>`;
+  $("#pane").innerHTML = `<p class="sub">${reviews.length} newest reviews. <b>Verified buyer</b> shows a green badge. <b>Pin</b> puts it first. <b>Hide</b> removes it from the public without deleting it.</p>
+    ${reviews.length ? reviews.map(r => `<div class="rvw" style="${r.hidden ? "opacity:.55" : ""}">${avatar(r.name, r.photo)}<div class="rb"><b>${esc(r.name || "Customer")}</b>${tags(r)} <span class="rt">${stars(r.rating)}</span>${r.hidden ? ` <span class="pmeta">(hidden)</span>` : ""}<div class="pmeta">${esc(r.targetName || r.targetId)} · ${dateOf(r.updatedAt || r.createdAt)}</div>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}
+      <div class="row" style="margin-top:6px">${t(r, "verified", "✓ Verified", "Mark verified")}${t(r, "pinned", "📌 Pinned", "Pin")}${t(r, "hidden", "Unhide", "Hide")}<button class="danger" style="padding:6px 12px" data-rdel="${esc(r.id)}">Delete</button></div></div></div>`).join("") : `<div class="empty">No reviews yet.</div>`}`;
+  document.querySelectorAll("[data-rt]").forEach(b => b.onclick = async () => {
+    const r = reviews.find(x => x.id === b.dataset.id), k = b.dataset.rt;
+    try { await updateDoc(doc(db, "reviews", r.id), { [k]: !r[k] }); r[k] = !r[k]; paneReviews(); } catch (e) { console.error(e); toast("Failed (check rules)"); }
+  });
   document.querySelectorAll("[data-rdel]").forEach(b => b.onclick = async () => {
     if (!confirm("Delete this review?")) return;
     try { await deleteDoc(doc(db, "reviews", b.dataset.rdel)); reviews = reviews.filter(x => x.id !== b.dataset.rdel); toast("Deleted"); paneReviews(); } catch (e) { console.error(e); toast("Delete failed (check rules)"); }
