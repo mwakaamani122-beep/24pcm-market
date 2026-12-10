@@ -575,11 +575,22 @@ function customRequest(){
 // ---------- ADMIN ----------
 function renderLogin(){
   $("#app").innerHTML = `<div style="max-width:360px;margin:40px auto"><h1>Admin login</h1><p class="sub">24PCM control panel</p>
-    <label>Email</label><input id="em" type="email"><label>Password</label><input id="pw" type="password">
-    <button id="go" style="width:100%">Log in</button></div>`;
+    <label>Email</label><input id="em" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password">
+    <button id="go" style="width:100%">Log in</button>
+    <p class="sub" style="text-align:center;margin:14px 0 10px">or</p>
+    <button class="gbtn" id="gg"><span style="font-weight:900;color:#4285f4">G</span> Log in with Google</button>
+    <p class="pmeta" style="margin-top:10px;text-align:center">Google works only for the admin email.</p></div>`;
   $("#go").onclick = async () => {
     try { await signInWithEmailAndPassword(auth, $("#em").value.trim(), $("#pw").value); }
-    catch { toast("Login failed"); }
+    catch (e) {
+      const c = e.code || "";
+      toast(c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-login-credentials" ? "Wrong email or password. Try Log in with Google." : c === "auth/too-many-requests" ? "Too many tries. Wait a few minutes or use Google." : c === "auth/network-request-failed" ? "No internet connection" : c === "auth/invalid-email" ? "Check the email" : "Login failed: " + c);
+    }
+  };
+  $("#gg").onclick = async () => {
+    if (!(await googleSignIn())) return;
+    const u = auth.currentUser;
+    if (!u || u.email !== ADMIN_EMAIL) { toast("This Google account is not the admin"); await signOut(auth); }
   };
 }
 
