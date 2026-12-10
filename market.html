@@ -348,16 +348,18 @@ function mountReviews(box, targetId, targetName){
   const mine = () => me() ? reviews.find(x => x.id === targetId + "_" + me().uid) : null;
   let pick = mine() ? mine().rating : 0;
   const draw = () => {
-    const sm = ratingOf(targetId), list = reviews.filter(x => x.targetId === targetId), m = mine(), u = me();
+    const sm = ratingOf(targetId), list = reviews.filter(x => x.targetId === targetId), m = mine(), u = me(), ok = !!u && !!u.displayName && (u.providerData || []).some(p => p.providerId === "google.com");
     box.innerHTML = `<h2 style="margin:18px 0 8px">Ratings and reviews</h2>
       <div class="rsum"><b>${sm.count ? sm.avg.toFixed(1) : "–"}</b><div><div class="rt">${stars(sm.avg)}</div><span class="pmeta">${sm.count} review${sm.count === 1 ? "" : "s"}</span></div></div>
-      ${u ? `<div class="rform"><div class="pmeta">Signed in as <b>${esc(u.displayName || u.email || "you")}</b> · <a href="#" id="so">Sign out</a></div>
+      ${ok ? `<div class="rform"><div class="pmeta">Signed in as <b>${esc(u.displayName || u.email || "you")}</b> · <a href="#" id="so">Sign out</a></div>
           <div class="spick">${[1, 2, 3, 4, 5].map(i => `<button data-s="${i}" class="${pick >= i ? "on" : ""}">★</button>`).join("")}</div>
           <textarea id="rc" rows="3" maxlength="500" placeholder="Tell others about your experience (optional)">${esc(m ? m.comment || "" : "")}</textarea>
           <div class="row"><button class="gold" id="rs">${m ? "Update my review" : "Post review"}</button>${m ? `<button class="alt" id="rd">Delete mine</button>` : ""}</div></div>`
+        : u ? `<div class="rform"><p class="sub" style="margin-bottom:8px">You are signed in as <b>${esc(u.email || "another account")}</b> with email and password. To leave a review, use a Google account so your name and photo can show.</p><button class="gbtn" id="gs2"><span style="font-weight:900;color:#4285f4">G</span> Switch to Google</button></div>`
         : `<div class="rform"><p class="sub" style="margin-bottom:8px">Sign in to rate and leave a review. Your name and photo will show with it.</p><button class="gbtn" id="gs"><span style="font-weight:900;color:#4285f4">G</span> Sign in with Google</button></div>`}
       ${list.length ? list.slice(0, 25).map(r => `<div class="rvw">${avatar(r.name, r.photo)}<div class="rb"><b>${esc(r.name || "Customer")}</b> <span class="rt">${stars(r.rating)}</span> <span class="pmeta">${dateOf(r.updatedAt || r.createdAt)}</span>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}</div></div>`).join("") : `<p class="sub">No reviews yet. Be the first.</p>`}`;
     const gs = box.querySelector("#gs"); if (gs) gs.onclick = async () => { if (await googleSignIn()) { pick = mine() ? mine().rating : 0; draw(); } };
+    const gs2 = box.querySelector("#gs2"); if (gs2) gs2.onclick = async () => { await signOut(auth); if (await googleSignIn()) pick = mine() ? mine().rating : 0; draw(); };
     const so = box.querySelector("#so"); if (so) so.onclick = async e => { e.preventDefault(); await signOut(auth); pick = 0; draw(); };
     box.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { pick = +b.dataset.s; box.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", +x.dataset.s <= pick)); });
     const rs = box.querySelector("#rs"); if (rs) rs.onclick = async () => {
@@ -863,4 +865,4 @@ function setupForm(c){
 render();
 </script>
 </body>
-</html> 
+</html>
