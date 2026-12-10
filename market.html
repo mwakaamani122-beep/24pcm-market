@@ -186,9 +186,9 @@ async function render(){
   if (isAdminRoute()) return isAdmin ? renderAdmin() : renderLogin();
   renderMarket();
   const want = new URLSearchParams(location.search).get("app");
-  const wf = new URLSearchParams(location.search).get("free");
-  if (wf && !window.__deepFree) { window.__deepFree = true; const x = (freeApps.items || []).find(i => slug(i.name) === wf); if (x) showFree(x); }
-  if (want && !window.__deepDone) { window.__deepDone = true; const a = apps.find(x => x.id === want || (x.name || "").toLowerCase() === want.toLowerCase()); if (a) showDetails(a); }
+  const wr = new URLSearchParams(location.search).get("rate") === "1", wf = new URLSearchParams(location.search).get("free");
+  if (wf && !window.__deepFree) { window.__deepFree = true; const x = (freeApps.items || []).find(i => slug(i.name) === wf); if (x) showFree(x, wr); }
+  if (want && !window.__deepDone) { window.__deepDone = true; const a = apps.find(x => x.id === want || (x.name || "").toLowerCase() === want.toLowerCase()); if (a) showDetails(a, wr); }
 }
 
 // ---------- MARKETPLACE ----------
@@ -298,6 +298,22 @@ async function shareLink(title, text, url){
   try { await navigator.clipboard.writeText(text + " " + url); toast("Link copied. Paste it on WhatsApp"); }
   catch { window.open("https://wa.me/?text=" + encodeURIComponent(text + " " + url), "_blank"); }
 }
+const NTFY = "pcm-tasks-8b7b169a84e5ad690bb7";
+function notifyAdmin(text){
+  try {
+    if (isAdmin) return;
+    const q = "?title=" + encodeURIComponent("24PCM Market") + "&priority=high&tags=bell&click=" + encodeURIComponent(marketUrl() + "#admin");
+    fetch("https://ntfy.sh/" + NTFY + q, { method: "POST", body: text, mode: "no-cors", keepalive: true }).catch(() => {});
+  } catch (e) { /* alerts must never break the app */ }
+}
+function askRate(a){
+  if (usedMs(a.id) < 180000) return;
+  const asked = lsGet("pcm_rate_asked", {}); if (asked[a.id]) return; asked[a.id] = 1; lsSet("pcm_rate_asked", asked);
+  const m = modal(`<h2 style="margin-top:0">How was the ${esc(a.name)} demo?</h2><p class="sub">Your rating helps other business owners decide. It takes 20 seconds.</p>
+    <div class="row"><button class="gold" id="ra">⭐ Rate now</button><button class="alt" id="rn">Not now</button></div>`);
+  m.querySelector("#rn").onclick = () => m.remove();
+  m.querySelector("#ra").onclick = () => { m.remove(); showDetails(a, true); };
+}
 const marketUrl = () => baseUrl() + "market.html";
 const shareMarket = () => shareLink("24PCM Market", "24PCM Market: ready-made business systems and free apps. Try them free:", marketUrl());
 const shareApp = a => shareLink(a.name, a.name + " on 24PCM Market. Try it free for 30 minutes:", marketUrl() + "?app=" + encodeURIComponent(a.id));
@@ -358,6 +374,7 @@ function mountReviews(box, targetId, targetName){
         : u ? `<div class="rform"><p class="sub" style="margin-bottom:8px">You are signed in as <b>${esc(u.email || "another account")}</b> with email and password. To leave a review, use a Google account so your name and photo can show.</p><button class="gbtn" id="gs2"><span style="font-weight:900;color:#4285f4">G</span> Switch to Google</button></div>`
         : `<div class="rform"><p class="sub" style="margin-bottom:8px">Sign in to rate and leave a review. Your name and photo will show with it.</p><button class="gbtn" id="gs"><span style="font-weight:900;color:#4285f4">G</span> Sign in with Google</button></div>`}
       ${list.length ? list.slice(0, 25).map(r => `<div class="rvw">${avatar(r.name, r.photo)}<div class="rb"><b>${esc(r.name || "Customer")}</b> <span class="rt">${stars(r.rating)}</span> <span class="pmeta">${dateOf(r.updatedAt || r.createdAt)}</span>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}</div></div>`).join("") : `<p class="sub">No reviews yet. Be the first.</p>`}`;
+    { const st = box.closest(".mbox") && box.closest(".mbox").querySelector(".dstats"); if (st) { const bs = st.querySelectorAll("b"); if (bs[0]) bs[0].textContent = sm.count ? sm.avg.toFixed(1) + " ★" : "New"; if (box.dataset.kind === "free" && bs[1]) bs[1].textContent = sm.count; } }
     const gs = box.querySelector("#gs"); if (gs) gs.onclick = async () => { if (await googleSignIn()) { pick = mine() ? mine().rating : 0; draw(); } };
     const gs2 = box.querySelector("#gs2"); if (gs2) gs2.onclick = async () => { await signOut(auth); if (await googleSignIn()) pick = mine() ? mine().rating : 0; draw(); };
     const so = box.querySelector("#so"); if (so) so.onclick = async e => { e.preventDefault(); await signOut(auth); pick = 0; draw(); };
@@ -367,7 +384,7 @@ function mountReviews(box, targetId, targetName){
       const u2 = me(), id = targetId + "_" + u2.uid, old = mine(), now = Date.now();
       const data = { targetId, targetName, uid: u2.uid, name: u2.displayName || "Customer", photo: u2.photoURL || "", rating: pick, comment: box.querySelector("#rc").value.trim().slice(0, 500), createdAt: old ? old.createdAt : now, updatedAt: now };
       rs.disabled = true;
-      try { await setDoc(doc(db, "reviews", id), data); reviews = [{ id, ...data }, ...reviews.filter(x => x.id !== id)]; toast("Thank you for your review!"); draw(); if (!isAdminRoute()) renderMarket(); }
+      try { await setDoc(doc(db, "reviews", id), data); reviews = [{ id, ...data }, ...reviews.filter(x => x.id !== id)]; toast("Thank you for your review!"); if (u2.email !== ADMIN_EMAIL) notifyAdmin("⭐ " + pick + "★ review on " + targetName + " from " + data.name + (data.comment ? ": " + data.comment.slice(0, 80) : "")); draw(); if (!isAdminRoute()) renderMarket(); }
       catch (e) { console.error(e); rs.disabled = false; toast("Could not post. " + (e.code === "permission-denied" ? "Not allowed (rules)" : e.code || "")); }
     };
     const rd = box.querySelector("#rd"); if (rd) rd.onclick = async () => {
@@ -378,16 +395,17 @@ function mountReviews(box, targetId, targetName){
   };
   draw();
 }
-function showFree(x){
+function showFree(x, toReviews){
   const id = freeId(x), r = ratingOf(id);
   const m = modal(`<div class="dhead"><div class="tile big">${esc(x.icon || "🎁")}</div><div><h2 style="margin:0">${esc(x.name)}</h2><span class="pmeta">Free app · 24PCM</span></div></div>
     <div class="dstats"><div><b>${r.count ? r.avg.toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${r.count}</b><span>Reviews</span></div><div><b>Free</b><span>Price</span></div></div>
     <div class="row" style="margin:10px 0"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="${esc(x.url)}" target="_blank" rel="noopener">Open app</a><button class="alt" id="f_sh">Share</button></div>
     ${x.desc ? `<b>About this app</b><p class="sub" style="margin:6px 0 10px">${esc(x.desc)}</p>` : ""}
-    <div id="rv"></div><div class="row" style="margin-top:14px"><button class="alt" id="f_x">Close</button></div>`);
+    <div id="rv" data-kind="free"></div><div class="row" style="margin-top:14px"><button class="alt" id="f_x">Close</button></div>`);
   m.querySelector("#f_x").onclick = () => m.remove();
   m.querySelector("#f_sh").onclick = () => shareFree(x);
   mountReviews(m.querySelector("#rv"), id, x.name);
+  if (toReviews) setTimeout(() => m.querySelector("#rv").scrollIntoView({ behavior: "smooth" }), 200);
 }
 function showMarketReviews(){
   const m = modal(`<h2 style="margin-top:0">24PCM Market</h2><p class="sub">What people say about 24PCM.</p>
@@ -481,15 +499,17 @@ function openDemo(a){
   };
   const iv = setInterval(tick, 1000); tick();
   const close = () => { tick(); clearInterval(iv); ov.remove(); };
-  $("#oc").onclick = close;
+  $("#oc").onclick = () => { close(); askRate(a); };
   $("#ob").onclick = () => { close(); buy(a); };
 }
 function showLocked(a){
   const ov = document.createElement("div"); ov.className = "overlay";
   ov.innerHTML = `<div class="lock"><div class="ico">🔒</div><h2>Your ${DEMO_MINUTES}-minute demo has ended</h2>
     <p class="sub">Want the real thing? Request ${esc(a.name)} and we'll set it up for you.</p>
-    <div><button class="gold" id="lb">Request to buy</button> <button class="alt" id="lc">Back</button></div></div>`;
+    <div><button class="gold" id="lb">Request to buy</button> <button class="alt" id="lr">⭐ Rate this app</button> <button class="alt" id="lc">Back</button></div></div>`;
   document.body.appendChild(ov);
+  { const sent = lsGet("pcm_end_alert", {}); if (!sent[a.id]) { sent[a.id] = 1; lsSet("pcm_end_alert", sent); notifyAdmin("⏰ A demo of " + a.name + " just ended. Good time to follow up."); } }
+  $("#lr").onclick = () => { ov.remove(); showDetails(a, true); };
   $("#lc").onclick = () => ov.remove();
   $("#lb").onclick = () => { ov.remove(); buy(a); };
 }
@@ -501,7 +521,7 @@ function modal(html){
   document.body.appendChild(m); return m;
 }
 
-function showDetails(a){
+function showDetails(a, toReviews){
   const lines = String(a.details || "").split("\n").map(x => x.trim()).filter(Boolean), sold = a.status === "sold";
   const m = modal(`<div class="dhead">${tile(a, true)}<div><h2 style="margin:0">${esc(a.name)}</h2><span class="pmeta">${esc(catOf(a))}</span></div></div>
     <div class="dstats"><div><b>${rate(a) ? rate(a).toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${esc(a.size || DEMO_MINUTES + " min")}</b><span>${a.size ? "Size" : "Free demo"}</span></div><div><b>${esc(money(a.price) || "Free")}</b><span>${a.oldPrice ? "was " + esc(money(a.oldPrice)) : "One-time"}</span></div></div>
@@ -512,6 +532,7 @@ function showDetails(a){
   m.querySelector("#d_x").onclick = () => m.remove();
   m.querySelector("#d_sh").onclick = () => shareApp(a);
   mountReviews(m.querySelector("#rv"), a.id, a.name);
+  if (toReviews) setTimeout(() => m.querySelector("#rv").scrollIntoView({ behavior: "smooth" }), 200);
   const tr = m.querySelector("#d_try"); if (tr) tr.onclick = () => { m.remove(); openDemo(a); };
   m.querySelector("#d_buy").onclick = () => { m.remove(); buy(a); };
 }
@@ -526,6 +547,7 @@ function buy(a){
     const name = m.querySelector("#bn").value.trim(), biz = m.querySelector("#bb").value.trim();
     if (!name) return toast("Please enter your name");
     try { await addDoc(collection(db, "requests"), { appId: a.id, appName: a.name, name, business: biz, deviceId, type: sold ? "similar" : "buy", status: "new", createdAt: serverTimestamp() }); } catch (e) { console.error(e); }
+    notifyAdmin("🛒 " + name + (biz ? " (" + biz + ")" : "") + " wants " + a.name);
     const text = `Hello 24PCM, I'm ${name}${biz ? " from " + biz : ""}. I ${sold ? "would like a system similar to" : "want to buy"}: ${a.name}.`;
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`, "_blank");
     m.remove();
@@ -540,6 +562,7 @@ function customRequest(){
     const name = m.querySelector("#cn").value.trim(), d = m.querySelector("#cd").value.trim();
     if (!name || !d) return toast("Fill in both fields");
     try { await addDoc(collection(db, "requests"), { appId: "custom", appName: "Custom: " + d.slice(0, 60), name, deviceId, type: "custom", status: "new", createdAt: serverTimestamp() }); } catch (e) { console.error(e); }
+    notifyAdmin("✉️ " + name + " needs: " + d.slice(0, 90));
     window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hello 24PCM, I'm ${name}. I need a system: ${d}`)}`, "_blank");
     m.remove();
   };
@@ -607,10 +630,15 @@ function paneApps(){
     <tr><th>App</th><th>Price</th><th>Status</th><th>Demo URL</th><th></th></tr>
     ${apps.map(a => `<tr><td>${esc(a.icon || "📦")} ${esc(a.name)}</td><td>${a.oldPrice ? "<s>" + esc(a.oldPrice) + "</s> " : ""}${esc(a.price || "")}</td><td>${esc(a.status || "available")}${a.visible === false ? " (hidden)" : ""}</td>
       <td style="max-width:200px;word-break:break-all">${esc(a.demoUrl || "—")}</td>
-      <td><button class="alt" data-e="${a.id}">Edit</button> <button class="alt" data-l="${a.id}">🔗 Ad link</button> <button class="alt" data-al="${a.id}">📲 App link</button> <button class="danger" data-ad="${a.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="5">Nothing yet.</td></tr>`}</table></div>`;
+      <td><button class="alt" data-e="${a.id}">Edit</button> <button class="alt" data-l="${a.id}">🔗 Ad link</button> <button class="alt" data-al="${a.id}">📲 App link</button> <button class="alt" data-rv="${a.id}">⭐ Review link</button> <button class="danger" data-ad="${a.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="5">Nothing yet.</td></tr>`}</table></div>`;
   document.querySelectorAll("[data-l]").forEach(b => b.onclick = async () => {
     const url = location.origin + location.pathname.replace(/[^/]*$/, "") + "market.html?app=" + b.dataset.l;
     try { await navigator.clipboard.writeText(url); toast("Ad link copied. Paste it in your WhatsApp status."); } catch (e) { prompt("Copy this link:", url); }
+  });
+  document.querySelectorAll("[data-rv]").forEach(b => b.onclick = async () => {
+    const a = apps.find(x => x.id === b.dataset.rv), url = marketUrl() + "?app=" + encodeURIComponent(a.id) + "&rate=1";
+    const msg = "Hello, thank you for choosing 24PCM. How is your " + a.name + " working for you? Please take 1 minute to leave a short review, it helps other business owners:\n" + url;
+    try { await navigator.clipboard.writeText(msg); toast("Review message copied. Paste it in the buyer's WhatsApp."); } catch (e) { prompt("Copy this message:", msg); }
   });
   document.querySelectorAll("[data-al]").forEach(b => b.onclick = async () => {
     const a = apps.find(x => x.id === b.dataset.al), url = appLink(a); if (!url) return toast("Add the demo URL first");
