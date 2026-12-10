@@ -100,7 +100,7 @@ body{padding-bottom:70px}
 .lang button{background:transparent;color:var(--mut);border-radius:0;padding:5px 12px;font-size:12px}.lang button.on{background:var(--blue);color:#fff}
 .stp{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .stp .n{width:30px;height:30px;border-radius:50%;background:#1d3a66;color:#cfe1ff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
-.stp b{display:block;margin-bottom:2px}.stp span{color:var(--mut);font-size:14px}
+.stp b{display:block;margin-bottom:2px}.stp strong{color:var(--tx)}.stp span{color:var(--mut);font-size:14px}
 .faq details{border-bottom:1px solid var(--line);padding:10px 0}.faq summary{cursor:pointer;font-weight:700;font-size:14px}
 .faq p{color:var(--mut);font-size:14px;margin-top:6px}
 .freebadge{font-size:11px;font-weight:800;color:#111;background:var(--ok);border-radius:99px;padding:2px 8px;margin-left:6px}
@@ -109,6 +109,7 @@ body{padding-bottom:70px}
 .rsum{display:flex;align-items:center;gap:10px;margin-bottom:10px}.rsum b{font-size:34px;line-height:1}
 .rvw{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.rvw .rb{min-width:0;flex:1}.rvw p{font-size:14px;color:var(--tx);margin:3px 0 0;white-space:pre-wrap;word-break:break-word}
 .rform textarea{font-family:inherit}
+.fcard .row>*{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;font-size:14px;font-weight:600;padding:0 8px;text-decoration:none;border-radius:99px;margin:0}
 .about{white-space:pre-wrap;word-break:break-word;color:var(--mut);margin:6px 0 4px;font-size:14px;max-height:11em;overflow:hidden}.about.open{max-height:none}
 .vb{font-size:11px;font-weight:700;color:var(--ok);border:1px solid var(--ok);border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap}
 .pn{font-size:12px;margin-left:4px}
@@ -284,15 +285,28 @@ function renderLinks(){
 
 function renderFree(){
   const items = (freeApps.items || []).filter(x => x.url && x.name);
-  $("#app").innerHTML = `<h2>Free apps</h2><p class="sub">Useful apps from 24PCM. Open them and use them for free.</p>
-    ${items.length ? items.map((x, i) => { const r = ratingOf(freeId(x)); return `<div class="lrow" data-free="${i}"><div class="tile">${esc(x.icon || "🎁")}</div><div class="pinfo"><b>${esc(x.name)}<span class="freebadge">FREE</span></b><span class="pdesc">${esc(x.desc || "")}</span>${r.count ? `<span class="pmeta"><span class="rt">${r.avg.toFixed(1)} ★</span> (${r.count})</span>` : ""}</div><a class="pill" data-go="${i}" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a></div>`; }).join("")
+  $("#app").innerHTML = `<h2>Free apps</h2><p class="sub" style="margin-bottom:6px">Useful apps from 24PCM, free to use.</p>
+    ${items.length ? `<p class="pmeta" style="margin-bottom:12px">👆 Tap an app to see its details, reviews and share it.</p>` : ""}
+    ${items.length ? items.map((x, i) => { const r = ratingOf(freeId(x)); return `<div class="card fcard" style="margin-bottom:10px;gap:10px"><div class="prow" data-free="${i}" style="padding:0"><div class="tile">${esc(x.icon || "🎁")}</div><div class="pinfo"><b>${esc(x.name)}<span class="freebadge">FREE</span></b><span class="pdesc">${esc(x.desc || "")}</span>${r.count ? `<span class="pmeta"><span class="rt">${r.avg.toFixed(1)} ★</span> (${r.count})</span>` : `<span class="pmeta">No reviews yet</span>`}</div><span style="color:var(--mut);font-size:22px">›</span></div>
+      <div class="row" style="margin-top:0"><button class="alt" data-det="${i}" style="flex:1">ⓘ Details</button><button class="pill" data-inst="${i}" style="flex:1">⬇ Install</button><a class="pill" href="${esc(x.url)}" target="_blank" rel="noopener" style="flex:1;text-align:center">Open</a></div></div>`; }).join("")
       : `<div class="empty">Free apps are coming soon.<br><br><a href="#" id="custom3">Tell us what free app you need</a></div>`}
     <p class="sub" style="margin:26px 0 0;text-align:center">Need a free tool we don't have? <a href="#" id="custom4">Tell us</a></p>${navHtml()}`;
   const c3 = $("#custom3"); if (c3) c3.onclick = e => { e.preventDefault(); customRequest(); };
   $("#custom4").onclick = e => { e.preventDefault(); customRequest(); };
-  document.querySelectorAll("[data-go]").forEach(el => el.onclick = e => e.stopPropagation());
   document.querySelectorAll("[data-free]").forEach(el => el.onclick = () => showFree(items[+el.dataset.free]));
+  document.querySelectorAll("[data-det]").forEach(el => el.onclick = () => showFree(items[+el.dataset.det]));
+  document.querySelectorAll("[data-inst]").forEach(el => el.onclick = () => installFree(items[+el.dataset.inst]));
   wireNav();
+}
+function installFree(x){
+  let u = x.url; try { const o = new URL(x.url); o.searchParams.set("install", "1"); u = o.toString(); } catch (e) {}
+  const m = modal(`<h2 style="margin-top:0">Install ${esc(x.name)}</h2><p class="sub">Put it on your home screen so it opens like a normal app.</p>
+    <div class="stp"><div class="n">1</div><div><b>Open the app</b><span>Tap the button below. It opens in a new tab.</span></div></div>
+    <div class="stp"><div class="n">2</div><div><b>Tap Install</b><span>If you see an Install button, tap it. Otherwise tap the ⋮ menu at the top right of Chrome, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span></div></div>
+    <div class="stp"><div class="n">3</div><div><b>Done</b><span>The app icon now sits on your home screen.</span></div></div>
+    <div class="row" style="margin-top:14px"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="${esc(u)}" target="_blank" rel="noopener" id="ifo">Open ${esc(x.name)}</a><button class="alt" id="ifx">Close</button></div>`);
+  m.querySelector("#ifx").onclick = () => m.remove();
+  m.querySelector("#ifo").addEventListener("click", () => setTimeout(() => m.remove(), 300));
 }
 
 // ---------- share + install ----------
@@ -334,8 +348,8 @@ async function installApp(){
   if (standalone()) return toast("Already installed");
   if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch {} deferredPrompt = null; updateInstallBtn(); return; }
   const m = modal(`<h2 style="margin-top:0">Install 24PCM on your phone</h2>
-    <div class="stp"><div class="n">1</div><div><b>Android (Chrome)</b><span>Tap the ⋮ menu at the top right, then <b>Install app</b> or <b>Add to Home screen</b>.</span></div></div>
-    <div class="stp"><div class="n">2</div><div><b>iPhone (Safari)</b><span>Tap the Share button, then <b>Add to Home Screen</b>.</span></div></div>
+    <div class="stp"><div class="n">1</div><div><b>Android (Chrome)</b><span>Tap the ⋮ menu at the top right, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span></div></div>
+    <div class="stp"><div class="n">2</div><div><b>iPhone (Safari)</b><span>Tap the Share button, then <strong>Add to Home Screen</strong>.</span></div></div>
     <div class="row" style="margin-top:12px"><button class="alt" id="ix">Close</button></div>`);
   m.querySelector("#ix").onclick = () => m.remove();
 }
@@ -404,11 +418,12 @@ function showFree(x, toReviews){
   const id = freeId(x), r = ratingOf(id);
   const m = modal(`<div class="dhead"><div class="tile big">${esc(x.icon || "🎁")}</div><div><h2 style="margin:0">${esc(x.name)}</h2><span class="pmeta">Free app · 24PCM</span></div></div>
     <div class="dstats"><div><b>${r.count ? r.avg.toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${r.count}</b><span>Reviews</span></div><div><b>Free</b><span>Price</span></div></div>
-    <div class="row" style="margin:10px 0"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="${esc(x.url)}" target="_blank" rel="noopener">Open app</a><button class="alt" id="f_sh">Share</button></div>
+    <div class="row" style="margin:10px 0"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="${esc(x.url)}" target="_blank" rel="noopener">Open app</a><button class="alt" id="f_in">⬇ Install</button><button class="alt" id="f_sh">Share</button></div>
     ${(x.details || x.desc) ? `<b>About this app</b><div class="about" id="ab">${esc(x.details || x.desc)}</div><a href="#" id="rmore" style="display:none;font-size:14px">Read more</a>` : ""}
     <div id="rv" data-kind="free"></div><div class="row" style="margin-top:14px"><button class="alt" id="f_x">Close</button></div>`);
   m.querySelector("#f_x").onclick = () => m.remove();
   m.querySelector("#f_sh").onclick = () => shareFree(x);
+  m.querySelector("#f_in").onclick = () => { m.remove(); installFree(x); };
   { const ab = m.querySelector("#ab"), rm = m.querySelector("#rmore"); if (ab && rm && ab.scrollHeight > ab.clientHeight + 4) { rm.style.display = "inline"; rm.onclick = e => { e.preventDefault(); ab.classList.toggle("open"); rm.textContent = ab.classList.contains("open") ? "Show less" : "Read more"; }; } }
   mountReviews(m.querySelector("#rv"), id, x.name);
   if (toReviews) setTimeout(() => m.querySelector("#rv").scrollIntoView({ behavior: "smooth" }), 200);
