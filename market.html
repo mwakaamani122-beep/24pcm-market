@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>24PCM Marketplace</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0d12">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
 <style>
 :root{--bg:#0b0d12;--card:#141824;--line:#232a3b;--tx:#e8ecf5;--mut:#8b94a8;--blue:#3b82f6;--gold:#e6b450;--ok:#22c55e;--bad:#ef4444}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -102,20 +105,30 @@ body{padding-bottom:70px}
 .faq p{color:var(--mut);font-size:14px;margin-top:6px}
 .freebadge{font-size:11px;font-weight:800;color:#111;background:var(--ok);border-radius:99px;padding:2px 8px;margin-left:6px}
 .banner.free{background:linear-gradient(135deg,#0f3a26,#14281f);border-color:#1f6b45;cursor:pointer}
+.av{width:38px;height:38px;border-radius:50%;background:#1d3a66;color:#cfe1ff;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;object-fit:cover}
+.rsum{display:flex;align-items:center;gap:10px;margin-bottom:10px}.rsum b{font-size:34px;line-height:1}
+.rvw{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.rvw .rb{min-width:0;flex:1}.rvw p{font-size:14px;color:var(--tx);margin:3px 0 0;white-space:pre-wrap;word-break:break-word}
+.rform textarea{font-family:inherit}
+.rform{background:#0e121c;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.spick{display:flex;gap:4px;margin:8px 0}.spick button{background:transparent;color:#4a5370;font-size:30px;padding:0 4px;line-height:1}.spick button.on{color:var(--gold)}
+.rcard{flex:0 0 250px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.rcard p{font-size:13px;color:var(--tx);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rtop{display:flex;gap:8px;align-items:center}.rtop b{font-size:14px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:#fff;color:#222;border:0;border-radius:10px;padding:11px;font-weight:700;font-size:15px}
 @media(min-width:700px){.wrap{max-width:760px}}
 </style>
 </head>
 <body>
 <header>
   <div class="logo"><a href="market.html" style="color:inherit;text-decoration:none">24<b>PCM</b></a> <span style="font-weight:400;color:var(--mut);font-size:13px" id="hdrTag">Marketplace</span></div>
-  <div id="hdrRight"></div>
+  <div style="display:flex;gap:8px;align-items:center"><span id="hdrInst"></span><div id="hdrRight"></div></div>
 </header>
 <div class="wrap" id="app"></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y",
@@ -128,6 +141,7 @@ const firebaseConfig = {
   measurementId: "G-6E0HVWPF4Z"
 };
 const WHATSAPP = "254740185347";
+const ADMIN_EMAIL = "mwakaamani122@gmail.com";
 const DEMO_MINUTES = 30;
 
 const fb = initializeApp(firebaseConfig);
@@ -150,7 +164,7 @@ let freeApps = { items: [] }, links = { items: [] }, apps = [], isAdmin = false,
 // ---------- routing ----------
 const isAdminRoute = () => location.hash === "#admin";
 window.addEventListener("hashchange", render);
-onAuthStateChanged(auth, u => { isAdmin = !!u; render(); });
+onAuthStateChanged(auth, u => { isAdmin = !!u && u.email === ADMIN_EMAIL; render(); });
 
 async function loadApps(){
   try {
@@ -168,10 +182,12 @@ async function render(){
     : "";
   if (isAdminRoute() && isAdmin) $("#lo").onclick = () => signOut(auth);
   const fb2 = document.getElementById("fab"); if (fb2) fb2.style.display = isAdminRoute() ? "none" : "flex";
-  await loadApps();
+  await loadApps(); await loadReviews(); updateInstallBtn();
   if (isAdminRoute()) return isAdmin ? renderAdmin() : renderLogin();
   renderMarket();
   const want = new URLSearchParams(location.search).get("app");
+  const wf = new URLSearchParams(location.search).get("free");
+  if (wf && !window.__deepFree) { window.__deepFree = true; const x = (freeApps.items || []).find(i => slug(i.name) === wf); if (x) showFree(x); }
   if (want && !window.__deepDone) { window.__deepDone = true; const a = apps.find(x => x.id === want || (x.name || "").toLowerCase() === want.toLowerCase()); if (a) showDetails(a); }
 }
 
@@ -189,8 +205,8 @@ let mview = "home", mcat = "For you", mq = "";
 { const t = new URLSearchParams(location.search).get("tab"); if (["free", "top", "links"].includes(t)) mview = t; }
 const catOf = a => (a.category || "Business").trim() || "Business";
 const cats = () => [...new Set(apps.filter(a => a.visible !== false).map(catOf))].sort();
-const rate = a => parseFloat(a.rating) || 0;
-const star = a => rate(a) ? `<span class="rt">${rate(a).toFixed(1)} ★</span>` : "";
+const rate = a => (ratingOf(a.id).count ? ratingOf(a.id).avg : parseFloat(a.rating)) || 0;
+const star = a => { const n = ratingOf(a.id).count; return rate(a) ? `<span class="rt">${rate(a).toFixed(1)} ★${n ? " (" + n + ")" : ""}</span>` : ""; };
 function metaLine(a){
   const sold = a.status === "sold";
   return [star(a), esc(catOf(a)), a.size ? esc(a.size) : "", sold ? "Sold" : esc(money(a.price) || "Free demo")].filter(Boolean).join(" · ");
@@ -229,6 +245,8 @@ function renderMarket(){
     body = `<div class="banner"><b>Ready-made systems for your business</b><span>Try any system for ${DEMO_MINUTES} minutes. Like it? Get your own private copy.</span></div>
       <h2>Popular apps</h2><div class="hscroll">${sorted.slice(0, 8).map(hcard).join("")}</div>
       <h2>Suggested for you</h2>${list.map(a => rowHtml(a)).join("")}
+      ${reviews.length ? `<h2>What people say</h2><div class="hscroll">${reviews.slice(0, 8).map(r => `<div class="rcard"><div class="rtop">${avatar(r.name, r.photo)}<div><b>${esc(r.name || "Customer")}</b><div class="rt">${stars(r.rating)}</div></div></div>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}<span class="pmeta">on ${esc(r.targetName || "24PCM")}</span></div>`).join("")}</div>` : ""}
+      <div class="banner" id="rateMkt" style="cursor:pointer"><b>⭐ Rate 24PCM Market${ratingOf("market").count ? " · " + ratingOf("market").avg.toFixed(1) + " ★ (" + ratingOf("market").count + ")" : ""}</b><span>Tap to read reviews or leave your own.</span></div>
       ${(freeApps.items || []).filter(x => x.url).length ? `<div class="banner free" data-nav="free"><b>🎁 Free apps</b><span>Useful apps you can open and use for free. Tap to see them.</span></div>` : ""}
       <div class="banner soon"><b>More than apps</b><span>Services and online tasks are coming to 24PCM. Follow us on the Links tab.</span></div>`;
   }
@@ -242,6 +260,7 @@ function renderMarket(){
   if (c1) c1.onclick = e => { e.preventDefault(); customRequest(); };
   c2.onclick = e => { e.preventDefault(); customRequest(); };
   wireNav(); wireMarket(list);
+  const rm = $("#rateMkt"); if (rm) rm.onclick = showMarketReviews;
 }
 function navHtml(){
   const it = [["home", "🏠", "Apps"], ["free", "🎁", "Free apps"], ["top", "🏆", "Top charts"], ["links", "🔗", "Links"], ["req", "✉️", "Request"]];
@@ -263,12 +282,117 @@ function renderLinks(){
 function renderFree(){
   const items = (freeApps.items || []).filter(x => x.url && x.name);
   $("#app").innerHTML = `<h2>Free apps</h2><p class="sub">Useful apps from 24PCM. Open them and use them for free.</p>
-    ${items.length ? items.map((x, i) => `<a class="lrow" href="${esc(x.url)}" target="_blank" rel="noopener"><div class="tile">${esc(x.icon || "🎁")}</div><div class="pinfo"><b>${esc(x.name)}<span class="freebadge">FREE</span></b><span class="pdesc">${esc(x.desc || "")}</span></div><span class="pill">Open</span></a>`).join("")
+    ${items.length ? items.map((x, i) => { const r = ratingOf(freeId(x)); return `<div class="lrow" data-free="${i}"><div class="tile">${esc(x.icon || "🎁")}</div><div class="pinfo"><b>${esc(x.name)}<span class="freebadge">FREE</span></b><span class="pdesc">${esc(x.desc || "")}</span>${r.count ? `<span class="pmeta"><span class="rt">${r.avg.toFixed(1)} ★</span> (${r.count})</span>` : ""}</div><a class="pill" data-go="${i}" href="${esc(x.url)}" target="_blank" rel="noopener">Open</a></div>`; }).join("")
       : `<div class="empty">Free apps are coming soon.<br><br><a href="#" id="custom3">Tell us what free app you need</a></div>`}
     <p class="sub" style="margin:26px 0 0;text-align:center">Need a free tool we don't have? <a href="#" id="custom4">Tell us</a></p>${navHtml()}`;
   const c3 = $("#custom3"); if (c3) c3.onclick = e => { e.preventDefault(); customRequest(); };
   $("#custom4").onclick = e => { e.preventDefault(); customRequest(); };
+  document.querySelectorAll("[data-go]").forEach(el => el.onclick = e => e.stopPropagation());
+  document.querySelectorAll("[data-free]").forEach(el => el.onclick = () => showFree(items[+el.dataset.free]));
   wireNav();
+}
+
+// ---------- share + install ----------
+async function shareLink(title, text, url){
+  try { if (navigator.share) { await navigator.share({ title, text, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text + " " + url); toast("Link copied. Paste it on WhatsApp"); }
+  catch { window.open("https://wa.me/?text=" + encodeURIComponent(text + " " + url), "_blank"); }
+}
+const marketUrl = () => baseUrl() + "market.html";
+const shareMarket = () => shareLink("24PCM Market", "24PCM Market: ready-made business systems and free apps. Try them free:", marketUrl());
+const shareApp = a => shareLink(a.name, a.name + " on 24PCM Market. Try it free for 30 minutes:", marketUrl() + "?app=" + encodeURIComponent(a.id));
+const shareFree = x => shareLink(x.name, x.name + " is a free app on 24PCM:", marketUrl() + "?free=" + slug(x.name));
+let deferredPrompt = null;
+const standalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; updateInstallBtn(); });
+window.addEventListener("appinstalled", () => { deferredPrompt = null; updateInstallBtn(); toast("24PCM installed on your phone"); });
+function updateInstallBtn(){
+  const el = document.getElementById("hdrInst"); if (!el) return;
+  if (!deferredPrompt || standalone() || isAdminRoute()) { el.innerHTML = ""; return; }
+  el.innerHTML = `<button class="alt" id="inst" style="padding:7px 12px">⬇ Install</button>`; document.getElementById("inst").onclick = installApp;
+}
+async function installApp(){
+  if (standalone()) return toast("Already installed");
+  if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch {} deferredPrompt = null; updateInstallBtn(); return; }
+  const m = modal(`<h2 style="margin-top:0">Install 24PCM on your phone</h2>
+    <div class="stp"><div class="n">1</div><div><b>Android (Chrome)</b><span>Tap the ⋮ menu at the top right, then <b>Install app</b> or <b>Add to Home screen</b>.</span></div></div>
+    <div class="stp"><div class="n">2</div><div><b>iPhone (Safari)</b><span>Tap the Share button, then <b>Add to Home Screen</b>.</span></div></div>
+    <div class="row" style="margin-top:12px"><button class="alt" id="ix">Close</button></div>`);
+  m.querySelector("#ix").onclick = () => m.remove();
+}
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+// ---------- reviews ----------
+const slug = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+const freeId = x => "free_" + slug(x.name);
+let reviews = [], reviewsLoaded = false;
+async function loadReviews(){
+  if (reviewsLoaded) return; reviewsLoaded = true;
+  try { const snap = await getDocs(query(collection(db, "reviews"), orderBy("createdAt", "desc"), limit(200))); reviews = snap.docs.map(d => ({ id: d.id, ...d.data() })); }
+  catch (e) { console.error("reviews", e); reviews = []; }
+}
+function ratingOf(id){ const r = reviews.filter(x => x.targetId === id), n = r.length; return { count: n, avg: n ? r.reduce((t, x) => t + (x.rating || 0), 0) / n : 0 }; }
+const stars = n => "★".repeat(Math.max(0, Math.min(5, Math.round(n)))) + "☆".repeat(5 - Math.max(0, Math.min(5, Math.round(n))));
+const avatar = (name, photo) => photo ? `<img class="av" src="${esc(photo)}" referrerpolicy="no-referrer" alt="">` : `<div class="av">${esc(String(name || "?").trim().charAt(0).toUpperCase() || "?")}</div>`;
+const dateOf = ms => ms ? new Date(ms).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "";
+async function googleSignIn(){
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); return true; }
+  catch (e) {
+    console.error(e); const c = e.code || "";
+    toast(c === "auth/unauthorized-domain" ? "Add this website to Authorized domains in Firebase" : c === "auth/operation-not-allowed" ? "Google sign-in is not turned on in Firebase" : c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request" ? "Sign-in cancelled" : "Sign-in failed: " + c);
+    return false;
+  }
+}
+function mountReviews(box, targetId, targetName){
+  const me = () => auth.currentUser;
+  const mine = () => me() ? reviews.find(x => x.id === targetId + "_" + me().uid) : null;
+  let pick = mine() ? mine().rating : 0;
+  const draw = () => {
+    const sm = ratingOf(targetId), list = reviews.filter(x => x.targetId === targetId), m = mine(), u = me();
+    box.innerHTML = `<h2 style="margin:18px 0 8px">Ratings and reviews</h2>
+      <div class="rsum"><b>${sm.count ? sm.avg.toFixed(1) : "–"}</b><div><div class="rt">${stars(sm.avg)}</div><span class="pmeta">${sm.count} review${sm.count === 1 ? "" : "s"}</span></div></div>
+      ${u ? `<div class="rform"><div class="pmeta">Signed in as <b>${esc(u.displayName || u.email || "you")}</b> · <a href="#" id="so">Sign out</a></div>
+          <div class="spick">${[1, 2, 3, 4, 5].map(i => `<button data-s="${i}" class="${pick >= i ? "on" : ""}">★</button>`).join("")}</div>
+          <textarea id="rc" rows="3" maxlength="500" placeholder="Tell others about your experience (optional)">${esc(m ? m.comment || "" : "")}</textarea>
+          <div class="row"><button class="gold" id="rs">${m ? "Update my review" : "Post review"}</button>${m ? `<button class="alt" id="rd">Delete mine</button>` : ""}</div></div>`
+        : `<div class="rform"><p class="sub" style="margin-bottom:8px">Sign in to rate and leave a review. Your name and photo will show with it.</p><button class="gbtn" id="gs"><span style="font-weight:900;color:#4285f4">G</span> Sign in with Google</button></div>`}
+      ${list.length ? list.slice(0, 25).map(r => `<div class="rvw">${avatar(r.name, r.photo)}<div class="rb"><b>${esc(r.name || "Customer")}</b> <span class="rt">${stars(r.rating)}</span> <span class="pmeta">${dateOf(r.updatedAt || r.createdAt)}</span>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}</div></div>`).join("") : `<p class="sub">No reviews yet. Be the first.</p>`}`;
+    const gs = box.querySelector("#gs"); if (gs) gs.onclick = async () => { if (await googleSignIn()) { pick = mine() ? mine().rating : 0; draw(); } };
+    const so = box.querySelector("#so"); if (so) so.onclick = async e => { e.preventDefault(); await signOut(auth); pick = 0; draw(); };
+    box.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { pick = +b.dataset.s; box.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", +x.dataset.s <= pick)); });
+    const rs = box.querySelector("#rs"); if (rs) rs.onclick = async () => {
+      if (!pick) return toast("Tap the stars first");
+      const u2 = me(), id = targetId + "_" + u2.uid, old = mine(), now = Date.now();
+      const data = { targetId, targetName, uid: u2.uid, name: u2.displayName || "Customer", photo: u2.photoURL || "", rating: pick, comment: box.querySelector("#rc").value.trim().slice(0, 500), createdAt: old ? old.createdAt : now, updatedAt: now };
+      rs.disabled = true;
+      try { await setDoc(doc(db, "reviews", id), data); reviews = [{ id, ...data }, ...reviews.filter(x => x.id !== id)]; toast("Thank you for your review!"); draw(); if (!isAdminRoute()) renderMarket(); }
+      catch (e) { console.error(e); rs.disabled = false; toast("Could not post. " + (e.code === "permission-denied" ? "Not allowed (rules)" : e.code || "")); }
+    };
+    const rd = box.querySelector("#rd"); if (rd) rd.onclick = async () => {
+      if (!confirm("Delete your review?")) return;
+      const id = targetId + "_" + me().uid;
+      try { await deleteDoc(doc(db, "reviews", id)); reviews = reviews.filter(x => x.id !== id); pick = 0; toast("Review deleted"); draw(); if (!isAdminRoute()) renderMarket(); } catch (e) { console.error(e); toast("Could not delete"); }
+    };
+  };
+  draw();
+}
+function showFree(x){
+  const id = freeId(x), r = ratingOf(id);
+  const m = modal(`<div class="dhead"><div class="tile big">${esc(x.icon || "🎁")}</div><div><h2 style="margin:0">${esc(x.name)}</h2><span class="pmeta">Free app · 24PCM</span></div></div>
+    <div class="dstats"><div><b>${r.count ? r.avg.toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${r.count}</b><span>Reviews</span></div><div><b>Free</b><span>Price</span></div></div>
+    <div class="row" style="margin:10px 0"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="${esc(x.url)}" target="_blank" rel="noopener">Open app</a><button class="alt" id="f_sh">Share</button></div>
+    ${x.desc ? `<b>About this app</b><p class="sub" style="margin:6px 0 10px">${esc(x.desc)}</p>` : ""}
+    <div id="rv"></div><div class="row" style="margin-top:14px"><button class="alt" id="f_x">Close</button></div>`);
+  m.querySelector("#f_x").onclick = () => m.remove();
+  m.querySelector("#f_sh").onclick = () => shareFree(x);
+  mountReviews(m.querySelector("#rv"), id, x.name);
+}
+function showMarketReviews(){
+  const m = modal(`<h2 style="margin-top:0">24PCM Market</h2><p class="sub">What people say about 24PCM.</p>
+    <div class="row"><button class="alt" id="m_sh">Share 24PCM Market</button></div><div id="rv"></div><div class="row" style="margin-top:14px"><button class="alt" id="m_x">Close</button></div>`);
+  m.querySelector("#m_x").onclick = () => m.remove();
+  m.querySelector("#m_sh").onclick = shareMarket;
+  mountReviews(m.querySelector("#rv"), "market", "24PCM Market");
 }
 
 // ---------- floating help button + how-it-works sheet ----------
@@ -284,7 +408,7 @@ const HELP = {
       ["What if I need something you don't have?", "Tap Request at the bottom and tell us. We can build a system for your business."],
       ["What are Free apps?", "Free tools from 24PCM you can open and use at no cost. Check the Free apps tab."],
       ["How do I pay?", "The price is on each app. We agree the payment on WhatsApp before you get your code."]],
-    wa: "Chat with us on WhatsApp", close: "Close", faqh: "Common questions" },
+    wa: "Chat with us on WhatsApp", close: "Close", faqh: "Common questions", ins: "Install app", shr: "Share 24PCM" },
   sw: { title: "Jinsi 24PCM Market inavyofanya kazi", steps: [
       ["Tazama", "Pitia kichupo cha Apps. Kila mfumo umetengenezwa kwa biashara kama yako: maji, kinyozi, salon, chemist, mama mboga, laundry na zaidi."],
       ["Jaribu bure", "Bonyeza Try. Unapata dakika 30 na data ya mfano. Hakuna unachofanya ni halisi, kwa hiyo jaribu kila kitu."],
@@ -296,7 +420,7 @@ const HELP = {
       ["Nikihitaji kitu ambacho hamna?", "Bonyeza Request chini na utuambie. Tunaweza kutengeneza mfumo wa biashara yako."],
       ["Free apps ni nini?", "Ni zana za bure kutoka 24PCM unazoweza kufungua na kutumia bila malipo. Angalia kichupo cha Free apps."],
       ["Nalipaje?", "Bei iko kwenye kila app. Tunakubaliana malipo kupitia WhatsApp kabla ya kupata nambari yako."]],
-    wa: "Ongea nasi WhatsApp", close: "Funga", faqh: "Maswali ya kawaida" }
+    wa: "Ongea nasi WhatsApp", close: "Funga", faqh: "Maswali ya kawaida", ins: "Weka kwenye simu", shr: "Shiriki 24PCM" }
 };
 function openHelp(){
   try { localStorage.setItem("pcm_help_seen", "1"); } catch {}
@@ -309,9 +433,12 @@ function openHelp(){
       <div class="shead"><h2>${esc(h.title)}</h2><div class="lang"><button data-l="en" class="${lg === "en" ? "on" : ""}">EN</button><button data-l="sw" class="${lg === "sw" ? "on" : ""}">SW</button></div></div>
       ${h.steps.map(([t, d], i) => `<div class="stp"><div class="n">${i + 1}</div><div><b>${esc(t)}</b><span>${esc(d)}</span></div></div>`).join("")}
       <h2 style="margin-top:18px">${esc(h.faqh)}</h2><div class="faq">${h.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
-      <div class="row" style="margin-top:16px"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">${esc(h.wa)}</a><button class="alt" id="hx">${esc(h.close)}</button></div></div>`;
+      <div class="row" style="margin-top:16px">${standalone() ? "" : `<button class="gold" style="background:var(--gold);color:#111;font-weight:700" id="hi">${esc(h.ins)}</button>`}<button class="alt" id="hs">${esc(h.shr)}</button></div>
+      <div class="row" style="margin-top:10px"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="https://wa.me/${WHATSAPP}" target="_blank" rel="noopener">${esc(h.wa)}</a><button class="alt" id="hx">${esc(h.close)}</button></div></div>`;
     bg.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { lg = b.dataset.l; lsSet("pcm_lang", lg); draw(); });
     bg.querySelector("#hx").onclick = () => bg.remove();
+    bg.querySelector("#hs").onclick = shareMarket;
+    const hi = bg.querySelector("#hi"); if (hi) hi.onclick = () => { bg.remove(); installApp(); };
   };
   bg.addEventListener("click", e => { if (e.target === bg) bg.remove(); });
   draw(); document.body.appendChild(bg);
@@ -376,11 +503,13 @@ function showDetails(a){
   const lines = String(a.details || "").split("\n").map(x => x.trim()).filter(Boolean), sold = a.status === "sold";
   const m = modal(`<div class="dhead">${tile(a, true)}<div><h2 style="margin:0">${esc(a.name)}</h2><span class="pmeta">${esc(catOf(a))}</span></div></div>
     <div class="dstats"><div><b>${rate(a) ? rate(a).toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${esc(a.size || DEMO_MINUTES + " min")}</b><span>${a.size ? "Size" : "Free demo"}</span></div><div><b>${esc(money(a.price) || "Free")}</b><span>${a.oldPrice ? "was " + esc(money(a.oldPrice)) : "One-time"}</span></div></div>
-    <div class="row" style="margin:10px 0">${sold ? "" : `<button class="pill" id="d_try">Try demo</button>`}<button class="gold" id="d_buy">${sold ? "Request similar" : "Buy"}</button></div>
+    <div class="row" style="margin:10px 0">${sold ? "" : `<button class="pill" id="d_try">Try demo</button>`}<button class="gold" id="d_buy">${sold ? "Request similar" : "Buy"}</button><button class="alt" id="d_sh">Share</button></div>
     <b>About this system</b><p class="sub" style="margin:6px 0 10px">${esc(a.description || "")}</p>
     ${lines.length ? `<b>How it works</b><ul class="how">${lines.map(l => `<li><span>${esc(l)}</span></li>`).join("")}</ul>` : ""}
-    <div class="row"><button class="alt" id="d_x">Close</button></div>`);
+    <div id="rv"></div><div class="row" style="margin-top:14px"><button class="alt" id="d_x">Close</button></div>`);
   m.querySelector("#d_x").onclick = () => m.remove();
+  m.querySelector("#d_sh").onclick = () => shareApp(a);
+  mountReviews(m.querySelector("#rv"), a.id, a.name);
   const tr = m.querySelector("#d_try"); if (tr) tr.onclick = () => { m.remove(); openDemo(a); };
   m.querySelector("#d_buy").onclick = () => { m.remove(); buy(a); };
 }
@@ -438,10 +567,10 @@ const setupDone = c => SETUP.filter(([k]) => c.setup && c.setup[k]).length;
 
 async function renderAdmin(){
   await loadAdminData();
-  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["free","Free apps"],["links","Links"]];
+  const tabs = [["overview","Overview"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["free","Free apps"],["reviews","Reviews"],["links","Links"]];
   $("#app").innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adminTab = b.dataset.t; renderAdmin(); });
-  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients, free: paneFree, links: paneLinks })[adminTab]();
+  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients, free: paneFree, reviews: paneReviews, links: paneLinks })[adminTab]();
 }
 
 function statusOf(a){
@@ -519,6 +648,15 @@ function appForm(a = {}){
   };
   const del = m.querySelector("#f_del");
   if (del) del.onclick = async () => { if (confirm("Delete this app?")) { await deleteDoc(doc(db, "apps", a.id)); m.remove(); renderAdmin(); } };
+}
+
+function paneReviews(){
+  $("#pane").innerHTML = `<p class="sub">${reviews.length} newest reviews. Delete anything abusive or fake.</p>
+    ${reviews.length ? reviews.map(r => `<div class="rvw">${avatar(r.name, r.photo)}<div class="rb"><b>${esc(r.name || "Customer")}</b> <span class="rt">${stars(r.rating)}</span><div class="pmeta">${esc(r.targetName || r.targetId)} · ${dateOf(r.updatedAt || r.createdAt)}</div>${r.comment ? `<p>${esc(r.comment)}</p>` : ""}<div class="row" style="margin-top:6px"><button class="danger" style="padding:6px 12px" data-rdel="${esc(r.id)}">Delete</button></div></div></div>`).join("") : `<div class="empty">No reviews yet.</div>`}`;
+  document.querySelectorAll("[data-rdel]").forEach(b => b.onclick = async () => {
+    if (!confirm("Delete this review?")) return;
+    try { await deleteDoc(doc(db, "reviews", b.dataset.rdel)); reviews = reviews.filter(x => x.id !== b.dataset.rdel); toast("Deleted"); paneReviews(); } catch (e) { console.error(e); toast("Delete failed (check rules)"); }
+  });
 }
 
 function paneFree(){
