@@ -1,10 +1,14 @@
-// 24PCM Market service worker: network first, falls back to the last saved copy when offline.
-const V = "pcm-market-v1";
-self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.add("market.html")).catch(() => {})); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+// 24PCM service worker (shared by the Market and every app). Network first, then the saved copy when offline.
+const C = "24pcm-v1";
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.add("market.html")).catch(() => {})); });
+self.addEventListener("activate", e => e.waitUntil(clients.claim()));
 self.addEventListener("fetch", e => {
-  const r = e.request, u = new URL(r.url);
-  if (r.method !== "GET" || u.origin !== location.origin) return;
-  e.respondWith(fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)); } return res; })
-    .catch(() => caches.match(r).then(x => x || caches.match("market.html"))));
+  const r = e.request;
+  if (r.method !== "GET") return;
+  const h = new URL(r.url).hostname;
+  if (h.includes("firestore.googleapis.com") || h.includes("identitytoolkit") || h.includes("securetoken")) return;
+  e.respondWith(fetch(r).then(res => {
+    if (res && (res.ok || res.type === "opaque")) { const cp = res.clone(); caches.open(C).then(c => c.put(r, cp)); }
+    return res;
+  }).catch(() => caches.match(r).then(x => x || (r.mode === "navigate" ? caches.match("market.html") : undefined))));
 });
