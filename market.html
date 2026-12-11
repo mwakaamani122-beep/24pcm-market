@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>24PCM Marketplace</title>
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" id="mf" href="manifest.webmanifest">
+<script>try{var A=location.hash==="#admin";if(A)document.getElementById("mf").href="admin.webmanifest";window.__mf=A?"admin":"market"}catch(e){}</script>
 <meta name="theme-color" content="#0b0d12">
 <link rel="apple-touch-icon" href="data:image/png;base64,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">
 <style>
@@ -163,7 +164,7 @@ if (!deviceId) { deviceId = "d_" + Math.random().toString(36).slice(2) + Date.no
 const usedMs = id => (lsGet("pcm_demo_used", {})[id] || 0);
 const addUsed = (id, ms) => { const u = lsGet("pcm_demo_used", {}); u[id] = (u[id] || 0) + ms; lsSet("pcm_demo_used", u); };
 
-let msgTpl = {}, freeApps = { items: [] }, links = { items: [] }, apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
+let ledger = [], ledgerOk = true, wFrom = "", wTo = "", msgTpl = {}, freeApps = { items: [] }, links = { items: [] }, apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
 
 // ---------- routing ----------
 const isAdminRoute = () => location.hash === "#admin";
@@ -342,8 +343,25 @@ window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferr
 window.addEventListener("appinstalled", () => { deferredPrompt = null; updateInstallBtn(); toast("24PCM installed on your phone"); });
 function updateInstallBtn(){
   const el = document.getElementById("hdrInst"); if (!el) return;
+  drawAdmInst();
   if (!deferredPrompt || standalone() || isAdminRoute()) { el.innerHTML = ""; return; }
   el.innerHTML = `<button class="alt" id="inst" style="padding:7px 12px">⬇ Install</button>`; document.getElementById("inst").onclick = installApp;
+}
+function drawAdmInst(){
+  const el = document.getElementById("admInst"); if (!el) return;
+  if (standalone()) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="card" style="flex-direction:row;align-items:center;gap:12px;margin-bottom:12px"><div style="flex:1"><b>📲 Install this control panel</b><div class="pmeta">Open it from your home screen like an app, with its own icon.</div></div><button class="gold" id="instAdm">Install</button></div>`;
+  document.getElementById("instAdm").onclick = installAdmin;
+}
+async function installAdmin(){
+  if (standalone()) return toast("Already installed");
+  if (window.__mf !== "admin") { toast("Reloading… tap Install again"); setTimeout(() => location.reload(), 500); return; }
+  if (deferredPrompt) { deferredPrompt.prompt(); try { await deferredPrompt.userChoice; } catch {} deferredPrompt = null; drawAdmInst(); return; }
+  const m = modal(`<h2 style="margin-top:0">Install the control panel</h2>
+    <div class="stp"><div class="n">1</div><div><b>Android (Chrome)</b><span>Tap the ⋮ menu at the top right, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span></div></div>
+    <div class="stp"><div class="n">2</div><div><b>Already installed?</b><span>If Chrome only offers "Open", the control panel is already on your phone.</span></div></div>
+    <div class="row"><button class="alt" id="ia_x">Close</button></div>`);
+  m.querySelector("#ia_x").onclick = () => m.remove();
 }
 async function installApp(){
   if (standalone()) return toast("Already installed");
@@ -618,6 +636,7 @@ async function loadAdminData(){
   cache.requests = await get("requests", "createdAt");
   cache.codes = await get("codes", "createdAt");
   cache.agreements = await get("agreements", "createdAt");
+  try { const ls = await getDocs(collection(db, "ledger")); ledger = ls.docs.map(d => ({ id: d.id, ...d.data() })); ledgerOk = true; } catch (e) { console.warn("ledger", e); ledger = []; ledgerOk = false; }
 }
 const fmt = t => t?.toDate ? t.toDate().toLocaleString() : "";
 const SETUP = [["gmail", "Got buyer's Gmail"], ["firebase", "Firebase project created"], ["owner", "Buyer added as Owner"], ["config", "Config pasted in their app and tested"], ["sent", "Code and app link sent"]];
@@ -625,10 +644,10 @@ const setupDone = c => SETUP.filter(([k]) => c.setup && c.setup[k]).length;
 
 async function renderAdmin(){
   await loadAdminData();
-  const tabs = [["overview","Overview"],["chat","💬 Chat"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["free","Free apps"],["reviews","Reviews"],["links","Links"]];
+  const tabs = [["overview","Overview"],["wallet","💰 Wallet"],["chat","💬 Chat"],["apps","Apps"],["requests","Requests"],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["free","Free apps"],["reviews","Reviews"],["links","Links"]];
   $("#app").innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adminTab = b.dataset.t; renderAdmin(); });
-  ({ overview: paneOverview, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients, chat: paneChat, free: paneFree, reviews: paneReviews, links: paneLinks })[adminTab]();
+  ({ overview: paneOverview, wallet: paneWallet, apps: paneApps, requests: paneRequests, codes: paneCodes, agreements: paneAgreements, clients: paneClients, chat: paneChat, free: paneFree, reviews: paneReviews, links: paneLinks })[adminTab]();
 }
 
 function statusOf(a){
@@ -641,11 +660,12 @@ function paneOverview(){
   const testers = new Set(cache.sessions.map(s => s.deviceId)).size;
   const sold = apps.filter(a => a.status === "sold").length;
   const newReq = cache.requests.filter(r => r.status === "new").length;
-  $("#pane").innerHTML = `<div class="stats">
+  $("#pane").innerHTML = `<div id="admInst"></div><div class="stats">
     <div class="stat"><b>${apps.length}</b>Apps listed</div>
     <div class="stat"><b>${testers}</b>Unique testers</div>
     <div class="stat"><b>${newReq}</b>New requests</div>
     <div class="stat"><b>${sold}</b>Sold</div>
+    <div class="stat" id="ovw" style="cursor:pointer"><b>${esc(kes(walletBalance()))}</b>💰 Wallet</div>
     <div class="stat"><b>${cache.codes.filter(c => c.status === "unused").length}</b>Unused codes</div>
     <div class="stat"><b>${cache.codes.filter(c => c.status !== "revoked" && setupDone(c) < 5).length}</b>Setups pending</div></div>
     <div class="tablewrap"><table><tr><th>App</th><th>Status</th><th>Testers</th><th>Demo starts</th><th>Requests</th><th>Owner</th></tr>
@@ -655,6 +675,7 @@ function paneOverview(){
         <td>${new Set(ss.map(s => s.deviceId)).size}</td><td>${ss.length}</td>
         <td>${cache.requests.filter(r => r.appId === a.id).length}</td><td>${esc(a.owner || "—")}</td></tr>`; }).join("") || `<tr><td colspan="6">No apps yet. Add one in the Apps tab.</td></tr>`}
     </table></div><div class="row" style="margin-top:12px"><button class="danger" id="clrdemo">Clear all demo history</button></div>`;
+  $("#ovw").onclick = () => { adminTab = "wallet"; renderAdmin(); }; drawAdmInst();
   $("#clrdemo").onclick = async () => { if (!cache.sessions.length) return toast("Nothing to clear"); if (confirm("Delete all " + cache.sessions.length + " demo records? The tester counts will go back to zero.")) { for (const x of cache.sessions) { try { await deleteDoc(doc(db, "demoSessions", x.id)); } catch (e) { console.error(e); } } toast("Demo history cleared"); renderAdmin(); } };
 }
 
@@ -884,6 +905,129 @@ function sigPad(canvas){
   c.addEventListener("pointerup", () => { dr = false; }); c.addEventListener("pointercancel", () => { dr = false; });
   return { isEmpty: () => !drawn, clear: () => { ctx.clearRect(0, 0, c.width, c.height); drawn = false; }, data: () => { const t = document.createElement("canvas"); t.width = 400; t.height = 160; t.getContext("2d").drawImage(c, 0, 0, 400, 160); return t.toDataURL("image/png"); } };
 }
+
+/* ---------- Wallet (sales money) ---------- */
+const kes = n => "KES " + Math.round(n || 0).toLocaleString("en-KE");
+const tms = t => t?.toMillis ? t.toMillis() : (t?.seconds ? t.seconds * 1000 : (typeof t === "number" ? t : 0));
+const dmy = ms => ms ? new Date(ms).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "";
+const dayVal = ms => { const d = new Date(ms || Date.now()); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const atOf = v => v ? new Date(v + "T12:00:00").getTime() : Date.now();
+function saleRows(){
+  const rows = cache.agreements.map(g => ({ kind: "agr", id: g.id, buyer: g.buyer, appName: g.appName, price: amt(g.price), paid: amt(g.paid), payments: g.payments || [], at: tms(g.signedAt) || tms(g.createdAt) || 0, signed: g.status === "complete" }));
+  ledger.filter(x => x.type === "sale").forEach(x => rows.push({ kind: "man", id: x.id, buyer: x.buyer, appName: x.appName, price: amt(x.price), paid: amt(x.paid), payments: x.payments || [], at: x.at || 0, signed: true }));
+  return rows.sort((a, b) => b.at - a.at);
+}
+function payEvents(r){
+  const sum = r.payments.reduce((t, p) => t + amt(p.amt), 0), ev = r.payments.map(p => ({ amt: amt(p.amt), at: p.at, note: p.note || "" }));
+  if (r.paid - sum > 0) ev.push({ amt: r.paid - sum, at: r.at, note: "Paid before the wallet" });
+  return ev;
+}
+function walletBalance(){
+  const rec = saleRows().reduce((t, r) => t + r.paid, 0), spent = ledger.filter(x => x.type === "expense").reduce((t, x) => t + amt(x.amount), 0);
+  return rec - spent;
+}
+function wRange(){ return [wFrom ? new Date(wFrom + "T00:00:00").getTime() : 0, wTo ? new Date(wTo + "T23:59:59").getTime() : Infinity]; }
+function paneWallet(){
+  const rows = saleRows(), [f, t] = wRange(), inR = x => x >= f && x <= t;
+  const rec = rows.flatMap(payEvents).filter(e => inR(e.at)).reduce((a, e) => a + e.amt, 0);
+  const sold = rows.filter(r => r.signed && inR(r.at)), soldVal = sold.reduce((a, r) => a + r.price, 0);
+  const exps = ledger.filter(x => x.type === "expense").sort((a, b) => (b.at || 0) - (a.at || 0)), expR = exps.filter(x => inR(x.at || 0)).reduce((a, x) => a + amt(x.amount), 0);
+  const owed = rows.filter(r => r.signed).reduce((a, r) => a + Math.max(0, r.price - r.paid), 0), waiting = rows.filter(r => !r.signed);
+  const byApp = {}; sold.forEach(r => { const k = r.appName || "Other"; (byApp[k] = byApp[k] || { n: 0, v: 0 }); byApp[k].n++; byApp[k].v += r.price; });
+  const rangeLabel = !wFrom && !wTo ? "All time" : (wFrom ? dmy(f) : "start") + " to " + (wTo ? dmy(new Date(wTo + "T12:00:00").getTime()) : "today");
+  const today = dayVal(), mon = new Date(); mon.setDate(1);
+  const chip = (k, l) => `<button class="chip" data-wq="${k}">${l}</button>`;
+  $("#pane").innerHTML = `
+    <div class="card" style="background:linear-gradient(135deg,#1c2a1c,#171b26);border-color:#2f6b3f;margin-bottom:12px"><span class="pmeta">💰 Wallet balance (money received minus money spent)</span><b style="font-size:30px">${esc(kes(walletBalance()))}</b></div>
+    ${ledgerOk ? "" : `<div class="card" style="border-color:var(--bad);margin-bottom:12px"><b>Manual sales and expenses need one rules update.</b><span class="pmeta">Publish the new Firestore rules (the <code>ledger</code> block). Payments on agreements work already.</span></div>`}
+    <div class="chips">${chip("all", "All time")}${chip("today", "Today")}${chip("month", "This month")}${chip("30", "Last 30 days")}</div>
+    <div class="row" style="margin:0 0 4px"><div style="flex:1"><label style="margin-top:0">From</label><input type="date" id="w_f" value="${esc(wFrom)}"></div><div style="flex:1"><label style="margin-top:0">To</label><input type="date" id="w_t" value="${esc(wTo)}"></div></div>
+    <p class="sub" style="margin:0 0 10px">Showing: <b>${esc(rangeLabel)}</b></p>
+    <div class="stats">
+      <div class="stat"><b>${esc(kes(rec))}</b>Received</div>
+      <div class="stat"><b>${sold.length}</b>Apps sold · ${esc(kes(soldVal))}</div>
+      <div class="stat"><b>${esc(kes(expR))}</b>Spent</div>
+      <div class="stat"><b>${esc(kes(rec - expR))}</b>Net in this period</div>
+      <div class="stat"><b>${esc(kes(owed))}</b>Still to collect</div>
+      <div class="stat"><b>${esc(kes(waiting.reduce((a, r) => a + r.price, 0)))}</b>Waiting for signature (${waiting.length})</div></div>
+    <div class="row" style="margin:6px 0 12px"><button id="w_ms">+ Add a sale</button><button class="alt" id="w_ex">+ Add expense</button></div>
+    <h3 style="margin:14px 0 6px">By app</h3>
+    <div class="tablewrap"><table><tr><th>App</th><th>Sold</th><th>Value</th></tr>${Object.entries(byApp).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.n}</td><td>${esc(kes(v.v))}</td></tr>`).join("") || `<tr><td colspan="3">No sales in this period.</td></tr>`}</table></div>
+    <h3 style="margin:14px 0 6px">Sales</h3>
+    <div class="tablewrap"><table><tr><th>Buyer / App</th><th>Price / Paid</th><th></th></tr>${rows.map((r, i) => {
+      const bal = Math.max(0, r.price - r.paid), done = r.price > 0 && bal === 0;
+      return `<tr><td><b>${esc(r.buyer || "—")}</b><br><small>${esc(r.appName || "")} · ${esc(dmy(r.at))}</small>${r.signed ? "" : `<br><span class="badge gold">Not signed yet</span>`}</td>
+      <td>${esc(kes(r.price))}<br><small>${esc(kes(r.paid))} paid</small><br>${done ? `<span class="badge ok">Fully paid</span>` : `<span class="badge sold">${esc(kes(bal))} left</span>`}</td>
+      <td><div class="row" style="margin:0"><button class="gold" data-wpay="${i}">+ Payment</button><button class="alt" data-whis="${i}">History</button>${r.kind === "man" ? `<button class="danger" data-wdel="${r.id}">Delete</button>` : ""}</div></td></tr>`; }).join("") || `<tr><td colspan="3">No sales yet. When a buyer signs an agreement it shows here.</td></tr>`}</table></div>
+    <h3 style="margin:14px 0 6px">Expenses</h3>
+    <div class="tablewrap"><table><tr><th>What</th><th>Amount</th><th></th></tr>${exps.map(x => `<tr><td>${esc(x.label || "")}<br><small>${esc(dmy(x.at))}</small></td><td>${esc(kes(amt(x.amount)))}</td><td><button class="danger" data-wxd="${x.id}">Delete</button></td></tr>`).join("") || `<tr><td colspan="3">None yet. Add costs like ads, a domain or Firebase so the wallet shows what you really keep.</td></tr>`}</table></div>`;
+  const setR = (a, b) => { wFrom = a; wTo = b; paneWallet(); };
+  document.querySelectorAll("[data-wq]").forEach(b => b.onclick = () => {
+    const k = b.dataset.wq; if (k === "all") return setR("", "");
+    if (k === "today") return setR(today, today);
+    if (k === "month") return setR(dayVal(mon.getTime()), today);
+    setR(dayVal(Date.now() - 29 * 864e5), today);
+  });
+  $("#w_f").onchange = e => setR(e.target.value, wTo); $("#w_t").onchange = e => setR(wFrom, e.target.value);
+  $("#w_ms").onclick = () => { if (!ledgerOk) return toast("Publish the new rules first"); addSale(); };
+  $("#w_ex").onclick = () => { if (!ledgerOk) return toast("Publish the new rules first"); addExpense(); };
+  document.querySelectorAll("[data-wpay]").forEach(b => b.onclick = () => addPayment(rows[+b.dataset.wpay]));
+  document.querySelectorAll("[data-whis]").forEach(b => b.onclick = () => payHistory(rows[+b.dataset.whis]));
+  document.querySelectorAll("[data-wdel]").forEach(b => b.onclick = async () => { if (confirm("Delete this sale record?")) { try { await deleteDoc(doc(db, "ledger", b.dataset.wdel)); ledger = ledger.filter(x => x.id !== b.dataset.wdel); paneWallet(); } catch (e) { console.error(e); toast("Failed (check rules)"); } } });
+  document.querySelectorAll("[data-wxd]").forEach(b => b.onclick = async () => { if (confirm("Delete this expense?")) { try { await deleteDoc(doc(db, "ledger", b.dataset.wxd)); ledger = ledger.filter(x => x.id !== b.dataset.wxd); paneWallet(); } catch (e) { console.error(e); toast("Failed (check rules)"); } } });
+}
+function addPayment(r){
+  const bal = Math.max(0, r.price - r.paid);
+  const m = modal(`<h2 style="margin-top:0">Add payment</h2><p class="sub" style="margin:0 0 8px">${esc(r.buyer || "")} · ${esc(r.appName || "")}<br>Price ${esc(kes(r.price))} · paid ${esc(kes(r.paid))} · left <b>${esc(kes(bal))}</b></p>
+    <label>Amount received (KES)</label><input id="p_a" type="number" inputmode="numeric" value="${bal || ""}"><label>Date</label><input id="p_d" type="date" value="${dayVal()}"><label>Note (optional, e.g. M-Pesa code)</label><input id="p_n">
+    <div class="row"><button class="gold" id="p_go">Save payment</button><button class="alt" id="p_x">Cancel</button></div>`);
+  m.querySelector("#p_x").onclick = () => m.remove();
+  m.querySelector("#p_go").onclick = async () => {
+    const a = amt(m.querySelector("#p_a").value); if (a <= 0) return toast("Enter the amount");
+    const entry = { amt: a, at: atOf(m.querySelector("#p_d").value), note: m.querySelector("#p_n").value.trim() };
+    const payments = [...r.payments, entry], paid = r.paid + a, col = r.kind === "agr" ? "agreements" : "ledger";
+    try {
+      await updateDoc(doc(db, col, r.id), { paid, payments });
+      if (r.kind === "agr") { const g = cache.agreements.find(x => x.id === r.id); g.paid = paid; g.payments = payments; } else { const x = ledger.find(y => y.id === r.id); x.paid = paid; x.payments = payments; }
+      m.remove(); paneWallet(); toast("Saved. Wallet is now " + kes(walletBalance()));
+    } catch (e) { console.error(e); toast("Failed (check rules)"); }
+  };
+}
+function payHistory(r){
+  const ev = payEvents(r).sort((a, b) => b.at - a.at);
+  const m = modal(`<h2 style="margin-top:0">Payments</h2><p class="sub" style="margin:0 0 8px">${esc(r.buyer || "")} · ${esc(r.appName || "")}</p>
+    ${ev.map(e => `<div class="stp"><div class="n">KES</div><div><b>${esc(kes(e.amt))}</b><span>${esc(dmy(e.at))}${e.note ? " · " + esc(e.note) : ""}</span></div></div>`).join("") || `<p class="sub">No payments recorded yet.</p>`}
+    <div class="row"><button class="alt" id="h_x">Close</button></div>`);
+  m.querySelector("#h_x").onclick = () => m.remove();
+}
+function addSale(){
+  const m = modal(`<h2 style="margin-top:0">Add a sale</h2><p class="sub" style="margin:0 0 8px">For a sale you made without the signing link.</p>
+    <label>App</label><select id="s_a">${apps.map(a => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join("")}<option value="Other">Other</option></select>
+    <label>Buyer name</label><input id="s_b"><label>Price (KES)</label><input id="s_p" type="number" inputmode="numeric"><label>Paid so far (KES)</label><input id="s_pd" type="number" inputmode="numeric" value="0"><label>Date</label><input id="s_d" type="date" value="${dayVal()}">
+    <div class="row"><button class="gold" id="s_go">Save sale</button><button class="alt" id="s_x">Cancel</button></div>`);
+  m.querySelector("#s_x").onclick = () => m.remove();
+  m.querySelector("#s_go").onclick = async () => {
+    const buyer = m.querySelector("#s_b").value.trim(), price = amt(m.querySelector("#s_p").value), at = atOf(m.querySelector("#s_d").value), paid = amt(m.querySelector("#s_pd").value);
+    if (!buyer) return toast("Enter buyer name"); if (!price) return toast("Enter the price");
+    const data = { type: "sale", appName: m.querySelector("#s_a").value, buyer, price, paid, payments: [], at };
+    try { const ref = await addDoc(collection(db, "ledger"), data); ledger.push({ id: ref.id, ...data }); m.remove(); paneWallet(); toast("Sold at " + kes(price) + ". Wallet is " + kes(walletBalance())); }
+    catch (e) { console.error(e); toast("Failed (check rules)"); }
+  };
+}
+function addExpense(){
+  const m = modal(`<h2 style="margin-top:0">Add expense</h2>
+    <label>What was it for?</label><input id="e_l" placeholder="e.g. Facebook ads, domain, Firebase"><label>Amount (KES)</label><input id="e_a" type="number" inputmode="numeric"><label>Date</label><input id="e_d" type="date" value="${dayVal()}">
+    <div class="row"><button class="gold" id="e_go">Save expense</button><button class="alt" id="e_x">Cancel</button></div>`);
+  m.querySelector("#e_x").onclick = () => m.remove();
+  m.querySelector("#e_go").onclick = async () => {
+    const label = m.querySelector("#e_l").value.trim(), amount = amt(m.querySelector("#e_a").value);
+    if (!label) return toast("Say what it was for"); if (!amount) return toast("Enter the amount");
+    const data = { type: "expense", label, amount, at: atOf(m.querySelector("#e_d").value) };
+    try { const ref = await addDoc(collection(db, "ledger"), data); ledger.push({ id: ref.id, ...data }); m.remove(); paneWallet(); toast("Expense saved"); }
+    catch (e) { console.error(e); toast("Failed (check rules)"); }
+  };
+}
+
 function paneAgreements(){
   const lab = g => g.status === "complete" ? `<span class="badge ok">Signed ${esc(fmt(g.signedAt))}</span>` : `<span class="badge gold">Waiting for buyer</span>`;
   $("#pane").innerHTML = `<button id="nag">+ New agreement</button><p class="sub" style="margin-top:8px">Create the agreement, send the link to the buyer, and they sign on their phone. Generate the ownership code after it is signed.</p>
