@@ -70,6 +70,7 @@ nav button.fab span{font-size:34px;line-height:64px}nav button.fab.on{color:#fff
 .bar i{display:block;width:100%;background:var(--acc2);border-radius:8px 8px 0 0;min-height:2px}
 .menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.menu button{padding:18px 8px;border-radius:20px}.menu button span{display:block;font-size:30px}
 .staffbtn{display:block;width:100%;text-align:left}.staffbtn small{float:right;color:var(--mut)}
+.line{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.line input{margin:0;padding:6px 8px}
 </style>
 </head>
 <body>
@@ -160,11 +161,15 @@ sw: { orders:"Oda", neworder:"Mpya", clients:"Wateja", reports:"Ripoti", more:"Z
   newsvc:"Huduma mpya", emoji:"Picha (emoji)", price:"Bei (KES)", unit:"Kwa", perkg:"kilo", perpc:"kipande", category:"Aina", soap:"Sabuni", water:"Maji", power:"Umeme", rent:"Kodi", transport:"Usafiri", other:"Nyingine",
   noexp:"Hakuna matumizi bado", clientsN:"oda", search:"Tafuta", noclients:"Hakuna wateja bado", spent:"Ametumia", payfor:"Malipo ya", items:"vitu", readymsg:"iko tayari kuchukuliwa", ticket:"Tiketi", due2:"Tayari kufikia" }
 };
+Object.assign(I.en, { helper:"Manager", editord:"Edit order", status:"Status", payments2:"Payments", none2:"Nothing yet", undo:"Undo", undoq:"Undo this payment? The balance goes back up.", history:"History", activity:"Activity",
+  activitynote:"What your managers and you changed or deleted. Only you can see this.", editnote:"Quantity and price for each item (set quantity to 0 to remove it).", paidmore:"The amount paid is more than the new total. Undo a payment first.", ownerOnly:"Only the owner can do this" });
+Object.assign(I.sw, { helper:"Meneja", editord:"Hariri oda", status:"Hali", payments2:"Malipo", none2:"Hakuna bado", undo:"Tengua", undoq:"Tengua malipo haya? Deni litarudi.", history:"Historia", activity:"Shughuli",
+  activitynote:"Kilichobadilishwa au kufutwa na mameneja na wewe. Ni wewe tu unayeona hii.", editnote:"Idadi na bei ya kila kitu (weka idadi 0 kukiondoa).", paidmore:"Kiasi kilicholipwa ni kikubwa kuliko jumla mpya. Tengua malipo kwanza.", ownerOnly:"Mmiliki pekee anaweza kufanya hivi" });
 let lang = lsGet("lau_lang", "en");
 const t = k => (I[lang] && I[lang][k]) || I.en[k] || k;
 
 /* ================= DATA LAYER ================= */
-const COLS = ["orders", "customers", "payments", "expenses", "staff"];
+const COLS = ["orders", "customers", "payments", "expenses", "staff", "audit"];
 const DEFAULTS = { name: "My Laundry", phone: "", services: [
   { id: "wf", name: "Wash & fold", emoji: "🧺", price: 100, unit: "kg" }, { id: "wi", name: "Wash & iron", emoji: "👔", price: 150, unit: "kg" },
   { id: "ir", name: "Ironing only", emoji: "♨️", price: 30, unit: "pc" }, { id: "sh", name: "Shirt / blouse", emoji: "👕", price: 60, unit: "pc" },
@@ -225,7 +230,7 @@ function seedDemo(){
 
 /* ================= STATE ================= */
 const S = { user: null, view: "orders", filter: "active", cq: "", period: 7, pickId: null, draft: null };
-const OWNER_ONLY = ["reports", "expenses", "staff", "settings", "services"];
+const OWNER_ONLY = ["reports", "expenses", "staff", "settings", "services", "activity"];
 const svc = id => DB.settings.services.find(p => p.id === id);
 const custOf = id => DB.customers.find(c => c.id === id);
 const isOwner = () => S.user?.role === "owner";
@@ -233,6 +238,9 @@ const roleKey = r => r;
 const waNum = p => { p = String(p || "").replace(/\D/g, ""); return p.startsWith("0") ? "254" + p.slice(1) : p; };
 const sum = (a, f) => a.reduce((x, y) => x + f(y), 0);
 const bal = o => Math.max(0, num(o.total) - num(o.paid));
+const logO = (o, a) => { o.log = [...(o.log || []), { ts: Date.now(), by: S.user?.name || "", a }].slice(-40); };
+async function audit(action, detail){ await save("audit", { id: uid(), ts: Date.now(), by: S.user?.name || "", role: S.user?.role || "", action, detail }); }
+const dayStr = ts => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const owedTotal = () => sum(DB.orders, bal);
 const nextNo = () => DB.orders.reduce((m, o) => Math.max(m, o.no || 0), 0) + 1;
 const STATUS = ["received", "washing", "ready", "collected"];
@@ -363,7 +371,7 @@ function startApp(user){
 function shell(body){
   const own = isOwner();
   const nav = [["orders", "🫧", t("orders")], ["clients", "👥", t("clients")], ["new", "＋", t("neworder")], ...(own ? [["reports", "📊", t("reports")]] : []), ["more", "☰", t("more")]];
-  const active = ["expenses", "staff", "settings", "services"].includes(S.view) ? "more" : S.view;
+  const active = ["expenses", "staff", "settings", "services", "activity"].includes(S.view) ? "more" : S.view;
   return `${DEMO ? `<div class="banner demo">${t("demo")}</div>` : ""}
   <header><div class="bub b1"></div><div class="bub b2"></div><div class="bub b3"></div><div class="ht"><b>🫧 ${esc(DB.settings.name)}</b><small>${esc(S.user.name)}</small></div><button class="sm ghost" data-a="lang">${lang === "en" ? "SW" : "EN"}</button></header>
   <div class="wrap">${body}</div>
@@ -371,7 +379,7 @@ function shell(body){
 }
 function render(){
   if (!S.user) return;
-  const v = { orders: vOrders, clients: vClients, new: vNew, reports: vRep, more: vMore, expenses: vExp, staff: vStaff, settings: vSet, services: vSvc };
+  const v = { orders: vOrders, clients: vClients, new: vNew, reports: vRep, more: vMore, expenses: vExp, staff: vStaff, settings: vSet, services: vSvc, activity: vAct };
   root.innerHTML = shell((v[S.view] || vOrders)());
 }
 const dueTxt = ts => { const d = startOfDay(ts) - startOfDay(Date.now()); return d === 0 ? t("today") : d === 864e5 ? t("tomorrow") : d < 0 ? new Date(ts).toLocaleDateString([], { day: "2-digit", month: "short" }) + " ⚠" : new Date(ts).toLocaleDateString([], { weekday: "short", day: "2-digit", month: "short" }); };
@@ -394,7 +402,7 @@ function orderCard(o){
     <div class="mut small" style="margin:3px 0">${esc(linesTxt(o))}${o.note ? " · 📝 " + esc(o.note) : ""}</div>
     <div class="row sb"><div class="small">${t("due")}: <b>${dueTxt(o.due)}</b></div><div><b class="amt">${fmtMoney(o.total)}</b> ${b > 0 ? `<span class="badge bad">${t("balance")} ${fmtMoney(b)}</span>` : `<span class="badge ok">${t("paid")} ✓</span>`}</div></div>
     <div class="row" style="margin-top:8px">${next ? `<button class="sm pri" data-a="adv" data-id="${o.id}">${next[1]}</button>` : ""}${b > 0 ? `<button class="sm" data-a="payord" data-id="${o.id}">💰 ${t("pay")}</button>` : ""}
-    ${o.phone ? `<a class="btn sm" target="_blank" href="${waLink(o)}">💬 ${o.status === "ready" ? t("remind") : t("receipt")}</a>` : ""}${isOwner() ? `<button class="sm bad" data-a="voidord" data-id="${o.id}">✕</button>` : ""}</div></div>`;
+    ${o.phone ? `<a class="btn sm" target="_blank" href="${waLink(o)}">💬 ${o.status === "ready" ? t("remind") : t("receipt")}</a>` : ""}${isOwner() ? `<button class="sm" data-a="editord" data-id="${o.id}">✏️</button><button class="sm bad" data-a="voidord" data-id="${o.id}">✕</button>` : ""}</div></div>`;
 }
 function waLink(o){
   const sh = DB.settings.name, b = bal(o);
@@ -410,7 +418,45 @@ function payOrder(o){
     <div class="row"><button class="pri grow bigbtn" id="ps">${t("save")}</button><button class="ghost" id="px">${t("cancel")}</button></div>`);
   let pm = "cash"; m.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { pm = b.dataset.pm; m.querySelectorAll("[data-pm]").forEach(x => x.classList.toggle("on", x === b)); });
   m.querySelector("#px").onclick = () => m.remove();
-  m.querySelector("#ps").onclick = async () => { const a = Math.min(num(m.querySelector("#pa").value), bal(o)); if (a <= 0) return toast(t("amtReq")); o.paid = num(o.paid) + a; await save("orders", o); await save("payments", { id: uid(), ts: Date.now(), orderId: o.id, amount: a, method: pm }); m.remove(); toast(t("saved")); render(); };
+  m.querySelector("#ps").onclick = async () => { const a = Math.min(num(m.querySelector("#pa").value), bal(o)); if (a <= 0) return toast(t("amtReq")); o.paid = num(o.paid) + a; logO(o, t("pay") + " " + fmtMoney(a) + " (" + pm + ")"); await save("orders", o); await save("payments", { id: uid(), ts: Date.now(), orderId: o.id, amount: a, method: pm }); m.remove(); toast(t("saved")); render(); };
+}
+
+/* ---- Owner: edit order, activity ---- */
+function editOrder(o){
+  if (!o) return;
+  const pays = DB.payments.filter(p => p.orderId === o.id).sort((a, b) => b.ts - a.ts), st = ["received", "washing", "ready", "collected"];
+  const m = modal(`<h2 style="margin-top:0">✏️ #${o.no} ${esc(o.customerName)}</h2>
+    ${o.lines.map((l, i) => `<div class="line"><div class="grow"><b>${esc(l.name)}</b><div class="mut small">${l.unit === "kg" ? t("perkg") : t("perpc")}</div></div><input id="eq${i}" type="number" step="${l.unit === "kg" ? "0.5" : "1"}" min="0" value="${l.qty}" style="width:66px"><input id="ep${i}" type="number" min="0" value="${l.price}" style="width:80px"></div>`).join("")}
+    <p class="mut small" style="margin:6px 0">${t("editnote")}</p>
+    <label>${t("status")}</label><select id="es2">${st.map(k => `<option value="${k}" ${o.status === k ? "selected" : ""}>${t(k)}</option>`).join("")}</select>
+    <label>${t("due")}</label><input id="ed" type="date" value="${dayStr(o.due)}"><label>${t("note")}</label><input id="en2" value="${esc(o.note)}">
+    <h3 style="margin-top:10px">${t("payments2")}: ${fmtMoney(o.paid)} / ${fmtMoney(o.total)}</h3>
+    ${pays.map(p => `<div class="line"><div class="grow"><b>${fmtMoney(p.amount)}</b> <span class="badge">${t(p.method)}</span><div class="mut small">${fmtDate(p.ts)}</div></div><button class="sm bad" data-up="${p.id}">${t("undo")}</button></div>`).join("") || `<p class="mut small">${t("none2")}</p>`}
+    <h3 style="margin-top:10px">${t("history")}</h3>${(o.log || []).slice().reverse().slice(0, 12).map(x => `<div class="mut small">${fmtDate(x.ts)} · ${esc(x.by)} · ${esc(x.a)}</div>`).join("") || `<p class="mut small">${t("none2")}</p>`}
+    <div class="row" style="margin-top:12px"><button class="pri grow" id="eo">${t("save")}</button><button class="ghost" id="ec2">${t("cancel")}</button></div>`);
+  m.querySelector("#ec2").onclick = () => m.remove();
+  m.querySelectorAll("[data-up]").forEach(b => b.onclick = async () => {
+    const p = DB.payments.find(x => x.id === b.dataset.up); if (!p || !confirm(t("undoq"))) return;
+    o.paid = Math.max(0, num(o.paid) - num(p.amount)); logO(o, "Payment undone " + fmtMoney(p.amount));
+    await remove("payments", p.id); await save("orders", o); await audit("Payment undone", "#" + o.no + " " + o.customerName + ", " + fmtMoney(p.amount));
+    m.remove(); editOrder(o); render();
+  });
+  m.querySelector("#eo").onclick = async () => {
+    const lines = o.lines.map((l, i) => ({ ...l, qty: num(m.querySelector("#eq" + i).value), price: num(m.querySelector("#ep" + i).value) })).filter(l => l.qty > 0);
+    if (!lines.length) return toast(t("noitems"));
+    const total = sum(lines, l => l.qty * l.price); if (num(o.paid) > total) return toast(t("paidmore"));
+    const old = fmtMoney(o.total), ns = m.querySelector("#es2").value;
+    if (ns !== o.status) { if (ns === "collected" && !o.collectedTs) o.collectedTs = Date.now(); if (ns !== "collected") delete o.collectedTs; o.status = ns; }
+    const dv = m.querySelector("#ed").value; if (dv) o.due = new Date(dv + "T17:00:00").getTime();
+    o.lines = lines; o.total = total; o.note = m.querySelector("#en2").value.trim();
+    logO(o, "Edited by owner"); await save("orders", o); await audit("Order edited", "#" + o.no + " " + o.customerName + ", total " + old + " to " + fmtMoney(total));
+    m.remove(); toast(t("saved")); render();
+  };
+}
+function vAct(){
+  const list = [...DB.audit].sort((a, b) => b.ts - a.ts).slice(0, 80);
+  return `<h2 style="margin-top:0">${t("activity")}</h2><p class="mut small" style="margin-bottom:10px">${t("activitynote")}</p>` +
+    (list.length ? list.map(a => `<div class="card"><b>${esc(a.action)}</b><div class="mut small">${esc(a.detail || "")}</div><div class="mut small">${fmtDate(a.ts)} · ${esc(a.by)}</div></div>`).join("") : `<p class="mut">${t("none2")}</p>`);
 }
 
 /* ---- New order ---- */
@@ -436,7 +482,7 @@ async function saveOrder(){
   if (!c) { if (!d.nn.trim()) return toast(t("nocust")); c = { id: uid(), name: d.nn.trim(), phone: d.np.trim() }; await save("customers", c); }
   const lines = items.map(([id, q]) => { const s = svc(id); return { svcId: id, name: s.name, emoji: s.emoji, unit: s.unit, qty: num(q), price: s.price }; });
   const total = sum(lines, l => l.qty * l.price), paid = Math.min(num(d.paid), total);
-  const o = { id: uid(), no: nextNo(), ts: Date.now(), customerId: c.id, customerName: c.name, phone: c.phone || "", lines, total, paid, status: "received", due: startOfDay(Date.now()) + d.days * 864e5 + 17 * 36e5, note: d.note.trim(), staffName: S.user.name };
+  const o = { id: uid(), no: nextNo(), ts: Date.now(), customerId: c.id, customerName: c.name, phone: c.phone || "", lines, total, paid, status: "received", due: startOfDay(Date.now()) + d.days * 864e5 + 17 * 36e5, note: d.note.trim(), staffName: S.user.name, log: [{ ts: Date.now(), by: S.user.name, a: "Created" }] };
   await save("orders", o);
   if (paid > 0) await save("payments", { id: uid(), ts: Date.now(), orderId: o.id, amount: paid, method: d.method });
   S.draft = null; S.view = "orders"; S.filter = "active"; render();
@@ -451,14 +497,14 @@ function vClients(){
   const info = c => { const os = DB.orders.filter(o => o.customerId === c.id); return { n: os.length, spent: sum(os, o => num(o.paid)), owe: sum(os, bal) }; };
   return `<div class="row"><input class="grow" style="margin:0" placeholder="🔍 ${t("search")}" data-s="cq" value="${esc(S.cq)}"><button class="pri" data-a="newcust">+ ${t("add")}</button></div><div style="height:10px"></div>
   ${list.length ? list.map(c => { const i = info(c); return `<div class="card"><div class="row sb"><div><b>${esc(c.name)}</b><div class="mut small">${esc(c.phone || "")} · ${i.n} ${t("clientsN")} · ${t("spent")} ${fmtMoney(i.spent)}</div></div>${i.owe > 0 ? `<span class="badge bad">${fmtMoney(i.owe)}</span>` : ""}</div>
-    <div class="row" style="margin-top:8px"><button class="sm pri" data-a="orderfor" data-id="${c.id}">＋ ${t("neworder")}</button>${c.phone ? `<a class="btn sm" target="_blank" href="https://wa.me/${waNum(c.phone)}">💬</a>` : ""}<button class="sm" data-a="editcust" data-id="${c.id}">${t("edit")}</button></div></div>`; }).join("") : `<p class="mut" style="text-align:center">${t("noclients")}</p>`}`;
+    <div class="row" style="margin-top:8px"><button class="sm pri" data-a="orderfor" data-id="${c.id}">＋ ${t("neworder")}</button>${c.phone ? `<a class="btn sm" target="_blank" href="https://wa.me/${waNum(c.phone)}">💬</a>` : ""}${isOwner() ? `<button class="sm" data-a="editcust" data-id="${c.id}">${t("edit")}</button>` : ""}</div></div>`; }).join("") : `<p class="mut" style="text-align:center">${t("noclients")}</p>`}`;
 }
 function custForm(c){
   const m = modal(`<h2 style="margin-top:0">${c ? t("edit") : t("customer")}</h2><label>${t("name")}</label><input id="cn" value="${esc(c?.name)}"><label>${t("phone")}</label><input id="cp" type="tel" value="${esc(c?.phone)}">
     <div class="row"><button class="pri grow" id="cs">${t("save")}</button>${c && isOwner() ? `<button class="bad" id="cd">${t("del")}</button>` : ""}<button class="ghost" id="cx">${t("cancel")}</button></div>`);
   m.querySelector("#cx").onclick = () => m.remove();
   m.querySelector("#cs").onclick = async () => { const name = m.querySelector("#cn").value.trim(); if (!name) return toast(t("nameReq")); await save("customers", { id: c?.id || uid(), name, phone: m.querySelector("#cp").value.trim() }); m.remove(); render(); };
-  const d = m.querySelector("#cd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { await remove("customers", c.id); m.remove(); render(); } };
+  const d = m.querySelector("#cd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { await audit("Customer deleted", c.name + " " + (c.phone || "")); await remove("customers", c.id); m.remove(); render(); } };
 }
 
 /* ---- Reports ---- */
@@ -485,7 +531,7 @@ const standalone = () => matchMedia("(display-mode: standalone)").matches || nav
 function vMore(){
   const own = isOwner();
   return `<div class="menu">${own ? `<button data-a="nav" data-v="services"><span>🏷️</span>${t("services")}</button><button data-a="nav" data-v="expenses"><span>🧾</span>${t("expenses")}</button>
-    <button data-a="nav" data-v="staff"><span>🧑‍🤝‍🧑</span>${t("staff")}</button><button data-a="nav" data-v="settings"><span>⚙️</span>${t("settings")}</button>` : ""}
+    <button data-a="nav" data-v="staff"><span>🧑‍🤝‍🧑</span>${t("staff")}</button><button data-a="nav" data-v="settings"><span>⚙️</span>${t("settings")}</button><button data-a="nav" data-v="activity"><span>🕵️</span>${t("activity")}</button>` : ""}
     <button data-a="help"><span>❓</span>${lang === "sw" ? "Jinsi ya kutumia" : "How to use"}</button><button data-a="lang"><span>🌍</span>${t("language")}: ${lang === "en" ? "English" : "Kiswahili"}</button><button data-a="logout"><span>🔒</span>${t("switchuser")}</button></div>
     ${standalone() || DEMO ? "" : `<div class="card" style="margin-top:12px"><button class="pri bigbtn" style="width:100%" data-a="install">📲 ${t("install")}</button>${DEFER ? "" : `<p class="mut small" style="margin-top:8px">${t("installhint")}</p>`}</div>`}
     <p class="mut small" style="text-align:center;margin-top:20px">${t("poweredby")}</p>`;
@@ -502,7 +548,7 @@ function svcForm(p){
     <div class="row"><button class="pri grow" id="ss">${t("save")}</button>${p ? `<button class="bad" id="sd">${t("del")}</button>` : ""}<button class="ghost" id="sx">${t("cancel")}</button></div>`);
   m.querySelector("#sx").onclick = () => m.remove();
   m.querySelector("#ss").onclick = async () => { const name = m.querySelector("#sn").value.trim(); if (!name) return toast(t("nameReq")); const it = { id: p?.id || uid(), name, emoji: m.querySelector("#se").value.trim() || "🧺", price: num(m.querySelector("#sp").value), unit: m.querySelector("#su").value }; const i = DB.settings.services.findIndex(x => x.id === it.id); if (i >= 0) DB.settings.services[i] = it; else DB.settings.services.push(it); await saveSettings(); m.remove(); render(); };
-  const d = m.querySelector("#sd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { DB.settings.services = DB.settings.services.filter(x => x.id !== p.id); await saveSettings(); m.remove(); render(); } };
+  const d = m.querySelector("#sd"); if (d) d.onclick = async () => { if (confirm(t("confirmDel"))) { await audit("Service deleted", p.name); DB.settings.services = DB.settings.services.filter(x => x.id !== p.id); await saveSettings(); m.remove(); render(); } };
 }
 
 /* ---- Expenses ---- */
@@ -564,7 +610,7 @@ function shareReport(){
 
 /* ================= ACTIONS ================= */
 
-const HELP = {"en": ["New order: add the client, pick the services and quantities, set the pickup date, then Save. A ticket number is created.", "Orders: move each order through Received, Washing, Ready and Collected.", "WhatsApp: when an order is Ready, send the client a pickup message with one tap.", "Services (under More): set your own services and prices.", "Expenses: record soap, power and rent.", "Reports: see income and unpaid orders, and share on WhatsApp.", "Staff: the owner adds helpers with a PIN."], "sw": ["Oda mpya: ongeza mteja, chagua huduma na idadi, weka tarehe ya kuchukua, kisha Hifadhi. Namba ya tiketi hutengenezwa.", "Oda: sogeza kila oda hatua kwa hatua: Imepokelewa, Inafuliwa, Tayari, Imechukuliwa.", "WhatsApp: oda ikiwa Tayari, mtumie mteja ujumbe wa kuchukua kwa kugusa mara moja.", "Huduma (chini ya Zaidi): weka huduma na bei zako.", "Matumizi: andika sabuni, umeme na kodi.", "Ripoti: ona mapato na oda ambazo hazijalipwa, na utume kwa WhatsApp.", "Wafanyakazi: mmiliki huongeza wasaidizi wenye PIN."]};
+const HELP = {"en": ["New order: add the client, pick the services and quantities, set the pickup date, then Save. A ticket number is created.", "Orders: move each order through Received, Washing, Ready and Collected.", "WhatsApp: when an order is Ready, send the client a pickup message with one tap.", "Services (under More): set your own services and prices.", "Expenses: record soap, power and rent.", "Reports: see income and unpaid orders, and share on WhatsApp.", "Roles: the owner can do everything. A manager can receive orders, add customers, move an order forward (Washing, Ready, Collected) and record payments. Only the owner can edit or delete an order, undo a payment, edit a customer, change prices, see reports and expenses.", "Activity (under More, owner only): see what was changed or deleted, and by whom.", "Staff: the owner adds managers with their own PIN."], "sw": ["Oda mpya: ongeza mteja, chagua huduma na idadi, weka tarehe ya kuchukua, kisha Hifadhi. Namba ya tiketi hutengenezwa.", "Oda: sogeza kila oda hatua kwa hatua: Imepokelewa, Inafuliwa, Tayari, Imechukuliwa.", "WhatsApp: oda ikiwa Tayari, mtumie mteja ujumbe wa kuchukua kwa kugusa mara moja.", "Huduma (chini ya Zaidi): weka huduma na bei zako.", "Matumizi: andika sabuni, umeme na kodi.", "Ripoti: ona mapato na oda ambazo hazijalipwa, na utume kwa WhatsApp.", "Wadhifa: mmiliki anaweza kila kitu. Meneja anaweza kupokea oda, kuongeza wateja, kusogeza oda mbele (Inafuliwa, Tayari, Imechukuliwa) na kuweka malipo. Mmiliki pekee ndiye anaweza kuhariri au kufuta oda, kutengua malipo, kuhariri mteja, kubadilisha bei, kuona ripoti na matumizi.", "Shughuli (chini ya Zaidi, mmiliki tu): ona kilichobadilishwa au kufutwa, na nani.", "Wafanyakazi: mmiliki huongeza mameneja wenye PIN zao."]};
 function showHelp(){
   const sw = lang === "sw", L = HELP[sw ? "sw" : "en"];
   const m = modal(`<h2 style="margin-top:0">${sw ? "Jinsi ya kutumia" : "How to use"}</h2><ol style="padding-left:20px;display:flex;flex-direction:column;gap:8px;margin:10px 0 14px">${L.map(x => `<li>${x}</li>`).join("")}</ol>
@@ -580,24 +626,25 @@ const actions = {
   filter(d){ S.filter = d.v; render(); },
   async adv(d){
     const o = DB.orders.find(x => x.id === d.id), next = { received: "washing", washing: "ready", ready: "collected" }[o.status]; if (!next) return;
-    if (next === "collected") { if (bal(o) > 0 && !confirm(t("collectUnpaid"))) return; o.collectedTs = Date.now(); }
-    o.status = next; await save("orders", o); render();
+    if (next === "collected") { if (bal(o) > 0 && !confirm(t("collectUnpaid"))) return; o.collectedTs = Date.now(); if (bal(o) > 0) audit("Collected with balance", "#" + o.no + " " + o.customerName + " owes " + fmtMoney(bal(o))); }
+    o.status = next; logO(o, t(next)); await save("orders", o); render();
     if (next === "ready" && o.phone) { const m = modal(`<div style="text-align:center"><div style="font-size:46px">✅</div><h2>#${o.no} ${t("ready")}</h2><div class="col" style="margin-top:12px"><a class="btn pri bigbtn" target="_blank" href="${waLink(o)}">💬 ${t("remind")}</a><button class="ghost" id="ok">OK</button></div></div>`); m.querySelector("#ok").onclick = () => m.remove(); }
   },
+  editord(d){ if (!isOwner()) return toast(t("ownerOnly")); editOrder(DB.orders.find(x => x.id === d.id)); },
   payord(d){ payOrder(DB.orders.find(x => x.id === d.id)); },
-  async voidord(d){ if (!isOwner() || !confirm(t("confirmVoid"))) return; DB.payments.filter(p => p.orderId === d.id).forEach(p => remove("payments", p.id)); await remove("orders", d.id); toast(t("voided")); render(); },
+  async voidord(d){ if (!isOwner() || !confirm(t("confirmVoid"))) return; const vo = DB.orders.find(x => x.id === d.id); if (vo) await audit("Order deleted", "#" + vo.no + " " + vo.customerName + ", total " + fmtMoney(vo.total) + ", paid " + fmtMoney(vo.paid)); DB.payments.filter(p => p.orderId === d.id).forEach(p => remove("payments", p.id)); await remove("orders", d.id); toast(t("voided")); render(); },
   qty(d){ const q = Math.max(0, num(S.draft.qty[d.id]) + num(d.n)); if (q) S.draft.qty[d.id] = q; else delete S.draft.qty[d.id]; render(); },
   days(d){ S.draft.days = +d.v; render(); },
   dm(d){ S.draft.method = d.v; render(); },
   saveorder(){ saveOrder(); },
-  newcust(){ custForm(); }, editcust(d){ custForm(custOf(d.id)); },
+  newcust(){ custForm(); }, editcust(d){ if (!isOwner()) return toast(t("ownerOnly")); custForm(custOf(d.id)); },
   orderfor(d){ S.draft = newDraft(); S.draft.cid = d.id; S.view = "new"; render(); window.scrollTo(0, 0); },
   period(d){ S.period = +d.v; render(); },
   newsvc(){ svcForm(); }, editsvc(d){ svcForm(svc(d.id)); },
   newexp(){ expForm(); }, editexp(d){ expForm(DB.expenses.find(x => x.id === d.id)); },
-  async delexp(d){ if (confirm(t("confirmDel"))) { await remove("expenses", d.id); render(); } },
+  async delexp(d){ if (confirm(t("confirmDel"))) { const ex = DB.expenses.find(x => x.id === d.id); if (ex) await audit("Expense deleted", (ex.category || "") + " " + fmtMoney(ex.amount)); await remove("expenses", d.id); render(); } },
   newstaff(){ staffForm(); }, resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
-  async delstaff(d){ if (confirm(t("confirmDel"))) { await remove("staff", d.id); render(); } },
+  async delstaff(d){ if (confirm(t("confirmDel"))) { const sf = DB.staff.find(x => x.id === d.id); if (sf) await audit("Staff removed", sf.name); await remove("staff", d.id); render(); } },
   install(){ if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); },
   csv(){
     const rows = [["No", "Date", "Customer", "Phone", "Items", "Total", "Paid", "Status"]]; [...DB.orders].sort((a, b) => a.no - b.no).forEach(o => rows.push([o.no, new Date(o.ts).toISOString(), o.customerName, o.phone, linesTxt(o), o.total, o.paid, o.status]));
