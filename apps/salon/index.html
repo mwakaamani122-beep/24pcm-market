@@ -112,7 +112,7 @@ const MAX_DEVICES = 2;
 /* ================= HELPERS ================= */
 const CLOUD = !String(BUYER_CONFIG.apiKey).startsWith("PASTE");
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
-const MODE = DEMO ? "demo" : (CLOUD ? "cloud" : "local");
+let MODE = DEMO ? "demo" : (CLOUD ? "cloud" : "local");
 const $ = s => document.querySelector(s);
 const root = $("#root");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -193,12 +193,15 @@ const DEFAULT_STOCK = [
 ];
 let DB = {}; COLS.forEach(c => DB[c] = []); DB.settings = JSON.parse(JSON.stringify(DEFAULTS));
 let sdb = null, sauth = null, pdb = null;
+/* Hosted renters: data lives in 24PCM's own database under tenants/<code>/ (set by the license check) */
+let HOST = null;
+const P = (...a) => HOST ? ["tenants", HOST, ...a] : a;
 const lsKey = c => `sal_${MODE}_${c}`;
 
 async function loadAll(){
   if (MODE === "cloud") {
-    for (const c of COLS) { const s = await getDocs(collection(sdb, c)); DB[c] = s.docs.map(d => d.data()); }
-    const st = await getDoc(doc(sdb, "meta", "settings"));
+    for (const c of COLS) { const s = await getDocs(collection(sdb, ...P(c))); DB[c] = s.docs.map(d => d.data()); }
+    const st = await getDoc(doc(sdb, ...P("meta", "settings")));
     if (st.exists()) DB.settings = { ...DB.settings, ...st.data() };
   } else if (MODE === "local") {
     COLS.forEach(c => DB[c] = lsGet(lsKey(c), []));
@@ -209,16 +212,16 @@ async function loadAll(){
 async function save(col, item){
   const i = DB[col].findIndex(x => x.id === item.id);
   if (i >= 0) DB[col][i] = item; else DB[col].push(item);
-  if (MODE === "cloud") { try { await setDoc(doc(sdb, col, item.id), item); } catch (e) { console.error(e); toast("Could not save online"); } }
+  if (MODE === "cloud") { try { await setDoc(doc(sdb, ...P(col, item.id)), item); } catch (e) { console.error(e); toast("Could not save online"); } }
   else if (MODE === "local") lsSet(lsKey(col), DB[col]);
 }
 async function remove(col, id){
   DB[col] = DB[col].filter(x => x.id !== id);
-  if (MODE === "cloud") { try { await deleteDoc(doc(sdb, col, id)); } catch (e) { console.error(e); } }
+  if (MODE === "cloud") { try { await deleteDoc(doc(sdb, ...P(col, id))); } catch (e) { console.error(e); } }
   else if (MODE === "local") lsSet(lsKey(col), DB[col]);
 }
 async function saveSettings(){
-  if (MODE === "cloud") { try { await setDoc(doc(sdb, "meta", "settings"), DB.settings); } catch (e) { console.error(e); } }
+  if (MODE === "cloud") { try { await setDoc(doc(sdb, ...P("meta", "settings")), DB.settings); } catch (e) { console.error(e); } }
   else if (MODE === "local") lsSet(lsKey("settings"), DB.settings);
 }
 
@@ -265,7 +268,11 @@ async function checkLicense(code){
   const d = snap.data();
   if (d.status === "revoked") return { ok: false, msg: "This code has been revoked" };
   if ((d.appName || "").toLowerCase() !== APP_NAME.toLowerCase()) return { ok: false, msg: "This code is for a different system" };
-  if (d.expiresAt && new Date(d.expiresAt + "T23:59:59") < new Date()) return { ok: false, msg: "This code has expired" };
+  let rentLeft = null;
+  if (d.plan === "rent" && d.expiresAt) {
+    rentLeft = Math.ceil((new Date(d.expiresAt + "T23:59:59") - Date.now()) / 864e5);
+    if (rentLeft < -(d.graceDays == null ? 3 : d.graceDays)) return { ok: false, rent: true, msg: "Your rent has ended" };
+  } else if (d.expiresAt && new Date(d.expiresAt + "T23:59:59") < new Date()) return { ok: false, msg: "This code has expired" };
   const devices = d.devices || [];
   let list = devices;
   if (!devices.includes(DEVICE)) {
@@ -273,7 +280,8 @@ async function checkLicense(code){
     list = [...devices, DEVICE];
   }
   await withTimeout(updateDoc(snap.ref, { status: "used", devices: list, lastSeen: Date.now() }), 9000);
-  return { ok: true };
+  if (d.hosted) HOST = code;
+  return { ok: true, rentLeft, hosted: !!d.hosted };
 }
 function showActivation(msg){
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I need an ownership code for: " + APP_NAME)}`;
@@ -290,11 +298,57 @@ function showActivation(msg){
     $("#act").disabled = true; $("#err").textContent = "";
     try {
       const r = await checkLicense(code);
+      if (r.rent) { lsSet("sal_license", { code, checkedAt: Date.now() }); showRenew(code); return; }
       if (!r.ok) { $("#act").disabled = false; $("#err").textContent = r.msg; return; }
-      lsSet("sal_license", { code, checkedAt: Date.now() });
+      lsSet("sal_license", { code, checkedAt: Date.now(), hosted: !!r.hosted });
+      rentBanner(r.rentLeft);
+      if (r.rentLeft !== null && r.rentLeft !== undefined) setTimeout(installHint, 2500);
       afterGate();
     } catch (e) { console.error(e); $("#act").disabled = false; $("#err").textContent = "Could not reach 24PCM. Check your internet and try again."; }
   };
+  try {
+    const pc = (new URLSearchParams(location.search).get("code") || "").trim().toUpperCase();
+    if (pc && !DEMO) { $("#code").value = pc; history.replaceState(null, "", location.pathname); $("#act").click(); }
+  } catch (e) { /* ignore */ }
+}
+/* ---- Rent: renewal screen and reminder banner ---- */
+/* ---- Rent: renew link to the Market, auto-fill code from link, install hint ---- */
+function renewUrl(code){
+  try { const u = new URL("../../market.html", location.href); u.searchParams.set("rent", APP_NAME); if (code) u.searchParams.set("renew", code); return u.href; } catch (e) { return "#"; }
+}
+function installHint(){
+  try {
+    if (DEMO || standalone() || localStorage.getItem("sal_license_insthint")) return;
+    localStorage.setItem("sal_license_insthint", "1");
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#e7f1ff;color:#0a3d91;border:1px solid #9ec5fe;border-radius:12px;padding:10px 38px 10px 12px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)";
+    d.innerHTML = "📲 Install this app on your phone so it opens like a normal app. / Weka programu kwenye simu yako." +
+      (DEFER ? ' <b id="ih_b" style="color:#0a58ca;text-decoration:underline;cursor:pointer">Install</b>' : " In Chrome tap the menu (three dots), then <b>Install app</b> or <b>Add to Home screen</b>.") +
+      '<button style="position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:#0a3d91" aria-label="Close">×</button>';
+    d.querySelector("button").onclick = () => d.remove();
+    const ib = d.querySelector("#ih_b"); if (ib) ib.onclick = () => { try { DEFER.prompt(); DEFER = null; } catch (e) { /* ignore */ } d.remove(); };
+    document.body.appendChild(d);
+    setTimeout(() => { if (d.isConnected) d.remove(); }, 20000);
+  } catch (e) { /* hints never break the app */ }
+}
+function rentBanner(left){
+  if (left === null || left === undefined || left > 3) return;
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;left:8px;right:8px;bottom:76px;z-index:9999;background:#fff3cd;color:#664d03;border:1px solid #ffda6a;border-radius:12px;padding:10px 38px 10px 12px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)";
+  d.innerHTML = (left < 0 ? "Your rent has ended. Renew now to keep using the app. / Rent imeisha, lipia sasa." : left === 0 ? "Your rent ends today. / Rent inaisha leo." : "Your rent ends in " + left + " day" + (left === 1 ? "" : "s") + ". / Rent inaisha baada ya siku " + left + ".") +
+    ` <a style="color:#0a58ca;font-weight:800" href="${renewUrl((lsGet("sal_license", {}) || {}).code)}">Renew now</a><button style="position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:#664d03" aria-label="Close">×</button>`;
+  d.querySelector("button").onclick = () => d.remove();
+  document.body.appendChild(d);
+}
+function showRenew(code){
+  const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I want to renew my rent for " + APP_NAME + ". Code: " + code)}`;
+  root.innerHTML = `<div class="center"><div class="box"><div class="logo">⏳</div><h1>${esc(APP_NAME)}</h1>
+    <p class="mut" style="margin:8px 0 6px"><b>Your rent has ended.</b><br>Renew to continue. Your data is safe and will be here when you renew.</p>
+    <p class="mut small" style="margin:0 0 14px">Rent imeisha. Lipia ili uendelee. Data yako iko salama.</p>
+    <a class="btn pri" href="${renewUrl(code)}">Renew now / Lipia sasa</a>
+    <a class="btn ghost" target="_blank" href="${wa}">Need help? WhatsApp</a>
+    <button class="ghost" onclick="location.reload()">I have paid, check again / Nimelipa</button>
+    <p class="mut small" style="margin-top:18px">${t("poweredby")}</p></div></div>`;
 }
 function showLocked(){
   root.innerHTML = `<div class="center"><div class="box"><div class="logo">📡</div><h1>${t("locked")}</h1>
@@ -306,17 +360,19 @@ async function gate(){
   if (!lic) { showActivation(); return; }
   try {
     const r = await checkLicense(lic.code);
-    if (r.ok) { lic.checkedAt = Date.now(); lsSet("sal_license", lic); afterGate(); return; }
+    if (r.rent) { showRenew(lic.code); return; }
+    if (r.ok) { lic.checkedAt = Date.now(); lic.hosted = !!r.hosted; lsSet("sal_license", lic); rentBanner(r.rentLeft); afterGate(); return; }
     try { localStorage.removeItem("sal_license"); } catch {}
     showActivation(r.msg);
   } catch (e) {
     console.error(e);
-    if (Date.now() - (lic.checkedAt || 0) < OFFLINE_GRACE_DAYS * 864e5) afterGate(); else showLocked();
+    if (Date.now() - (lic.checkedAt || 0) < OFFLINE_GRACE_DAYS * 864e5) { if (lic.hosted) HOST = lic.code; afterGate(); } else showLocked();
   }
 }
 
 /* ================= CLOUD LOGIN + STAFF LOGIN ================= */
 async function afterGate(){
+  if (HOST) { sdb = pdb; MODE = "cloud"; return loadStage(); }
   if (CLOUD) {
     const app = initializeApp(BUYER_CONFIG, "station");
     sdb = getFirestore(app); sauth = getAuth(app);
