@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8a2be2">
+<title>Kenya Network Help Hub</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#6f2dbd;--acc2:#8a4fe0;--on:#fff;--soft:#f1eafb;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#251a38}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.ci{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.ci:last-child{border:0}
+.ci .l{min-width:0}
+.ci .code{font-size:18px;display:block}
+.ci .d{font-size:14px;color:var(--mut)}
+.ci .a{display:flex;gap:6px;flex:0 0 auto}
+.fav{border:0;background:none;font-size:22px;cursor:pointer;padding:4px;line-height:1}
+.gd summary{font-weight:800;cursor:pointer;padding:12px 0;list-style:none}
+.gd summary::-webkit-details-marker{display:none}
+.gd summary:after{content:"＋";float:right;color:var(--mut)}
+.gd[open] summary:after{content:"－"}
+.gd ol{margin:0 0 10px;padding-left:20px}.gd li{margin:4px 0}
+.gd{border-bottom:1px solid var(--line)}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">📞</span><h1 id="ttl">Kenya Network Help Hub</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "Kenya Network Help Hub", KEY = "nhh", PWA = { icon: "📞", bg: "#8a2be2", short: "Network Help" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", (navigator.language || "").toLowerCase().startsWith("sw") ? "sw" : "en");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+TT = {
+ en: { tag: "USSD codes and fix-it help for Safaricom, Airtel and Telkom", codes: "Codes", fix: "Fix it", saf: "Safaricom", air: "Airtel", tel: "Telkom", svc: "Banks and services", fav: "Saved", search: "Search a code or a problem", dial: "Dial", copy: "Copy", official: "Official", reported: "Reported", offn: "Official means the operator publishes it. Reported means it comes from public lists, so confirm it before you rely on it.",
+  none: "Nothing found.", nofav: "Tap the star on a code to save it here.", warn: "Codes can change. If a code does not work, ask your operator. You can tell us about a wrong code.", report: "Report a wrong or missing code", checker: "Check which network a number is on", care: "Customer care",
+  steps: "Steps" },
+ sw: { tag: "Misimbo ya USSD na msaada wa kujitatulia kwa Safaricom, Airtel na Telkom", codes: "Misimbo", fix: "Tatua tatizo", saf: "Safaricom", air: "Airtel", tel: "Telkom", svc: "Benki na huduma", fav: "Uliyohifadhi", search: "Tafuta msimbo au tatizo", dial: "Piga", copy: "Nakili", official: "Rasmi", reported: "Imeripotiwa", offn: "Rasmi inamaanisha kampuni imeichapisha. Imeripotiwa inamaanisha inatoka kwenye orodha za umma, kwa hiyo ithibitishe kabla ya kutegemea.",
+  none: "Hakuna kilichopatikana.", nofav: "Gusa nyota kwenye msimbo ili kuuhifadhi hapa.", warn: "Misimbo inaweza kubadilika. Msimbo usipofanya kazi, uliza kampuni yako. Unaweza kutuambia kuhusu msimbo usio sahihi.", report: "Ripoti msimbo usio sahihi au unaokosekana", checker: "Angalia namba ni ya mtandao gani", care: "Huduma kwa wateja",
+  steps: "Hatua" }
+};
+// src: o = published by the operator, r = reported by public lists. kind: dial (USSD) or call or sms
+const CODES = [
+ { n: "saf", c: "*456#", d: { en: "All Safaricom services in one menu", sw: "Huduma zote za Safaricom kwenye menyu moja" }, s: "o" },
+ { n: "saf", c: "*456*1#", d: { en: "Buy data, SMS, minutes, Skiza", sw: "Nunua data, SMS, dakika, Skiza" }, s: "o" },
+ { n: "saf", c: "*456*2#", d: { en: "Okoa Jahazi or Sambaza", sw: "Okoa Jahazi au Sambaza" }, s: "o" },
+ { n: "saf", c: "*456*3#", d: { en: "Bonga Points", sw: "Bonga Points" }, s: "o" },
+ { n: "saf", c: "*456*4#", d: { en: "Balances and top up", sw: "Salio na kuweka airtime" }, s: "o" },
+ { n: "saf", c: "*456*5#", d: { en: "M-PESA", sw: "M-PESA" }, s: "o" },
+ { n: "saf", c: "*456*6#", d: { en: "Safaricom Home", sw: "Safaricom Home" }, s: "o" },
+ { n: "saf", c: "*456*7#", d: { en: "Activate Data manager, Blaze and other services", sw: "Washa Data manager, Blaze na huduma nyingine" }, s: "o" },
+ { n: "saf", c: "*456*8#", d: { en: "Get your PUK", sw: "Pata PUK yako" }, s: "o" },
+ { n: "saf", c: "*456*9#", d: { en: "Stop subscriptions that keep renewing", sw: "Simamisha usajili unaojirudia" }, s: "o" },
+ { n: "saf", c: "*456*10#", d: { en: "Find the nearest Safaricom shop or care desk", sw: "Tafuta duka au dawati la Safaricom lililo karibu" }, s: "o" },
+ { n: "saf", c: "*334#", d: { en: "M-PESA menu: send, pay, buy airtime, withdraw", sw: "Menyu ya M-PESA: tuma, lipa, nunua airtime, toa" }, s: "o" },
+ { n: "saf", c: "*234#", d: { en: "M-PESA self-service", sw: "Huduma ya M-PESA ya kujihudumia" }, s: "o" },
+ { n: "saf", c: "100", k: "call", d: { en: "Customer care, prepaid (call)", sw: "Huduma kwa wateja, prepaid (piga simu)" }, s: "o" },
+ { n: "saf", c: "200", k: "call", d: { en: "Customer care, postpaid (call)", sw: "Huduma kwa wateja, postpaid (piga simu)" }, s: "o" },
+ { n: "saf", c: "456", k: "sms", d: { en: "Wrong M-PESA transaction? Forward the confirmation message to 456 for a reversal (SMS)", sw: "Muamala wa M-PESA wa makosa? Tuma ujumbe wa uthibitisho kwa 456 kurejesha (SMS)" }, s: "o" },
+ { n: "air", c: "*334#", d: { en: "Airtel Money menu: send, withdraw, airtime, pay bills, balance", sw: "Menyu ya Airtel Money: tuma, toa, airtime, lipa bili, salio" }, s: "r" },
+ { n: "air", c: "*100#", d: { en: "Airtel services menu", sw: "Menyu ya huduma za Airtel" }, s: "r" },
+ { n: "air", c: "*544#", d: { en: "Airtel data bundles", sw: "Vifurushi vya data vya Airtel" }, s: "r" },
+ { n: "air", c: "100", k: "call", d: { en: "Airtel customer care (call)", sw: "Huduma kwa wateja Airtel (piga simu)" }, s: "r" },
+ { n: "tel", c: "*100#", d: { en: "Telkom main menu", sw: "Menyu kuu ya Telkom" }, s: "r" },
+ { n: "tel", c: "*544#", d: { en: "Telkom data bundles", sw: "Vifurushi vya data vya Telkom" }, s: "r" },
+ { n: "svc", c: "*572#", d: { en: "KRA iTax: tax services and PIN check", sw: "KRA iTax: huduma za kodi na kuangalia PIN" }, s: "r" },
+ { n: "svc", c: "*222*222#", d: { en: "eCitizen government services", sw: "Huduma za serikali za eCitizen" }, s: "r" },
+ { n: "svc", c: "*155#", d: { en: "SHIF (replaced NHIF)", sw: "SHIF (ilichukua nafasi ya NHIF)" }, s: "r" },
+ { n: "svc", c: "*977#", d: { en: "Kenya Power: buy tokens, check bills, report outages", sw: "Kenya Power: nunua token, angalia bili, ripoti hitilafu" }, s: "r" },
+ { n: "svc", c: "*254#", d: { en: "Hustler Fund", sw: "Hustler Fund" }, s: "r" },
+ { n: "svc", c: "*522#", d: { en: "KCB Bank", sw: "KCB Bank" }, s: "r" },
+ { n: "svc", c: "*247#", d: { en: "Equity Bank", sw: "Equity Bank" }, s: "r" },
+ { n: "svc", c: "*667#", d: { en: "Co-operative Bank", sw: "Co-operative Bank" }, s: "r" },
+ { n: "svc", c: "*224#", d: { en: "Absa Bank", sw: "Absa Bank" }, s: "r" },
+ { n: "svc", c: "*488#", d: { en: "NCBA Bank (M-Shwari)", sw: "NCBA Bank (M-Shwari)" }, s: "r" }
+];
+const GUIDES = [
+ { id: "nonet", q: { en: "No network or no signal", sw: "Hakuna mtandao au signal" }, s: { en: ["Turn the phone off and on again.", "Switch Airplane mode on for 10 seconds, then off.", "Take the SIM out, wipe it with a dry cloth, put it back.", "Put the SIM in another phone. If it works there, the first phone is the problem.", "In Settings, set the network mode to Auto (4G/3G/2G).", "If it still fails, visit an operator shop with your ID. The SIM may need replacing."], sw: ["Zima simu kisha iwashe tena.", "Washa Airplane mode kwa sekunde 10, kisha uzime.", "Toa SIM, ipanguse kwa kitambaa kikavu, irudishe.", "Weka SIM kwenye simu nyingine. Ikifanya kazi huko, tatizo ni simu ya kwanza.", "Kwenye Settings, weka network mode kuwa Auto (4G/3G/2G).", "Ikiendelea, tembelea duka la kampuni na kitambulisho. SIM inaweza kubadilishwa."] } },
+ { id: "wrongmp", q: { en: "I sent M-PESA to the wrong number, or a transaction went wrong", sw: "Nimetuma M-PESA kwa namba isiyo sahihi, au muamala umekosea" }, s: { en: ["Act fast. Do not delete the M-PESA confirmation message.", "Forward the confirmation message to 456 to start a reversal (Safaricom's official route).", "You can also call 100 (prepaid) and explain.", "Reversal needs the other person's balance to still be there, so do it quickly.", "Never pay anyone who calls you offering to reverse it for a fee."], sw: ["Fanya haraka. Usifute ujumbe wa uthibitisho wa M-PESA.", "Tuma ujumbe huo kwa 456 ili kuanzisha urejeshaji (njia rasmi ya Safaricom).", "Unaweza pia kupiga 100 (prepaid) na kueleza.", "Urejeshaji unahitaji salio la mpokeaji liwepo, kwa hiyo fanya haraka.", "Usimlipe mtu anayekupigia akisema atarejesha kwa ada."] } },
+ { id: "bundles", q: { en: "My bundles finish too fast", sw: "Vifurushi vyangu vinaisha haraka" }, s: { en: ["Open Settings, then Data usage, and see which apps use the most.", "Turn off Auto-update apps over mobile data (Play Store settings).", "Turn off background data for apps you do not need.", "Set a data warning or limit on the phone.", "On Safaricom, dial *456*9# to stop subscriptions that keep renewing.", "Close video apps. Video uses data very fast."], sw: ["Fungua Settings, kisha Data usage, uone apps zinazotumia zaidi.", "Zima Auto-update apps kwa data ya simu (kwenye Play Store).", "Zima background data kwa apps usizohitaji.", "Weka onyo au kikomo cha data kwenye simu.", "Kwenye Safaricom, piga *456*9# kusimamisha usajili unaojirudia.", "Funga apps za video. Video hutumia data haraka sana."] } },
+ { id: "lost", q: { en: "My SIM or phone was lost or stolen", sw: "SIM au simu yangu imepotea au imeibiwa" }, s: { en: ["Borrow a phone and call your operator care line (Safaricom 100) to block the SIM.", "Blocking the SIM protects your M-PESA or Airtel Money from being used.", "Visit an operator shop with your original ID to get a replacement SIM with the same number.", "Change your M-PESA PIN after the new SIM works.", "Report the theft to the police and get an OB number, which helps if the phone is traced."], sw: ["Kopa simu na upige huduma kwa wateja (Safaricom 100) kuzuia SIM.", "Kuzuia SIM kunalinda M-PESA au Airtel Money isitumike.", "Tembelea duka la kampuni na kitambulisho chako asili kupata SIM mpya yenye namba ile ile.", "Badilisha PIN ya M-PESA baada ya SIM mpya kufanya kazi.", "Ripoti wizi polisi na upate namba ya OB, inasaidia simu ikitafutwa."] } },
+ { id: "puk", q: { en: "SIM is locked and asks for PUK", sw: "SIM imefungwa na inaomba PUK" }, s: { en: ["Do not keep guessing. Ten wrong PUK tries can lock the SIM for good.", "Safaricom users with another working phone can dial *456*8# to get the PUK.", "Otherwise go to an operator shop with your ID.", "After entering the PUK, set a new 4-digit PIN you will remember."], sw: ["Usiendelee kubahatisha. Makosa kumi ya PUK yanaweza kufunga SIM kabisa.", "Watumiaji wa Safaricom wenye simu nyingine wanaweza kupiga *456*8# kupata PUK.", "Vinginevyo nenda kwenye duka la kampuni na kitambulisho.", "Baada ya kuingiza PUK, weka PIN mpya ya tarakimu 4 utakayokumbuka."] } },
+ { id: "sms", q: { en: "Unwanted SMS or subscriptions charging me", sw: "SMS zisizotakiwa au usajili unaonitoza" }, s: { en: ["On Safaricom, dial *456*9# to see and stop subscriptions that keep renewing.", "On other networks call customer care and ask them to list active subscriptions.", "Never reply to a message asking for your PIN, ID or a small fee to win a prize.", "Report scam messages to your operator, and block the sender."], sw: ["Kwenye Safaricom, piga *456*9# kuona na kusimamisha usajili unaojirudia.", "Kwenye mitandao mingine piga huduma kwa wateja waorodheshe usajili ulio hai.", "Usijibu ujumbe unaoomba PIN, kitambulisho au ada ndogo ili ushinde zawadi.", "Ripoti ujumbe wa utapeli kwa kampuni yako ya simu, na umzuie mtumaji."] } },
+ { id: "internet", q: { en: "Phone has network but no internet", sw: "Simu ina mtandao lakini haina intaneti" }, s: { en: ["Check that you still have data bundles or airtime.", "Make sure Mobile data is switched on and Airplane mode is off.", "Turn Mobile data off and on again.", "Check the date and time are set to Automatic.", "In Settings, reset the Access Point Names (APN) to default.", "Restart the phone. If it persists, call your operator."], sw: ["Hakikisha bado una vifurushi vya data au airtime.", "Hakikisha Mobile data imewashwa na Airplane mode imezimwa.", "Zima Mobile data kisha uiwashe.", "Hakikisha tarehe na saa ni Automatic.", "Kwenye Settings, rudisha Access Point Names (APN) kuwa default.", "Washa upya simu. Ikiendelea, piga kampuni yako."] } }
+];
+let NET = "saf", Q = "", VIEW = "codes", FAVS = lsGet("fav", []);
+const dialHref = c => "tel:" + c.replace(/#/g, "%23");
+function codeRow(x){
+  const k = x.k || "dial", id = x.n + x.c, on = FAVS.includes(id);
+  const act = k === "call" ? `<a class="btn sm" href="tel:${esc(x.c)}">📞</a>` : k === "sms" ? `<a class="btn sm alt" href="sms:${esc(x.c)}">✉</a>` : `<a class="btn sm" href="${esc(dialHref(x.c))}">${esc(t("dial"))}</a>`;
+  return `<div class="ci"><div class="l"><span class="code">${esc(x.c)}</span><span class="d">${esc(x.d[LANG])}</span><span class="chip ${x.s === "o" ? "badge-ok" : "badge-warn"}">${esc(t(x.s === "o" ? "official" : "reported"))}</span></div><div class="a"><button class="fav" data-fav="${esc(id)}" type="button" aria-label="save">${on ? "⭐" : "☆"}</button>${act}<button class="btn sm alt" data-cp="${esc(x.c)}" type="button">${esc(t("copy"))}</button></div></div>`;
+}
+function render(){
+  const q = Q.trim().toLowerCase();
+  const nets = [["saf", t("saf")], ["air", t("air")], ["tel", t("tel")], ["svc", t("svc")], ["fav", "⭐ " + t("fav")]];
+  let body = "";
+  if (VIEW === "codes") {
+    let list = NET === "fav" ? CODES.filter(x => FAVS.includes(x.n + x.c)) : CODES.filter(x => x.n === NET);
+    if (q) list = CODES.filter(x => (x.c + " " + x.d.en + " " + x.d.sw).toLowerCase().includes(q));
+    body = `<div class="card">${list.length ? list.map(codeRow).join("") : `<p class="mut">${esc(NET === "fav" && !q ? t("nofav") : t("none"))}</p>`}</div><div class="note">${esc(t("offn"))}</div>`;
+  } else {
+    let g = GUIDES; if (q) g = g.filter(x => (x.q.en + " " + x.q.sw + " " + x.s.en.join(" ")).toLowerCase().includes(q));
+    body = `<div class="card" style="padding:4px 14px">${g.length ? g.map(x => `<details class="gd"><summary>${esc(x.q[LANG])}</summary><ol>${x.s[LANG].map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>`).join("") : `<p class="mut">${esc(t("none"))}</p>`}</div>`;
+  }
+  $("#app").innerHTML = `<p class="mut" style="margin:0 0 8px">${esc(t("tag"))}</p>
+  <input id="q" type="search" placeholder="${esc(t("search"))}" value="${esc(Q)}">
+  <div class="tabs" style="margin-top:8px"><button class="tab ${VIEW === "codes" ? "on" : ""}" data-v="codes" type="button">${esc(t("codes"))}</button><button class="tab ${VIEW === "fix" ? "on" : ""}" data-v="fix" type="button">${esc(t("fix"))}</button></div>
+  ${VIEW === "codes" ? `<div class="tabs">${nets.map(([k, l]) => `<button class="tab ${NET === k && !q ? "on" : ""}" data-n="${k}" type="button">${esc(l)}</button>`).join("")}</div>` : ""}
+  ${body}
+  <div class="note" style="margin-top:12px">${esc(t("warn"))}<div class="row"><a class="btn sm alt" target="_blank" rel="noopener" href="https://wa.me/254740185347?text=${encodeURIComponent("Hello 24PCM, wrong or missing USSD code: ")}">${esc(t("report"))}</a><a class="btn sm alt" href="../network-checker/index.html">${esc(t("checker"))}</a></div></div>`;
+  const qi = $("#q"); qi.oninput = e => { Q = e.target.value; const p = e.target.selectionStart; render(); const n = $("#q"); n.focus(); n.setSelectionRange(p, p); };
+  $$("[data-v]").forEach(b => b.onclick = () => { VIEW = b.dataset.v; render(); });
+  $$("[data-n]").forEach(b => b.onclick = () => { NET = b.dataset.n; Q = ""; render(); });
+  $$("[data-cp]").forEach(b => b.onclick = () => copyText(b.dataset.cp));
+  $$("[data-fav]").forEach(b => b.onclick = () => { const id = b.dataset.fav; FAVS = FAVS.includes(id) ? FAVS.filter(z => z !== id) : [...FAVS, id]; lsSet("fav", FAVS); render(); });
+}
+
+paintChrome(); render();
+</script>
+</body>
+</html>
