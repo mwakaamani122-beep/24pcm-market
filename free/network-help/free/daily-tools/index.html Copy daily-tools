@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#b45309">
+<title>Daily Tools Kenya</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#b45309;--acc2:#d97706;--on:#fff;--soft:#fdf1e1;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#33230f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 10px;text-align:center;cursor:pointer;font:700 14px system-ui;color:var(--ink);min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.tool .i{font-size:30px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kv:last-child{border:0}.kv b{text-align:right}
+.hero{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;text-align:center}
+.hero .big{color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.back{background:none;border:0;color:var(--acc);font:800 15px system-ui;padding:6px 0;cursor:pointer}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">🧮</span><h1 id="ttl">Daily Tools Kenya</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "Daily Tools Kenya", KEY = "dtk", PWA = { icon: "🧮", bg: "#b45309", short: "Daily Tools" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", (navigator.language || "").toLowerCase().startsWith("sw") ? "sw" : "en");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+TT = {
+ en: { tag: "Small money and everyday tools for Kenya", back: "← All tools", mp: "M-PESA charges", loan: "Loan calculator", sav: "Savings goal", split: "Bill splitter", vat: "VAT and discount", conv: "Unit converter",
+  amt: "Amount (KES)", type: "Transaction", send: "Send money", wd: "Withdraw at agent", atm: "Withdraw at ATM", fee: "Fee", total: "You need in M-PESA", free: "Free", mpnote: "Charges come from Safaricom's published tariff. Safaricom can change them, so confirm on safaricom.co.ke. Deposits, buying airtime and checking your balance are free.", min50: "The minimum agent withdrawal is KES 50.", min200: "The minimum ATM withdrawal is KES 200.", max250: "The maximum per transaction is KES 250,000.", maxopt: "Most you can send or withdraw with a balance of", maxlbl: "Your M-PESA balance", maxout: "Largest amount you can use",
+  principal: "Loan amount (KES)", rate: "Interest rate (%)", per: "Rate is", pm: "per month", py: "per year", months: "Months to repay", method: "Method", red: "Reducing balance", flat: "Flat rate", monthly: "You pay each month", tpay: "Total you pay back", tint: "Total interest", sched: "Month by month", mo: "Month", pay: "Payment", intr: "Interest", bal: "Balance", loannote: "Check which method your lender uses. Flat rate costs more than reducing balance at the same percentage.",
+  goal: "Savings goal (KES)", have: "Already saved (KES)", inm: "Months to reach it", pmo: "Per month", pwk: "Per week", pday: "Per day", needed: "Still to save", orhow: "Or: if you save this each month", howlong: "Months needed",
+  bill: "Total bill (KES)", ppl: "Number of people", tip: "Tip or service (%)", round: "Round each share up", each: "Each person pays", grand: "Total with tip",
+  addv: "Add VAT (16%)", remv: "Price includes VAT", disc: "Discount", pof: "Percent of", price: "Price (KES)", vatamt: "VAT amount", incl: "Price with VAT", excl: "Price without VAT", dpct: "Discount (%)", final: "You pay", saved: "You save", pa: "Percent (%)", pb: "Of (number)", result: "Result",
+  cat: "What to convert", from: "From", to: "To", val: "Value", tail: "Free tools by Developer 24PCM" },
+ sw: { tag: "Zana ndogo za pesa na matumizi ya kila siku kwa Kenya", back: "← Zana zote", mp: "Makato ya M-PESA", loan: "Kikokotoo cha mkopo", sav: "Lengo la akiba", split: "Kugawa bili", vat: "VAT na punguzo", conv: "Kubadilisha vipimo",
+  amt: "Kiasi (KES)", type: "Muamala", send: "Tuma pesa", wd: "Toa kwa wakala", atm: "Toa ATM", fee: "Ada", total: "Unahitaji kwenye M-PESA", free: "Bure", mpnote: "Makato yanatoka kwenye viwango vilivyochapishwa na Safaricom. Safaricom inaweza kuvibadilisha, kwa hiyo thibitisha safaricom.co.ke. Kuweka pesa, kununua airtime na kuangalia salio ni bure.", min50: "Kiwango cha chini cha kutoa kwa wakala ni KES 50.", min200: "Kiwango cha chini cha kutoa ATM ni KES 200.", max250: "Kiwango cha juu kwa muamala mmoja ni KES 250,000.", maxopt: "Kiasi cha juu unachoweza kutuma au kutoa ukiwa na salio la", maxlbl: "Salio lako la M-PESA", maxout: "Kiasi kikubwa unachoweza kutumia",
+  principal: "Kiasi cha mkopo (KES)", rate: "Riba (%)", per: "Riba ni", pm: "kwa mwezi", py: "kwa mwaka", months: "Miezi ya kulipa", method: "Njia", red: "Salio linalopungua", flat: "Riba ya kudumu (flat)", monthly: "Unalipa kila mwezi", tpay: "Jumla utakayolipa", tint: "Jumla ya riba", sched: "Mwezi kwa mwezi", mo: "Mwezi", pay: "Malipo", intr: "Riba", bal: "Salio", loannote: "Angalia njia anayotumia mkopeshaji wako. Riba ya kudumu inagharimu zaidi ya salio linalopungua kwa asilimia ile ile.",
+  goal: "Lengo la akiba (KES)", have: "Ulichokwisha kuweka (KES)", inm: "Miezi ya kufikia", pmo: "Kwa mwezi", pwk: "Kwa wiki", pday: "Kwa siku", needed: "Bado kuweka", orhow: "Au: ukiweka kiasi hiki kila mwezi", howlong: "Miezi inayohitajika",
+  bill: "Jumla ya bili (KES)", ppl: "Idadi ya watu", tip: "Bakshishi au huduma (%)", round: "Kadiria kila sehemu juu", each: "Kila mtu analipa", grand: "Jumla pamoja na bakshishi",
+  addv: "Ongeza VAT (16%)", remv: "Bei ina VAT ndani", disc: "Punguzo", pof: "Asilimia ya", price: "Bei (KES)", vatamt: "Kiasi cha VAT", incl: "Bei pamoja na VAT", excl: "Bei bila VAT", dpct: "Punguzo (%)", final: "Unalipa", saved: "Unaokoa", pa: "Asilimia (%)", pb: "Ya (namba)", result: "Jibu",
+  cat: "Unataka kubadilisha nini", from: "Kutoka", to: "Kwenda", val: "Thamani", tail: "Zana za bure za Developer 24PCM" }
+};
+const kes = n => "KES " + (Math.round(n * 100) / 100).toLocaleString("en-KE", { maximumFractionDigits: 2 });
+const nv = id => { const v = parseFloat(String($("#" + id).value).replace(/,/g, "")); return isFinite(v) ? v : 0; };
+const SEND = [[100, 0], [500, 7], [1000, 13], [1500, 23], [2500, 33], [3500, 53], [5000, 57], [7500, 78], [10000, 90], [15000, 100], [20000, 105], [250000, 108]];
+const WD = [[100, 11], [2500, 29], [3500, 52], [5000, 69], [7500, 87], [10000, 115], [15000, 167], [20000, 185], [35000, 197], [50000, 278], [250000, 309]];
+const ATM = [[2500, 35], [5000, 69], [10000, 115], [35000, 203]];
+function feeOf(type, a){
+  const tb = type === "send" ? SEND : type === "wd" ? WD : ATM, min = type === "wd" ? 50 : type === "atm" ? 200 : 1, max = type === "atm" ? 35000 : 250000;
+  if (a < min || a > max) return null;
+  for (const [m, f] of tb) if (a <= m) return f;
+  return null;
+}
+const UNITS = {
+  length: { m: 1, km: 1000, cm: .01, mm: .001, mile: 1609.344, yard: .9144, foot: .3048, inch: .0254 },
+  weight: { kg: 1, g: .001, tonne: 1000, lb: .45359237, oz: .028349523 },
+  volume: { litre: 1, ml: .001, "m³": 1000, "gallon (US)": 3.785411784, "gallon (UK)": 4.54609, cup: .2365882365 },
+  area: { "m²": 1, "km²": 1e6, hectare: 1e4, acre: 4046.8564224, "ft²": .09290304 },
+  speed: { "km/h": 1, "m/s": 3.6, mph: 1.609344, knot: 1.852 },
+  temperature: { "°C": 1, "°F": 1, K: 1 }
+};
+function conv(cat, from, to, v){
+  if (cat === "temperature") { const c = from === "°C" ? v : from === "°F" ? (v - 32) * 5 / 9 : v - 273.15; return to === "°C" ? c : to === "°F" ? c * 9 / 5 + 32 : c + 273.15; }
+  return v * UNITS[cat][from] / UNITS[cat][to];
+}
+const num = x => (Math.round(x * 1e6) / 1e6).toLocaleString("en-KE", { maximumFractionDigits: 6 });
+let TOOL = "", SUB = "add";
+const TOOLS = [["mp", "💸"], ["loan", "🏦"], ["sav", "🐷"], ["split", "🧾"], ["vat", "％"], ["conv", "📏"]];
+const field = (id, label, val, ph = "", mode = "decimal") => `<label for="${id}">${esc(label)}</label><input id="${id}" inputmode="${mode}" value="${esc(val)}" placeholder="${esc(ph)}">`;
+const kv = (a, b) => `<div class="kv"><span>${esc(a)}</span><b>${b}</b></div>`;
+function onIn(fn){ $$("#app input,#app select").forEach(e => { e.oninput = fn; e.onchange = fn; }); fn(); }
+function tMp(){
+  $("#app").innerHTML = back() + `<div class="card"><h2>💸 ${esc(t("mp"))}</h2><label for="ty">${esc(t("type"))}</label><select id="ty"><option value="send">${esc(t("send"))}</option><option value="wd">${esc(t("wd"))}</option><option value="atm">${esc(t("atm"))}</option></select>${field("am", t("amt"), "", "e.g. 2000")}<div id="o"></div></div>
+  <div class="card"><b>${esc(t("maxopt"))}</b>${field("bl", t("maxlbl"), "", "e.g. 5000")}<div id="o2"></div></div><div class="note">${esc(t("mpnote"))}</div>`;
+  onIn(() => {
+    const ty = $("#ty").value, a = nv("am"), box = $("#o");
+    if (!a) box.innerHTML = ""; else { const f = feeOf(ty, a);
+      box.innerHTML = f == null ? `<p class="err">${esc(a > 250000 ? t("max250") : ty === "wd" ? t("min50") : ty === "atm" ? t("min200") : t("amt"))}</p>` : `<div class="hero"><div class="mut">${esc(t("fee"))}</div><div class="big">${f === 0 ? esc(t("free")) : kes(f)}</div></div>${kv(t("amt"), kes(a))}${kv(t("total"), kes(a + f))}`; }
+    const b = nv("bl"), o2 = $("#o2");
+    if (!b) o2.innerHTML = ""; else { let best = 0; for (let x = Math.min(Math.floor(b), 250000); x >= 1; x--) { const f = feeOf(ty, x); if (f != null && x + f <= b) { best = x; break; } }
+      o2.innerHTML = best ? `<div class="hero"><div class="mut">${esc(t("maxout"))}</div><div class="big">${kes(best)}</div></div>${kv(t("fee"), kes(feeOf(ty, best)))}` : `<p class="err">—</p>`; }
+  });
+}
+function tLoan(){
+  $("#app").innerHTML = back() + `<div class="card"><h2>🏦 ${esc(t("loan"))}</h2>${field("p", t("principal"), "", "e.g. 50000")}<div class="two"><div>${field("r", t("rate"), "", "e.g. 10")}</div><div><label for="rp">${esc(t("per"))}</label><select id="rp"><option value="m">${esc(t("pm"))}</option><option value="y">${esc(t("py"))}</option></select></div></div>${field("n", t("months"), "", "e.g. 12", "numeric")}<label for="me">${esc(t("method"))}</label><select id="me"><option value="red">${esc(t("red"))}</option><option value="flat">${esc(t("flat"))}</option></select><div id="o"></div></div><div class="note">${esc(t("loannote"))}</div>`;
+  onIn(() => {
+    const P = nv("p"), r0 = nv("r"), n = Math.round(nv("n")), box = $("#o"); if (!P || !n || n > 600) { box.innerHTML = ""; return; }
+    const rm = ($("#rp").value === "y" ? r0 / 12 : r0) / 100; let pay, tot, rows = [];
+    if ($("#me").value === "flat") { const intr = P * rm * n; tot = P + intr; pay = tot / n; }
+    else { pay = rm === 0 ? P / n : P * rm / (1 - Math.pow(1 + rm, -n)); tot = pay * n; let bal = P; for (let i = 1; i <= n; i++) { const it = bal * rm, pr = pay - it; bal = Math.max(0, bal - pr); rows.push([i, pay, it, bal]); } }
+    box.innerHTML = `<div class="hero"><div class="mut">${esc(t("monthly"))}</div><div class="big">${kes(pay)}</div></div>${kv(t("tpay"), kes(tot))}${kv(t("tint"), kes(tot - P))}` +
+      (rows.length ? `<details style="margin-top:10px"><summary><b>${esc(t("sched"))}</b></summary><table><tr><th>${esc(t("mo"))}</th><th>${esc(t("pay"))}</th><th>${esc(t("intr"))}</th><th>${esc(t("bal"))}</th></tr>${rows.map(x => `<tr><td>${x[0]}</td><td>${num(Math.round(x[1]))}</td><td>${num(Math.round(x[2]))}</td><td>${num(Math.round(x[3]))}</td></tr>`).join("")}</table></details>` : "");
+  });
+}
+function tSav(){
+  $("#app").innerHTML = back() + `<div class="card"><h2>🐷 ${esc(t("sav"))}</h2>${field("g", t("goal"), "", "e.g. 100000")}${field("h", t("have"), "", "0")}${field("m", t("inm"), "", "e.g. 10", "numeric")}<div id="o"></div></div><div class="card"><b>${esc(t("orhow"))}</b>${field("x", t("pmo"), "", "e.g. 5000")}<div id="o2"></div></div>`;
+  onIn(() => {
+    const g = nv("g"), h = nv("h"), m = nv("m"), left = Math.max(0, g - h), box = $("#o");
+    box.innerHTML = g && m > 0 ? `${kv(t("needed"), kes(left))}<div class="hero"><div class="mut">${esc(t("pmo"))}</div><div class="big">${kes(left / m)}</div></div>${kv(t("pwk"), kes(left / (m * 4.345)))}${kv(t("pday"), kes(left / (m * 30.44)))}` : "";
+    const x = nv("x"); $("#o2").innerHTML = g && x > 0 ? kv(t("howlong"), Math.ceil(left / x)) : "";
+  });
+}
+function tSplit(){
+  $("#app").innerHTML = back() + `<div class="card"><h2>🧾 ${esc(t("split"))}</h2>${field("b", t("bill"), "", "e.g. 3600")}${field("p", t("ppl"), "2", "", "numeric")}${field("t", t("tip"), "0", "e.g. 10")}<label style="display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink)"><input type="checkbox" id="ro" style="width:auto"> ${esc(t("round"))}</label><div id="o"></div></div>`;
+  onIn(() => {
+    const b = nv("b"), p = Math.max(1, Math.round(nv("p"))), tip = nv("t"), tot = b * (1 + tip / 100); let each = tot / p; if ($("#ro").checked) each = Math.ceil(each);
+    $("#o").innerHTML = b ? `<div class="hero"><div class="mut">${esc(t("each"))}</div><div class="big">${kes(each)}</div></div>${kv(t("grand"), kes(tot))}` : "";
+  });
+}
+function tVat(){
+  const sub = [["add", t("addv")], ["rem", t("remv")], ["disc", t("disc")], ["pct", t("pof")]];
+  $("#app").innerHTML = back() + `<div class="card"><h2>％ ${esc(t("vat"))}</h2><div class="tabs">${sub.map(([k, l]) => `<button class="tab ${SUB === k ? "on" : ""}" data-s="${k}" type="button">${esc(l)}</button>`).join("")}</div>` +
+    (SUB === "disc" ? field("a", t("price"), "", "e.g. 2500") + field("b", t("dpct"), "", "e.g. 15") : SUB === "pct" ? field("a", t("pa"), "", "e.g. 15") + field("b", t("pb"), "", "e.g. 2500") : field("a", t("price"), "", "e.g. 1000")) + `<div id="o"></div></div>`;
+  $$("[data-s]").forEach(b => b.onclick = () => { SUB = b.dataset.s; tVat(); });
+  onIn(() => {
+    const a = nv("a"), b = SUB === "disc" || SUB === "pct" ? nv("b") : 0, box = $("#o"); if (!a) { box.innerHTML = ""; return; }
+    if (SUB === "add") box.innerHTML = `<div class="hero"><div class="mut">${esc(t("incl"))}</div><div class="big">${kes(a * 1.16)}</div></div>${kv(t("vatamt"), kes(a * .16))}`;
+    else if (SUB === "rem") box.innerHTML = `<div class="hero"><div class="mut">${esc(t("excl"))}</div><div class="big">${kes(a / 1.16)}</div></div>${kv(t("vatamt"), kes(a - a / 1.16))}`;
+    else if (SUB === "disc") box.innerHTML = b ? `<div class="hero"><div class="mut">${esc(t("final"))}</div><div class="big">${kes(a * (1 - b / 100))}</div></div>${kv(t("saved"), kes(a * b / 100))}` : "";
+    else box.innerHTML = b ? `<div class="hero"><div class="mut">${esc(t("result"))}</div><div class="big">${num(a / 100 * b)}</div></div>` : "";
+  });
+}
+function tConv(){
+  const cats = Object.keys(UNITS), cat = tConv.c || "length", us = Object.keys(UNITS[cat]), f = tConv.f && us.includes(tConv.f) ? tConv.f : us[0], to = tConv.t && us.includes(tConv.t) && tConv.t !== f ? tConv.t : us[1];
+  $("#app").innerHTML = back() + `<div class="card"><h2>📏 ${esc(t("conv"))}</h2><label for="c">${esc(t("cat"))}</label><select id="c">${cats.map(c => `<option ${c === cat ? "selected" : ""}>${c}</option>`).join("")}</select>${field("v", t("val"), tConv.v || "1")}<div class="two"><div><label for="f">${esc(t("from"))}</label><select id="f">${us.map(u => `<option ${u === f ? "selected" : ""}>${u}</option>`).join("")}</select></div><div><label for="to">${esc(t("to"))}</label><select id="to">${us.map(u => `<option ${u === to ? "selected" : ""}>${u}</option>`).join("")}</select></div></div><div id="o"></div></div>`;
+  onIn(() => { tConv.v = $("#v").value; tConv.f = $("#f").value; tConv.t = $("#to").value; const v = nv("v"); $("#o").innerHTML = `<div class="hero"><div class="big">${num(conv(cat, $("#f").value, $("#to").value, v))} ${esc($("#to").value)}</div><div class="mut">${num(v)} ${esc($("#f").value)}</div></div>`; });
+  $("#c").oninput = null; $("#c").onchange = e => { tConv.c = e.target.value; tConv.f = tConv.t = null; tConv(); };
+}
+const back = () => `<button class="back" id="bk" type="button">${esc(t("back"))}</button>`;
+function render(){
+  if (!TOOL) {
+    $("#app").innerHTML = `<p class="mut" style="margin:0 0 8px">${esc(t("tag"))}</p><div class="grid">${TOOLS.map(([k, i]) => `<button class="tool" data-k="${k}" type="button"><span class="i">${i}</span>${esc(t(k))}</button>`).join("")}</div>`;
+    $$("[data-k]").forEach(b => b.onclick = () => { TOOL = b.dataset.k; render(); }); return;
+  }
+  ({ mp: tMp, loan: tLoan, sav: tSav, split: tSplit, vat: tVat, conv: tConv })[TOOL]();
+}
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#bk")) { TOOL = ""; render(); window.scrollTo(0, 0); } });
+
+paintChrome(); render();
+</script>
+</body>
+</html>
