@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d4ed8">
+<title>Study Helper</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#1d4ed8;--acc2:#3b6ef0;--on:#fff;--soft:#e8effd;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#16223d}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.item{display:flex;gap:10px;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border:0}
+.tm{font:800 13px ui-monospace,Menlo,monospace;color:var(--acc);min-width:98px}
+.now{background:var(--soft);border-radius:12px;padding:11px 10px;border:0;margin:2px -2px}
+.x{border:0;background:none;color:var(--bad);font-size:20px;cursor:pointer;padding:4px 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cardbox{min-height:170px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:800;padding:18px;background:var(--soft);border:2px dashed var(--line);border-radius:18px;margin:12px 0;word-break:break-word}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:var(--acc)}
+.days{font:800 30px system-ui}
+.urg{color:var(--bad)}
+.timer{font:800 64px ui-monospace,Menlo,monospace;text-align:center;margin:14px 0;letter-spacing:2px}
+.back{background:none;border:0;color:var(--acc);font:800 15px system-ui;padding:6px 0;cursor:pointer}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">🎓</span><h1 id="ttl">Study Helper</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "Study Helper", KEY = "shp", PWA = { icon: "🎓", bg: "#1d4ed8", short: "Study Helper" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", (navigator.language || "").toLowerCase().startsWith("sw") ? "sw" : "en");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+TT = {
+ en: { tag: "Timetable, flashcards, exam countdown and a focus timer. Saved on your phone.", tt: "Timetable", cards: "Cards", ex: "Exams", fo: "Focus",
+  days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], daysL: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], today: "Today", add: "Add", subj: "Subject", from: "Start", to: "End", note: "Room or note (optional)", del: "Delete", empty: "Nothing here yet.", now: "Now", next: "Next", clash: "Check the times: the end must be after the start.", needs: "Fill in the subject.",
+  newdeck: "New deck name", mkdeck: "Create deck", decks: "Your decks", ncards: "cards", study: "Study", q: "Question", a: "Answer", addc: "Add card", bulk: "Add many cards, one per line: question | answer", addb: "Add these cards", show: "Show answer", got: "Got it ✓", again: "Again ↻", done: "Round finished!", knew: "You knew", of: "of", restart: "Study again", back: "← Back", known: "known", delk: "Delete deck?", confirm: "Tap Delete again to confirm", nocards: "Add some cards first.",
+  exn: "Exam name", exd: "Date", addx: "Add exam", daysleft: "days left", tomorrow: "Tomorrow", todayx: "Today!", past: "Finished", exs: "Subject (optional)",
+  focus: "Focus minutes", brk: "Break minutes", start: "Start", pause: "Pause", reset: "Reset", sessions: "Focus sessions today", fdone: "Time is up! Take a break.", bdone: "Break is over. Back to work!", fmode: "Focus", bmode: "Break", fnote: "Keep this screen on while the timer runs." },
+ sw: { tag: "Ratiba, kadi za kujifunzia, kuhesabu siku za mtihani na kipima muda cha umakini. Vinahifadhiwa kwenye simu yako.", tt: "Ratiba", cards: "Kadi", ex: "Mitihani", fo: "Umakini",
+  days: ["Jtt", "Jnn", "Jtn", "Alh", "Ijm", "Jmo", "Jpl"], daysL: ["Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi", "Jumapili"], today: "Leo", add: "Ongeza", subj: "Somo", from: "Kuanza", to: "Kuisha", note: "Darasa au maelezo (si lazima)", del: "Futa", empty: "Hakuna kitu bado.", now: "Sasa", next: "Inayofuata", clash: "Angalia saa: mwisho lazima uwe baada ya mwanzo.", needs: "Jaza somo.",
+  newdeck: "Jina la seti mpya", mkdeck: "Unda seti", decks: "Seti zako", ncards: "kadi", study: "Soma", q: "Swali", a: "Jibu", addc: "Ongeza kadi", bulk: "Ongeza kadi nyingi, moja kwa mstari: swali | jibu", addb: "Ongeza kadi hizi", show: "Onyesha jibu", got: "Nimejua ✓", again: "Tena ↻", done: "Mzunguko umekwisha!", knew: "Ulijua", of: "kati ya", restart: "Soma tena", back: "← Rudi", known: "zinazojulikana", delk: "Futa seti?", confirm: "Gusa Futa tena kuthibitisha", nocards: "Ongeza kadi kwanza.",
+  exn: "Jina la mtihani", exd: "Tarehe", addx: "Ongeza mtihani", daysleft: "siku zimebaki", tomorrow: "Kesho", todayx: "Leo!", past: "Umekwisha", exs: "Somo (si lazima)",
+  focus: "Dakika za umakini", brk: "Dakika za mapumziko", start: "Anza", pause: "Simamisha", reset: "Anza upya", sessions: "Vipindi vya umakini leo", fdone: "Muda umekwisha! Pumzika.", bdone: "Mapumziko yameisha. Rudi kazini!", fmode: "Umakini", bmode: "Mapumziko", fnote: "Weka skrini iwake wakati kipima muda kinaendelea." }
+};
+let TAB = lsGet("tab", "tt"), DAY = (new Date().getDay() + 6) % 7, TTD = lsGet("tt", []), DECKS = lsGet("decks", []), EXAMS = lsGet("ex", []), DECK = null, STUDY = null, SHOWADD = false, CONF = "";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const mins = s => { const [h, m] = String(s).split(":").map(Number); return h * 60 + (m || 0); };
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const save = () => { lsSet("tt", TTD); lsSet("decks", DECKS); lsSet("ex", EXAMS); };
+function ttHtml(){
+  const L = TT[LANG], list = TTD.filter(x => x.day === DAY).sort((a, b) => mins(a.start) - mins(b.start));
+  const isToday = DAY === (new Date().getDay() + 6) % 7, nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  let nextId = ""; if (isToday) { const n = list.find(x => mins(x.start) > nowM); nextId = n ? n.id : ""; }
+  return `<div class="tabs">${L.days.map((d, i) => `<button class="tab ${DAY === i ? "on" : ""}" data-d="${i}" type="button">${esc(d)}</button>`).join("")}</div>
+  <div class="card"><h2>${esc(L.daysL[DAY])}${isToday ? " · " + esc(L.today) : ""}</h2>
+  ${list.length ? list.map(x => { const cur = isToday && mins(x.start) <= nowM && nowM < mins(x.end); return `<div class="item ${cur ? "now" : ""}"><span class="tm">${esc(x.start)}–${esc(x.end)}</span><span style="flex:1;min-width:0"><b>${esc(x.subject)}</b>${x.note ? `<br><span class="mut small">${esc(x.note)}</span>` : ""}${cur ? ` <span class="chip badge-ok">${esc(L.now)}</span>` : x.id === nextId ? ` <span class="chip badge-warn">${esc(L.next)}</span>` : ""}</span><button class="x" data-del="${x.id}" type="button" aria-label="${esc(L.del)}">✕</button></div>`; }).join("") : `<p class="mut">${esc(L.empty)}</p>`}</div>
+  <div class="card"><div class="two"><div><label for="ts">${esc(L.from)}</label><input id="ts" type="time" value="08:00"></div><div><label for="te">${esc(L.to)}</label><input id="te" type="time" value="09:00"></div></div>
+  <label for="tj">${esc(L.subj)}</label><input id="tj" maxlength="60"><label for="tn">${esc(L.note)}</label><input id="tn" maxlength="60"><div class="err" id="er"></div><button class="btn" id="ta" type="button" style="width:100%">＋ ${esc(L.add)}</button></div>`;
+}
+function ttBind(){
+  $$("[data-d]").forEach(b => b.onclick = () => { DAY = +b.dataset.d; render(); });
+  $$("[data-del]").forEach(b => b.onclick = () => { TTD = TTD.filter(x => x.id !== b.dataset.del); save(); render(); });
+  $("#ta").onclick = () => {
+    const s = $("#ts").value, e = $("#te").value, j = $("#tj").value.trim();
+    if (!j) { $("#er").textContent = t("needs"); return; } if (!s || !e || mins(e) <= mins(s)) { $("#er").textContent = t("clash"); return; }
+    TTD.push({ id: uid(), day: DAY, start: s, end: e, subject: j, note: $("#tn").value.trim() }); save(); render();
+  };
+}
+function cardsHtml(){
+  const L = TT[LANG];
+  if (STUDY) {
+    const d = DECKS.find(x => x.id === DECK), s = STUDY;
+    if (s.i >= s.q.length) return `<button class="back" data-bk type="button">${esc(L.back)}</button><div class="card" style="text-align:center"><h2>🎉 ${esc(L.done)}</h2><p>${esc(L.knew)} <b>${s.ok}</b> ${esc(L.of)} <b>${s.q.length}</b></p><div class="row"><button class="btn" id="rs" type="button">${esc(L.restart)}</button></div></div>`;
+    const c = d.cards.find(x => x.id === s.q[s.i]);
+    return `<button class="back" data-bk type="button">${esc(L.back)}</button><div class="card"><div class="mut small">${s.i + 1} / ${s.q.length}</div><div class="bar"><i style="width:${(s.i / s.q.length) * 100}%"></i></div><div class="cardbox" id="cb">${esc(s.show ? c.a : c.q)}</div>${s.show ? `<div class="row"><button class="btn alt" id="ag" type="button">${esc(L.again)}</button><button class="btn" id="gt" type="button">${esc(L.got)}</button></div>` : `<button class="btn" id="sh" type="button" style="width:100%">${esc(L.show)}</button>`}</div>`;
+  }
+  if (DECK) {
+    const d = DECKS.find(x => x.id === DECK); if (!d) { DECK = null; return cardsHtml(); }
+    const kn = d.cards.filter(c => c.k > 0).length;
+    return `<button class="back" data-bk type="button">${esc(L.back)}</button><div class="card"><h2>${esc(d.name)}</h2><p class="mut">${d.cards.length} ${esc(L.ncards)} · ${kn} ${esc(L.known)}</p>
+     <div class="row"><button class="btn" id="st" type="button">▶ ${esc(L.study)}</button><button class="btn alt ${CONF === d.id ? "bad" : ""}" id="dd" type="button">${esc(CONF === d.id ? L.confirm : L.delk)}</button></div></div>
+     <div class="card"><label for="cq">${esc(L.q)}</label><input id="cq" maxlength="200"><label for="ca">${esc(L.a)}</label><input id="ca" maxlength="200"><div class="err" id="er"></div><button class="btn" id="ac" type="button" style="width:100%">＋ ${esc(L.addc)}</button></div>
+     <div class="card"><label for="bk">${esc(L.bulk)}</label><textarea id="bk" rows="4" placeholder="Capital of Kenya | Nairobi"></textarea><button class="btn alt" id="ab" type="button" style="width:100%">${esc(L.addb)}</button></div>
+     <div class="card">${d.cards.map(c => `<div class="item"><span style="flex:1;min-width:0"><b>${esc(c.q)}</b><br><span class="mut small">${esc(c.a)}</span></span><button class="x" data-dc="${c.id}" type="button">✕</button></div>`).join("") || `<p class="mut">${esc(L.empty)}</p>`}</div>`;
+  }
+  return `<div class="card"><label for="dn">${esc(L.newdeck)}</label><input id="dn" maxlength="40"><button class="btn" id="md" type="button" style="width:100%;margin-top:10px">＋ ${esc(L.mkdeck)}</button></div><h3>${esc(L.decks)}</h3>
+   ${DECKS.length ? DECKS.map(d => `<button class="tool card" data-od="${d.id}" type="button" style="width:100%;text-align:left;cursor:pointer;color:var(--ink);font:inherit"><b>${esc(d.name)}</b><br><span class="mut small">${d.cards.length} ${esc(L.ncards)}</span></button>`).join("") : `<p class="mut">${esc(L.empty)}</p>`}`;
+}
+function cardsBind(){
+  $$("[data-bk]").forEach(b => b.onclick = () => { if (STUDY) STUDY = null; else DECK = null; CONF = ""; render(); });
+  const md = $("#md"); if (md) md.onclick = () => { const n = $("#dn").value.trim(); if (!n) return; const d = { id: uid(), name: n, cards: [] }; DECKS.push(d); save(); DECK = d.id; render(); };
+  $$("[data-od]").forEach(b => b.onclick = () => { DECK = b.dataset.od; render(); });
+  const d = DECKS.find(x => x.id === DECK);
+  const ac = $("#ac"); if (ac) ac.onclick = () => { const q = $("#cq").value.trim(), a = $("#ca").value.trim(); if (!q || !a) { $("#er").textContent = t("needs"); return; } d.cards.push({ id: uid(), q, a, k: 0 }); save(); render(); setTimeout(() => $("#cq") && $("#cq").focus(), 50); };
+  const ab = $("#ab"); if (ab) ab.onclick = () => { $("#bk").value.split("\n").forEach(l => { const i = l.indexOf("|"); if (i > 0) { const q = l.slice(0, i).trim(), a = l.slice(i + 1).trim(); if (q && a) d.cards.push({ id: uid(), q, a, k: 0 }); } }); save(); render(); };
+  $$("[data-dc]").forEach(b => b.onclick = () => { d.cards = d.cards.filter(c => c.id !== b.dataset.dc); save(); render(); });
+  const dd = $("#dd"); if (dd) dd.onclick = () => { if (CONF === d.id) { DECKS = DECKS.filter(x => x.id !== d.id); DECK = null; CONF = ""; save(); } else CONF = d.id; render(); };
+  const st = $("#st"); if (st) st.onclick = () => { if (!d.cards.length) { toast(t("nocards")); return; } startStudy(d); };
+  const rs = $("#rs"); if (rs) rs.onclick = () => startStudy(d);
+  const sh = $("#sh"); if (sh) sh.onclick = () => { STUDY.show = true; render(); };
+  const gt = $("#gt"); if (gt) gt.onclick = () => { const c = d.cards.find(x => x.id === STUDY.q[STUDY.i]); c.k = (c.k || 0) + 1; STUDY.ok++; STUDY.i++; STUDY.show = false; save(); render(); };
+  const ag = $("#ag"); if (ag) ag.onclick = () => { const c = d.cards.find(x => x.id === STUDY.q[STUDY.i]); c.k = 0; STUDY.i++; STUDY.show = false; save(); render(); };
+}
+function startStudy(d){
+  const ids = d.cards.map(c => c.id).sort(() => Math.random() - .5).sort((a, b) => (d.cards.find(c => c.id === a).k || 0) - (d.cards.find(c => c.id === b).k || 0));
+  STUDY = { q: ids, i: 0, ok: 0, show: false }; render();
+}
+function exHtml(){
+  const L = TT[LANG], today = new Date(); today.setHours(0, 0, 0, 0);
+  const row = x => { const dl = Math.round((new Date(x.date + "T00:00:00") - today) / 864e5); return { x, dl }; };
+  const all = EXAMS.map(row).sort((a, b) => a.dl - b.dl), up = all.filter(r => r.dl >= 0), pa = all.filter(r => r.dl < 0);
+  const lab = dl => dl === 0 ? L.todayx : dl === 1 ? L.tomorrow : dl + " " + L.daysleft;
+  return `<div class="card">${up.length ? up.map(({ x, dl }) => `<div class="item"><span style="flex:1;min-width:0"><b>${esc(x.name)}</b>${x.subj ? `<br><span class="mut small">${esc(x.subj)}</span>` : ""}<br><span class="mut small">${esc(x.date)}</span></span><span class="days ${dl <= 7 ? "urg" : ""}" style="text-align:right;font-size:${dl > 1 ? 26 : 20}px">${dl > 1 ? dl : esc(lab(dl))}${dl > 1 ? `<br><span class="mut small" style="font-weight:600;font-size:12px">${esc(L.daysleft)}</span>` : ""}</span><button class="x" data-dx="${x.id}" type="button">✕</button></div>`).join("") : `<p class="mut">${esc(L.empty)}</p>`}</div>
+   <div class="card"><label for="en">${esc(L.exn)}</label><input id="en" maxlength="60"><label for="es">${esc(L.exs)}</label><input id="es" maxlength="40"><label for="ed">${esc(L.exd)}</label><input id="ed" type="date" min="${iso(new Date())}"><div class="err" id="er"></div><button class="btn" id="ae" type="button" style="width:100%">＋ ${esc(L.addx)}</button></div>
+   ${pa.length ? `<details class="card"><summary><b>${esc(L.past)} (${pa.length})</b></summary>${pa.map(({ x }) => `<div class="item"><span><b>${esc(x.name)}</b> <span class="mut small">${esc(x.date)}</span></span><button class="x" data-dx="${x.id}" type="button">✕</button></div>`).join("")}</details>` : ""}`;
+}
+function exBind(){
+  $$("[data-dx]").forEach(b => b.onclick = () => { EXAMS = EXAMS.filter(x => x.id !== b.dataset.dx); save(); render(); });
+  $("#ae").onclick = () => { const n = $("#en").value.trim(), d = $("#ed").value; if (!n || !d) { $("#er").textContent = t("needs"); return; } EXAMS.push({ id: uid(), name: n, subj: $("#es").value.trim(), date: d }); save(); render(); };
+}
+let FO = lsGet("fo", { f: 25, b: 5 }), FS = { mode: "f", left: 25 * 60, run: false, end: 0, tick: null };
+function beep(){ try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); o.stop(a.currentTime + .5); } catch (e) { /* ignore */ } try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) { /* ignore */ } }
+function foTick(){
+  FS.left = Math.max(0, Math.round((FS.end - Date.now()) / 1000));
+  if (FS.left <= 0) {
+    clearInterval(FS.tick); FS.run = false; beep();
+    if (FS.mode === "f") { const k = "n" + iso(new Date()); lsSet(k, (lsGet(k, 0) || 0) + 1); toast(t("fdone")); FS.mode = "b"; FS.left = FO.b * 60; } else { toast(t("bdone")); FS.mode = "f"; FS.left = FO.f * 60; }
+  }
+  if (TAB === "fo") foDraw();
+}
+const mmss = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+function foHtml(){
+  const L = TT[LANG];
+  return `<div class="card" style="text-align:center"><span class="chip ${FS.mode === "f" ? "badge-ok" : "badge-warn"}" id="fm"></span><div class="timer" id="tm"></div><div class="row"><button class="btn" id="fs" type="button"></button><button class="btn alt" id="fr" type="button">${esc(L.reset)}</button></div><p class="mut small">${esc(L.fnote)}</p><p id="fc"></p></div>
+  <div class="card"><div class="two"><div><label for="ff">${esc(L.focus)}</label><input id="ff" type="number" inputmode="numeric" min="1" max="180" value="${FO.f}"></div><div><label for="fb">${esc(L.brk)}</label><input id="fb" type="number" inputmode="numeric" min="1" max="60" value="${FO.b}"></div></div></div>`;
+}
+function foDraw(){
+  const L = TT[LANG], tm = $("#tm"); if (!tm) return;
+  tm.textContent = mmss(FS.left); $("#fm").textContent = FS.mode === "f" ? L.fmode : L.bmode; $("#fs").textContent = FS.run ? "⏸ " + L.pause : "▶ " + L.start;
+  $("#fc").innerHTML = `${esc(L.sessions)}: <b>${lsGet("n" + iso(new Date()), 0) || 0}</b>`; document.title = (FS.run ? mmss(FS.left) + " · " : "") + APP_NAME;
+}
+function foBind(){
+  $("#fs").onclick = () => { if (FS.run) { clearInterval(FS.tick); FS.run = false; FS.left = Math.max(0, Math.round((FS.end - Date.now()) / 1000)); } else { FS.end = Date.now() + FS.left * 1000; FS.run = true; FS.tick = setInterval(foTick, 500); } foDraw(); };
+  $("#fr").onclick = () => { clearInterval(FS.tick); FS.run = false; FS.mode = "f"; FS.left = FO.f * 60; foDraw(); };
+  const upd = () => { FO = { f: Math.min(180, Math.max(1, +$("#ff").value || 25)), b: Math.min(60, Math.max(1, +$("#fb").value || 5)) }; lsSet("fo", FO); if (!FS.run) { FS.left = (FS.mode === "f" ? FO.f : FO.b) * 60; foDraw(); } };
+  $("#ff").oninput = upd; $("#fb").oninput = upd; foDraw();
+}
+function render(){
+  const L = TT[LANG], tabs = [["tt", "📅", L.tt], ["cards", "🃏", L.cards], ["ex", "⏳", L.ex], ["fo", "🎯", L.fo]];
+  const body = TAB === "tt" ? ttHtml() : TAB === "cards" ? cardsHtml() : TAB === "ex" ? exHtml() : foHtml();
+  $("#app").innerHTML = `<p class="mut" style="margin:0 0 8px">${esc(L.tag)}</p><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>${body}`;
+  $$("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; lsSet("tab", TAB); STUDY = null; render(); });
+  if (TAB === "tt") ttBind(); else if (TAB === "cards") cardsBind(); else if (TAB === "ex") exBind(); else foBind();
+}
+
+paintChrome(); render();
+</script>
+</body>
+</html>
