@@ -1128,6 +1128,7 @@ function paneClients(){
 /* ---------- Rent (weekly / monthly / yearly / days) ---------- */
 const RENT_P = { week: ["Weekly", 7, "rentWeek"], month: ["Monthly", 30, "rentMonth"], year: ["Yearly", 365, "rentYear"], days: ["Pay-as-you-go days", 1, "rentDay"] };
 const RENT_GRACE = 3;
+const endMsFor = (until, grace) => new Date(until + "T23:59:59").getTime() + (grace || 0) * 864e5;
 const hasRent = a => !!a && Object.values(RENT_P).some(v => amt(a[v[2]]) > 0);
 const rentLine = a => Object.entries(RENT_P).filter(([k, v]) => amt(a[v[2]]) > 0).map(([k, v]) => money(a[v[2]]) + (k === "week" ? " / week" : k === "month" ? " / month" : k === "year" ? " / year" : " / day")).join(" · ");
 const codeLeft = c => c.expiresAt ? Math.ceil((new Date(c.expiresAt + "T23:59:59") - Date.now()) / 864e5) : null;
@@ -1172,9 +1173,16 @@ function rentApp(a){
     if (v("#rph").replace(/\D/g, "").length < 9) return toast("Enter your phone number");
     if (!rc && !/^\S+@\S+\.\S+$/.test(v("#rg"))) return toast("Enter your Gmail");
     if (!/^[A-Z0-9]{10}$/.test(mp)) return toast("The M-Pesa code has 10 letters and numbers");
-    const data = { appId: a.id, appName: a.name, plan: c.k, days: c.days, amount: c.amount, name: v("#rn"), phone: v("#rph"), gmail: v("#rg"), business: v("#rb"), deviceId, renewCode: rc, mpesa: mp, status: "pending", createdAt: serverTimestamp() };
+    const prov = rc ? "" : genCode();
+    const data = { appId: a.id, appName: a.name, plan: c.k, days: c.days, amount: c.amount, name: v("#rn"), phone: v("#rph"), gmail: v("#rg"), business: v("#rb"), deviceId, renewCode: rc, mpesa: mp, provCode: prov, status: "pending", createdAt: serverTimestamp() };
     try { await setDoc(doc(db, "rentReq", mp), data); }
     catch (e) { console.error(e); return toast("That M-Pesa code was already sent, or the connection failed"); }
+    if (prov) {
+      const until = dayVal(Date.now() + 864e5);
+      try {
+        await setDoc(doc(db, "codes", prov), { appId: a.id, appName: a.name, buyer: v("#rn") + (v("#rb") ? " (" + v("#rb") + ")" : ""), phone: v("#rph"), expiresAt: until, endMs: endMsFor(until, 0), status: "unused", agreementId: "", devices: [], buyerGmail: v("#rg"), note: "Provisional, rent request " + mp, setup: { gmail: true, firebase: true, owner: false, config: true, sent: false }, plan: "rent", period: c.k, graceDays: 0, hosted: true, provisional: true, mpesa: mp, rentPaid: [], createdAt: serverTimestamp() });
+      } catch (e) { console.error(e); toast("Your request was sent. Your code will be ready after we confirm."); }
+    }
     try { localStorage.setItem("pcm_rentwait", mp); } catch (e) { /* ignore */ }
     notifyAdmin("🔁 RENT paid: " + v("#rn") + " · " + a.name + " · " + RENT_P[c.k][0] + " · " + kes(c.amount) + " · M-Pesa " + mp);
     m.remove(); rentStatus(mp);
@@ -1191,14 +1199,23 @@ async function rentStatus(mp){
       stop();
       box.innerHTML = `<p style="margin:0 0 8px">✅ <b>Payment confirmed.</b> Your code:</p><p class="code" style="font-size:22px;margin:8px 0">${esc(r.code || "")}</p>
         <p class="sub" style="margin:0 0 8px">Active until <b>${esc(r.until || "")}</b>. Copy the code and paste it in the app when it asks.</p>
-        <div class="row"><button class="gold" id="rs_c">Copy code</button>${r.appUrl ? `<a class="btn alt" target="_blank" href="${esc(r.appUrl)}">Open my app</a>` : ""}</div>
-        <p class="sub" style="margin-top:8px">${r.appUrl ? "Open your app, paste the code, then tap Activate." : "We are setting up your private database now and will send your app link on WhatsApp shortly."}</p>`;
+        <div class="row"><button class="gold" id="rs_c">Copy code</button>${(() => { const ap = apps.find(x => x.id === r.appId), l = r.appUrl || (r.provCode && ap ? appLink(ap) : ""); return l ? `<a class="btn alt" target="_blank" href="${esc(l)}">Open my app</a>` : ""; })()}</div>
+        <p class="sub" style="margin-top:8px">${(r.appUrl || r.provCode) ? "Open the app, paste the code, then create your owner account." : "We are setting up your private database now and will send your app link on WhatsApp shortly."}</p>`;
       const cb = box.querySelector("#rs_c"); if (cb) cb.onclick = () => { navigator.clipboard?.writeText(r.code || ""); toast("Copied"); };
       try { localStorage.removeItem("pcm_rentwait"); } catch (e) { /* ignore */ }
     } else if (r.status === "rejected") {
       stop(); box.innerHTML = `<p style="margin:0 0 6px">❌ We could not confirm this payment.</p><p class="sub">${esc(r.note || "Please check the M-Pesa code, or contact us on WhatsApp.")}</p>`;
       try { localStorage.removeItem("pcm_rentwait"); } catch (e) { /* ignore */ }
-    } else box.innerHTML = `<p style="margin:0 0 6px">⏳ <b>Waiting for confirmation.</b></p><p class="sub">We check your payment, then your code appears here. This usually takes a few minutes. You can close this page and come back to check.</p><p class="sub">M-Pesa code: <b>${esc(mp)}</b></p>`;
+    } else {
+      const ap = apps.find(x => x.id === r.appId), link = r.appUrl || (ap ? appLink(ap) : "");
+      box.innerHTML = r.provCode
+        ? `<p style="margin:0 0 6px">⏳ <b>We are checking your payment.</b> You can start using the app now:</p><p class="code" style="font-size:22px;margin:8px 0">${esc(r.provCode)}</p>
+          <p class="sub" style="margin:0 0 8px">This code works until tomorrow night while we confirm. After we confirm, it works for the full time you paid for. Same code.</p>
+          <div class="row"><button class="gold" id="rs_c">Copy code</button>${link ? `<a class="btn alt" target="_blank" href="${esc(link)}">Open the app</a>` : ""}</div>
+          <p class="sub" style="margin-top:8px">Open the app, paste the code, then create your owner account.</p><p class="sub">M-Pesa code: <b>${esc(mp)}</b></p>`
+        : `<p style="margin:0 0 6px">⏳ <b>Waiting for confirmation.</b></p><p class="sub">We check your payment, then your code appears here. This usually takes a few minutes. You can close this page and come back to check.</p><p class="sub">M-Pesa code: <b>${esc(mp)}</b></p>`;
+      const cb = box.querySelector("#rs_c"); if (cb) cb.onclick = () => { navigator.clipboard?.writeText(r.provCode || ""); toast("Copied"); };
+    }
   };
   m.querySelector("#rs_x").onclick = () => { stop(); m.remove(); };
   draw(); timer = setInterval(() => { if (!document.body.contains(m)) return stop(); draw(); }, 10000);
@@ -1225,8 +1242,9 @@ function renewCode(c){
     const days = rentDays(m), k = m.querySelector("#r_p").value, amount = amt(m.querySelector("#r_a").value), until = dayVal(base() + days * 864e5);
     const entry = { at: Date.now(), amount, days, period: k };
     try {
-      await updateDoc(doc(db, "codes", c.id), { expiresAt: until, plan: "rent", period: k, graceDays: RENT_GRACE, rentPaid: [...(c.rentPaid || []), entry] });
-      Object.assign(c, { expiresAt: until, plan: "rent", period: k, rentPaid: [...(c.rentPaid || []), entry] });
+      const hp = c.hosted ? { endMs: endMsFor(until, RENT_GRACE), provisional: false } : {};
+      await updateDoc(doc(db, "codes", c.id), { expiresAt: until, plan: "rent", period: k, graceDays: RENT_GRACE, rentPaid: [...(c.rentPaid || []), entry], ...hp });
+      Object.assign(c, { expiresAt: until, plan: "rent", period: k, rentPaid: [...(c.rentPaid || []), entry], ...hp });
       await rentLedger(c, amount, days, k); m.remove(); renderAdmin();
       let ph = String(c.phone || "").replace(/\D/g, ""); if (ph.startsWith("0")) ph = "254" + ph.slice(1);
       const msg = `Hello ${c.buyer || ""}, thank you. Your rent for ${c.appName} is active until ${until}.` + (amount ? ` Received: ${kes(amount)}.` : "") + ` Open your app as usual. — 24PCM`;
@@ -1246,7 +1264,7 @@ function openGenCode(pre = {}){
       <label>App</label><select id="g_a">${apps.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
       <label>Buyer name</label><input id="g_b"><label>Buyer Gmail (ask for it, needed to create their Firebase)</label><input id="g_m" type="email"><label>Buyer phone (optional)</label><input id="g_p">
       <label>Type</label><select id="g_t"><option value="own">Bought (they own it)</option><option value="rent">Rent (weekly, monthly...)</option></select>
-      <div id="g_rent" style="display:none">${rentPick()}</div>
+      <div id="g_rent" style="display:none">${rentPick()}<label>Where is their data?</label><select id="g_h"><option value="1">Hosted by 24PCM (no Firebase needed)</option><option value="0">Their own Firebase (I set it up)</option></select></div>
       <div id="g_ex"><label>Expires (optional)</label><input id="g_e" type="date"></div>${pre.agreementId ? `<div class="note" style="margin:6px 0">Linked to a signed agreement.</div>` : ""}
       <div class="row"><button id="g_go" class="gold">Generate</button><button class="alt" id="g_x">Cancel</button></div>`);
     if (pre.appId) m.querySelector("#g_a").value = pre.appId;
@@ -1261,7 +1279,7 @@ function openGenCode(pre = {}){
       const code = genCode(), rent = m.querySelector("#g_t").value === "rent", rdays = rent ? rentDays(m) : 0, rk = m.querySelector("#r_p").value, ramt = amt(m.querySelector("#r_a").value);
       const until = rent ? dayVal(Date.now() + rdays * 864e5) : (m.querySelector("#g_e").value || "");
       try {
-        const rentF = rent ? { plan: "rent", period: rk, graceDays: RENT_GRACE, rentPaid: [{ at: Date.now(), amount: ramt, days: rdays, period: rk }] } : { plan: "own" };
+        const rentF = rent ? { plan: "rent", period: rk, graceDays: RENT_GRACE, rentPaid: [{ at: Date.now(), amount: ramt, days: rdays, period: rk }], ...(m.querySelector("#g_h").value === "1" ? { hosted: true, endMs: endMsFor(until, RENT_GRACE) } : {}) } : { plan: "own" };
         await setDoc(doc(db, "codes", code), { appId: a.id, appName: a.name, buyer, phone: m.querySelector("#g_p").value.trim(), expiresAt: until, status: "unused", agreementId: pre.agreementId || "", devices: [], buyerGmail: gm, note: "", setup: { gmail: !!gm, firebase: false, owner: false, config: false, sent: false }, ...rentF, createdAt: serverTimestamp() });
         if (!rent) await updateDoc(doc(db, "apps", a.id), { status: "sold", owner: buyer });
         else await rentLedger({ id: code, appName: a.name, buyer }, ramt, rdays, rk);
@@ -1280,36 +1298,39 @@ function openGenCode(pre = {}){
 async function createRentCode(r, amount, appUrl){
   const a = apps.find(x => x.id === r.appId) || { id: r.appId, name: r.appName };
   const days = r.days || RENT_P[r.plan][1], code = genCode(), until = dayVal(Date.now() + days * 864e5);
-  await setDoc(doc(db, "codes", code), { appId: a.id, appName: a.name || r.appName, buyer: r.name + (r.business ? " (" + r.business + ")" : ""), phone: r.phone || "", expiresAt: until, status: "unused", agreementId: "", devices: [], buyerGmail: r.gmail || "", note: "From rent request " + r.id, setup: { gmail: !!r.gmail, firebase: false, owner: false, config: false, sent: false }, plan: "rent", period: r.plan, graceDays: RENT_GRACE, rentPaid: [{ at: Date.now(), amount, days, period: r.plan }], appUrl: appUrl || "", createdAt: serverTimestamp() });
+  await setDoc(doc(db, "codes", code), { appId: a.id, appName: a.name || r.appName, buyer: r.name + (r.business ? " (" + r.business + ")" : ""), phone: r.phone || "", expiresAt: until, status: "unused", agreementId: "", devices: [], buyerGmail: r.gmail || "", note: "From rent request " + r.id, setup: { gmail: !!r.gmail, firebase: false, owner: false, config: false, sent: false }, plan: "rent", period: r.plan, graceDays: RENT_GRACE, rentPaid: [{ at: Date.now(), amount, days, period: r.plan }], hosted: !appUrl, endMs: endMsFor(until, RENT_GRACE), appUrl: appUrl || "", createdAt: serverTimestamp() });
   await rentLedger({ id: code, appName: a.name || r.appName, buyer: r.name }, amount, days, r.plan);
   return { code, until };
 }
 async function extendRentCode(c, r, amount){
   const days = r.days || RENT_P[r.plan][1], t0 = new Date(dayVal() + "T00:00:00").getTime(), e0 = c.expiresAt ? new Date(c.expiresAt + "T00:00:00").getTime() : 0, until = dayVal(Math.max(t0, e0) + days * 864e5);
   const entry = { at: Date.now(), amount, days, period: r.plan };
-  await updateDoc(doc(db, "codes", c.id), { expiresAt: until, plan: "rent", period: r.plan, graceDays: RENT_GRACE, rentPaid: [...(c.rentPaid || []), entry] });
-  Object.assign(c, { expiresAt: until, plan: "rent", rentPaid: [...(c.rentPaid || []), entry] });
+  const hp = c.hosted ? { endMs: endMsFor(until, RENT_GRACE), provisional: false } : {};
+  await updateDoc(doc(db, "codes", c.id), { expiresAt: until, plan: "rent", period: r.plan, graceDays: RENT_GRACE, rentPaid: [...(c.rentPaid || []), entry], ...hp });
+  Object.assign(c, { expiresAt: until, plan: "rent", rentPaid: [...(c.rentPaid || []), entry], ...hp });
   await rentLedger(c, amount, days, r.plan);
   return { code: c.id, until };
 }
 function confirmRent(r){
-  const renew = r.renewCode ? cache.codes.find(x => x.id === r.renewCode) : null;
+  const renew = r.renewCode ? cache.codes.find(x => x.id === r.renewCode) : (r.provCode ? cache.codes.find(x => x.id === r.provCode) : null);
   const m = modal(`<h2 style="margin-top:0">Confirm payment</h2>
     <div class="note" style="margin:0 0 8px">Open your M-Pesa messages and look for code <b>${esc(r.mpesa)}</b> with <b>${esc(kes(r.amount))}</b> from <b>${esc(r.phone || r.name)}</b>. Only confirm if it is there.</div>
-    <p class="sub" style="margin:0 0 8px">${esc(r.name)} · ${esc(r.appName)} · ${esc((RENT_P[r.plan] || ["Rent"])[0])}${r.days ? " · " + r.days + " days" : ""}<br>${renew ? "Renewal of <b>" + esc(renew.id) + "</b>" : r.renewCode ? "<b>Old code not found: " + esc(r.renewCode) + "</b> (a new code will be made)" : "New rent. A new code will be made."}</p>
+    <p class="sub" style="margin:0 0 8px">${esc(r.name)} · ${esc(r.appName)} · ${esc((RENT_P[r.plan] || ["Rent"])[0])}${r.days ? " · " + r.days + " days" : ""}<br>${renew ? (r.renewCode ? "Renewal of <b>" : "Starts the full period for <b>") + esc(renew.id) + "</b>" + (renew.hosted ? " (hosted, no Firebase needed)" : "") : r.renewCode ? "<b>Old code not found: " + esc(r.renewCode) + "</b> (a new code will be made)" : "New rent. A new code will be made."}</p>
     <label>Amount received (KES)</label><input id="cf_a" type="number" inputmode="numeric" value="${amt(r.amount)}">
-    ${renew ? "" : `<label>Their app link (optional, add when their copy is ready)</label><input id="cf_u" placeholder="https://...">`}
+    ${renew ? "" : `<label>Their app link (leave empty for hosted)</label><input id="cf_u" placeholder="https://...">`}
     <div class="row"><button class="gold" id="cf_go">Yes, I received it</button><button class="alt" id="cf_x">Cancel</button></div>`);
   m.querySelector("#cf_x").onclick = () => m.remove();
   m.querySelector("#cf_go").onclick = async () => {
     const amount = amt(m.querySelector("#cf_a").value), link = renew ? (renew.appUrl || "") : (m.querySelector("#cf_u").value.trim());
     try {
       const out = renew ? await extendRentCode(renew, r, amount) : await createRentCode(r, amount, link);
+      if (renew) out.hosted = !!renew.hosted; else out.hosted = !link;
       await updateDoc(doc(db, "rentReq", r.id), { status: "approved", code: out.code, until: out.until, appUrl: link, confirmedAt: Date.now() });
       m.remove(); renderAdmin();
       let ph = String(r.phone || "").replace(/\D/g, ""); if (ph.startsWith("0")) ph = "254" + ph.slice(1);
-      const msg = `Hello ${r.name}, your payment is confirmed. Your code for ${r.appName}: ${out.code}. Active until ${out.until}.` + (link ? ` Open: ${link}` : " We will send your app link shortly.") + " — 24PCM";
-      modal(`<h2 style="margin-top:0">Confirmed ✓</h2><p class="sub">Code <b class="code">${esc(out.code)}</b>, active until <b>${esc(out.until)}</b>. It already shows on the customer's screen.${renew ? "" : " Next: create their Firebase and app copy (see the Codes tab setup list)."}</p>
+      const ap = apps.find(x => x.id === r.appId), hl = link || ((renew ? renew.hosted : true) && ap ? appLink(ap) : "");
+      const msg = `Hello ${r.name}, your payment is confirmed. Your code for ${r.appName}: ${out.code}. Active until ${out.until}.` + (hl ? ` Open: ${hl}` : " We will send your app link shortly.") + " — 24PCM";
+      modal(`<h2 style="margin-top:0">Confirmed ✓</h2><p class="sub">Code <b class="code">${esc(out.code)}</b>, active until <b>${esc(out.until)}</b>. It already shows on the customer's screen.${renew || out.hosted ? " Nothing else to set up." : " Next: create their Firebase and app copy (see the Codes tab setup list)."}</p>
         <div class="row">${ph ? `<a class="btn gold" target="_blank" href="https://wa.me/${ph}?text=${encodeURIComponent(msg)}">Also send on WhatsApp</a>` : ""}<button class="alt" id="cd">Close</button></div>`).querySelector("#cd").onclick = e => e.target.closest(".modal").remove();
     } catch (e) { console.error(e); toast("Failed (check rules)"); }
   };
@@ -1346,7 +1367,7 @@ function paneRent(){
 function paneCodes(){
   $("#pane").innerHTML = `<button id="gen">+ Generate ownership code</button><div class="tablewrap" style="margin-top:12px"><table>
     <tr><th>Code</th><th>App</th><th>Buyer</th><th>Status</th><th>Devices</th><th>Setup</th><th></th></tr>
-    ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}${c.buyerGmail ? "<br><small>" + esc(c.buyerGmail) + "</small>" : ""}</td><td>${c.plan === "rent" ? `🔁 ${esc((RENT_P[c.period] || ["Rent"])[0])}<br><small>until ${esc(c.expiresAt || "")}</small><br>${(() => { const l = codeLeft(c); return l === null ? "" : l < 0 ? `<span class="badge sold">Ended ${-l}d ago</span>` : l <= 3 ? `<span class="badge gold">${l} day${l === 1 ? "" : "s"} left</span>` : `<span class="badge ok">${l} days left</span>`; })()}` : esc(c.status) + (c.expiresAt ? "<br><small>exp " + esc(c.expiresAt) + "</small>" : "")}</td>
+    ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}${c.buyerGmail ? "<br><small>" + esc(c.buyerGmail) + "</small>" : ""}</td><td>${c.plan === "rent" ? `🔁 ${c.hosted ? "☁ " : ""}${esc((RENT_P[c.period] || ["Rent"])[0])}${c.provisional ? " (trial)" : ""}<br><small>until ${esc(c.expiresAt || "")}</small><br>${(() => { const l = codeLeft(c); return l === null ? "" : l < 0 ? `<span class="badge sold">Ended ${-l}d ago</span>` : l <= 3 ? `<span class="badge gold">${l} day${l === 1 ? "" : "s"} left</span>` : `<span class="badge ok">${l} days left</span>`; })()}` : esc(c.status) + (c.expiresAt ? "<br><small>exp " + esc(c.expiresAt) + "</small>" : "")}</td>
       <td>${(c.devices || []).length}/2</td>
       <td><span class="badge ${setupDone(c) === 5 ? "ok" : "gold"}">${setupDone(c)}/5</span></td>
       <td><div class="row" style="margin:0">${c.plan === "rent" ? `<button class="gold" data-rn="${c.id}">Renew</button>` : ""}<button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button>${(c.devices || []).length && c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Reset devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}<button class="danger" data-cd="${c.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
