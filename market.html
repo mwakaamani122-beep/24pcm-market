@@ -196,6 +196,8 @@ async function render(){
   const want = new URLSearchParams(location.search).get("app");
   const wr = new URLSearchParams(location.search).get("rate") === "1", wf = new URLSearchParams(location.search).get("free");
   if (wf && !window.__deepFree) { window.__deepFree = true; const x = (freeApps.items || []).find(i => slug(i.name) === wf); if (x) showFree(x, wr); }
+  { const rq = new URLSearchParams(location.search).get("rent"), rcd = new URLSearchParams(location.search).get("renew");
+    if (rq && !window.__deepRent) { window.__deepRent = true; const ra = apps.find(x => x.id === rq || (x.name || "").toLowerCase() === rq.toLowerCase()); if (ra) { rentApp(ra); if (rcd) { const el = document.querySelector("#rc"); if (el) el.value = rcd.toUpperCase(); } } } }
   if (want && !window.__deepDone) { window.__deepDone = true; const a = apps.find(x => x.id === want || (x.name || "").toLowerCase() === want.toLowerCase()); if (a) showDetails(a, wr); }
 }
 
@@ -208,6 +210,8 @@ function priceHtml(a){
   return `<span class="price">${off ? `<span class="old">${esc(money(a.oldPrice))}</span>` : ""}${esc(p)}${off ? `<span class="off">${off}% off</span>` : ""}</span>`;
 }
 const baseUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "");
+const appOpen = (a, code) => { const l = appLink(a); return l && code ? l + "?code=" + encodeURIComponent(code) : l; };
+const INSTALL_TIP = "📲 <b>Tip:</b> inside the app, install it on your phone so it opens like a normal app. Tap the Install button, or the Chrome menu (three dots) then <b>Install app</b>.";
 const appLink = a => a.demoUrl ? baseUrl() + String(a.demoUrl).split("?")[0].replace(/^\//, "") : "";
 let mview = "home", mcat = "For you", mq = "";
 { const t = new URLSearchParams(location.search).get("tab"); if (["free", "top", "links"].includes(t)) mview = t; }
@@ -1154,6 +1158,7 @@ async function rentLedger(c, amount, days, period){
 function rentApp(a){
   const plans = Object.entries(RENT_P).filter(([k, v]) => amt(a[v[2]]) > 0);
   const m = modal(`<h2 style="margin-top:0">Rent ${esc(a.name)}</h2><p class="sub" style="margin:0 0 8px">Pay by the week, month or year. No big payment up front.</p>
+    <div class="note" style="margin:0 0 10px"><b>Already paid and have a code?</b> Paste it to open your app again. No new payment.<div class="row" style="margin-top:6px"><input id="hc" placeholder="PCM-XXXX-XXXX-XXXX" autocapitalize="characters" style="flex:1;min-width:0"><button class="alt" id="hb" type="button">Open my app</button></div><div class="sub" id="hm" style="margin-top:4px"></div></div>
     <label>1. Choose a plan</label><select id="rp">${plans.map(([k, v]) => `<option value="${k}">${v[0]} · ${esc(money(a[v[2]]))}</option>`).join("")}</select>
     <div id="rdw" style="display:none"><label>How many days?</label><input id="rdd" type="number" inputmode="numeric" value="1"></div>
     <div class="note" id="rpay" style="margin:10px 0"></div>
@@ -1167,6 +1172,21 @@ function rentApp(a){
   const draw = () => { const c = cur(); m.querySelector("#rdw").style.display = c.k === "days" ? "" : "none"; m.querySelector("#rpay").innerHTML = `Pay <b>${esc(kes(c.amount))}</b> by M-Pesa to <b>${esc(payInfo.number)}</b>${payInfo.name ? " (<b>" + esc(payInfo.name) + "</b>)" : ""}, then fill in the boxes below.`; };
   m.querySelector("#rp").onchange = draw; m.querySelector("#rdd").oninput = draw; draw();
   m.querySelector("#rx").onclick = () => m.remove();
+  m.querySelector("#hb").onclick = async () => {
+    const code = m.querySelector("#hc").value.trim().toUpperCase(), hm = m.querySelector("#hm");
+    if (!code) { hm.textContent = "Paste your code first."; return; }
+    hm.textContent = "Checking…";
+    try {
+      const sn = await getDoc(doc(db, "codes", code));
+      if (!sn.exists()) { hm.textContent = "We could not find that code. Check it and try again."; return; }
+      const d = sn.data();
+      if (d.appId !== a.id) { hm.innerHTML = "That code is for <b>" + esc(d.appName || "another app") + "</b>, not this app."; return; }
+      if (d.status === "revoked") { hm.textContent = "This code was cancelled. Please contact us on WhatsApp."; return; }
+      const end = d.endMs ? +d.endMs : (d.expiresAt ? new Date(d.expiresAt + "T23:59:59").getTime() + (d.graceDays == null ? 3 : d.graceDays) * 864e5 : 0);
+      if (d.plan === "rent" && end && end < Date.now()) { m.querySelector("#rc").value = code; hm.innerHTML = "⏳ <b>Your rent has ended.</b> Choose a plan below and pay to renew. Your data is safe."; m.querySelector("#rp").scrollIntoView({ behavior: "smooth" }); return; }
+      location.href = appOpen(a, code);
+    } catch (e) { console.error(e); hm.textContent = "Could not check. Check your internet and try again."; }
+  };
   m.querySelector("#rs").onclick = async () => {
     const c = cur(), v = id => m.querySelector(id).value.trim(), mp = v("#rm").toUpperCase(), rc = v("#rc").toUpperCase();
     if (!v("#rn")) return toast("Please enter your name");
@@ -1198,21 +1218,24 @@ async function rentStatus(mp){
     if (r.status === "approved") {
       stop();
       box.innerHTML = `<p style="margin:0 0 8px">✅ <b>Payment confirmed.</b> Your code:</p><p class="code" style="font-size:22px;margin:8px 0">${esc(r.code || "")}</p>
-        <p class="sub" style="margin:0 0 8px">Active until <b>${esc(r.until || "")}</b>. Copy the code and paste it in the app when it asks.</p>
-        <div class="row"><button class="gold" id="rs_c">Copy code</button>${(() => { const ap = apps.find(x => x.id === r.appId), l = r.appUrl || (r.provCode && ap ? appLink(ap) : ""); return l ? `<a class="btn alt" target="_blank" href="${esc(l)}">Open my app</a>` : ""; })()}</div>
-        <p class="sub" style="margin-top:8px">${(r.appUrl || r.provCode) ? "Open the app, paste the code, then create your owner account." : "We are setting up your private database now and will send your app link on WhatsApp shortly."}</p>`;
+        <p class="sub" style="margin:0 0 8px">Active until <b>${esc(r.until || "")}</b>. Keep this code safe. You need it if you ever open the app on a new phone.</p>
+        <div class="row"><button class="gold" id="rs_c">Copy code</button>${(() => { const ap = apps.find(x => x.id === r.appId), l = r.appUrl || (r.code && ap ? appOpen(ap, r.code) : ""); return l ? `<a class="btn alt" href="${esc(l)}">Open my app</a>` : ""; })()}</div>
+        <p class="sub" style="margin-top:8px">${(r.appUrl || r.provCode) ? "Tap <b>Open my app</b>. Your code is filled in for you. Then create your owner account." : "We are setting up your private database now and will send your app link on WhatsApp shortly."}</p>`;
+      box.insertAdjacentHTML("beforeend", `<p class="sub" style="margin-top:8px">${INSTALL_TIP}</p>`);
       const cb = box.querySelector("#rs_c"); if (cb) cb.onclick = () => { navigator.clipboard?.writeText(r.code || ""); toast("Copied"); };
       try { localStorage.removeItem("pcm_rentwait"); } catch (e) { /* ignore */ }
     } else if (r.status === "rejected") {
       stop(); box.innerHTML = `<p style="margin:0 0 6px">❌ We could not confirm this payment.</p><p class="sub">${esc(r.note || "Please check the M-Pesa code, or contact us on WhatsApp.")}</p>`;
       try { localStorage.removeItem("pcm_rentwait"); } catch (e) { /* ignore */ }
     } else {
-      const ap = apps.find(x => x.id === r.appId), link = r.appUrl || (ap ? appLink(ap) : "");
+      const ap = apps.find(x => x.id === r.appId), link = r.appUrl || (ap ? appOpen(ap, r.provCode || r.renewCode || "") : "");
       box.innerHTML = r.provCode
         ? `<p style="margin:0 0 6px">⏳ <b>We are checking your payment.</b> You can start using the app now:</p><p class="code" style="font-size:22px;margin:8px 0">${esc(r.provCode)}</p>
           <p class="sub" style="margin:0 0 8px">This code works until tomorrow night while we confirm. After we confirm, it works for the full time you paid for. Same code.</p>
-          <div class="row"><button class="gold" id="rs_c">Copy code</button>${link ? `<a class="btn alt" target="_blank" href="${esc(link)}">Open the app</a>` : ""}</div>
-          <p class="sub" style="margin-top:8px">Open the app, paste the code, then create your owner account.</p><p class="sub">M-Pesa code: <b>${esc(mp)}</b></p>`
+          <div class="row"><button class="gold" id="rs_c">Copy code</button>${link ? `<a class="btn alt" href="${esc(link)}">Open the app</a>` : ""}</div>
+          <p class="sub" style="margin-top:8px">Tap <b>Open the app</b>. Your code is filled in for you. Then create your owner account.</p><p class="sub">${INSTALL_TIP}</p><p class="sub">M-Pesa code: <b>${esc(mp)}</b></p>`
+        : r.renewCode
+        ? `<p style="margin:0 0 6px">⏳ <b>Thank you. We are checking your payment.</b></p><p class="sub">Your code stays the same: <b class="code">${esc(r.renewCode)}</b>. We will extend it as soon as we confirm, usually within a few hours. If your app is still open it keeps working meanwhile.</p>${link ? `<div class="row"><a class="btn alt" href="${esc(link)}">Open my app</a></div>` : ""}<p class="sub">M-Pesa code: <b>${esc(mp)}</b></p>`
         : `<p style="margin:0 0 6px">⏳ <b>Waiting for confirmation.</b></p><p class="sub">We check your payment, then your code appears here. This usually takes a few minutes. You can close this page and come back to check.</p><p class="sub">M-Pesa code: <b>${esc(mp)}</b></p>`;
       const cb = box.querySelector("#rs_c"); if (cb) cb.onclick = () => { navigator.clipboard?.writeText(r.provCode || ""); toast("Copied"); };
     }
