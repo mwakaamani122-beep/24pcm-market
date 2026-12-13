@@ -138,7 +138,7 @@ const MAX_DEVICES = 2;
 /* ================= HELPERS ================= */
 const CLOUD = !String(BUYER_CONFIG.apiKey).startsWith("PASTE");
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
-const MODE = DEMO ? "demo" : (CLOUD ? "cloud" : "local");
+let MODE = DEMO ? "demo" : (CLOUD ? "cloud" : "local");
 const $ = s => document.querySelector(s);
 const root = $("#root");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -218,12 +218,15 @@ const DEFAULT_STOCK = [
 ];
 let DB = {}; COLS.forEach(c => DB[c] = []); DB.settings = JSON.parse(JSON.stringify(DEFAULTS));
 let sdb = null, sauth = null, pdb = null;
+/* Hosted renters: data lives in 24PCM's own database under tenants/<code>/ (set by the license check) */
+let HOST = null;
+const P = (...a) => HOST ? ["tenants", HOST, ...a] : a;
 const lsKey = c => `bbs_${MODE}_${c}`;
 
 async function loadAll(){
   if (MODE === "cloud") {
-    for (const c of COLS) { const s = await getDocs(collection(sdb, c)); DB[c] = s.docs.map(d => d.data()); }
-    const st = await getDoc(doc(sdb, "meta", "settings"));
+    for (const c of COLS) { const s = await getDocs(collection(sdb, ...P(c))); DB[c] = s.docs.map(d => d.data()); }
+    const st = await getDoc(doc(sdb, ...P("meta", "settings")));
     if (st.exists()) DB.settings = { ...DB.settings, ...st.data() };
   } else if (MODE === "local") {
     COLS.forEach(c => DB[c] = lsGet(lsKey(c), []));
@@ -234,16 +237,16 @@ async function loadAll(){
 async function save(col, item){
   const i = DB[col].findIndex(x => x.id === item.id);
   if (i >= 0) DB[col][i] = item; else DB[col].push(item);
-  if (MODE === "cloud") { try { await setDoc(doc(sdb, col, item.id), item); } catch (e) { console.error(e); toast("Could not save online"); } }
+  if (MODE === "cloud") { try { await setDoc(doc(sdb, ...P(col, item.id)), item); } catch (e) { console.error(e); toast("Could not save online"); } }
   else if (MODE === "local") lsSet(lsKey(col), DB[col]);
 }
 async function remove(col, id){
   DB[col] = DB[col].filter(x => x.id !== id);
-  if (MODE === "cloud") { try { await deleteDoc(doc(sdb, col, id)); } catch (e) { console.error(e); } }
+  if (MODE === "cloud") { try { await deleteDoc(doc(sdb, ...P(col, id))); } catch (e) { console.error(e); } }
   else if (MODE === "local") lsSet(lsKey(col), DB[col]);
 }
 async function saveSettings(){
-  if (MODE === "cloud") { try { await setDoc(doc(sdb, "meta", "settings"), DB.settings); } catch (e) { console.error(e); } }
+  if (MODE === "cloud") { try { await setDoc(doc(sdb, ...P("meta", "settings")), DB.settings); } catch (e) { console.error(e); } }
   else if (MODE === "local") lsSet(lsKey("settings"), DB.settings);
 }
 
@@ -300,7 +303,8 @@ async function checkLicense(code){
     list = [...devices, DEVICE];
   }
   await withTimeout(updateDoc(snap.ref, { status: "used", devices: list, lastSeen: Date.now() }), 9000);
-  return { ok: true, rentLeft };
+  if (d.hosted) HOST = code;
+  return { ok: true, rentLeft, hosted: !!d.hosted };
 }
 function showActivation(msg){
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I need an ownership code for: " + APP_NAME)}`;
@@ -319,7 +323,7 @@ function showActivation(msg){
       const r = await checkLicense(code);
       if (r.rent) { lsSet("bbs_license", { code, checkedAt: Date.now() }); showRenew(code); return; }
       if (!r.ok) { $("#act").disabled = false; $("#err").textContent = r.msg; return; }
-      lsSet("bbs_license", { code, checkedAt: Date.now() });
+      lsSet("bbs_license", { code, checkedAt: Date.now(), hosted: !!r.hosted });
       rentBanner(r.rentLeft);
       afterGate();
     } catch (e) { console.error(e); $("#act").disabled = false; $("#err").textContent = "Could not reach 24PCM. Check your internet and try again."; }
@@ -355,17 +359,18 @@ async function gate(){
   try {
     const r = await checkLicense(lic.code);
     if (r.rent) { showRenew(lic.code); return; }
-    if (r.ok) { lic.checkedAt = Date.now(); lsSet("bbs_license", lic); rentBanner(r.rentLeft); afterGate(); return; }
+    if (r.ok) { lic.checkedAt = Date.now(); lic.hosted = !!r.hosted; lsSet("bbs_license", lic); rentBanner(r.rentLeft); afterGate(); return; }
     try { localStorage.removeItem("bbs_license"); } catch {}
     showActivation(r.msg);
   } catch (e) {
     console.error(e);
-    if (Date.now() - (lic.checkedAt || 0) < OFFLINE_GRACE_DAYS * 864e5) afterGate(); else showLocked();
+    if (Date.now() - (lic.checkedAt || 0) < OFFLINE_GRACE_DAYS * 864e5) { if (lic.hosted) HOST = lic.code; afterGate(); } else showLocked();
   }
 }
 
 /* ================= CLOUD LOGIN + STAFF LOGIN ================= */
 async function afterGate(){
+  if (HOST) { sdb = pdb; MODE = "cloud"; return loadStage(); }
   if (CLOUD) {
     const app = initializeApp(BUYER_CONFIG, "station");
     sdb = getFirestore(app); sauth = getAuth(app);
