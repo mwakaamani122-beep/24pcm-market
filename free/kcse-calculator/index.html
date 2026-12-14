@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7a1f3d">
+<title>KCSE Grade Calculator</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#7a1f3d;--acc2:#a02c56;--on:#fff;--soft:#f8e9ef;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#331621}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+.ad,.sup{border-color:var(--acc)}
+.ad img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto}
+.adb{display:flex;gap:12px;align-items:center;margin:8px 0}
+.adb .em{font-size:38px;line-height:1;flex:0 0 auto}
+.adh{display:flex;justify-content:space-between;align-items:center}
+.adx{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.gr{display:grid;grid-template-columns:1fr 92px;gap:8px;margin:6px 0}
+.big2{font:800 44px system-ui;line-height:1.1}
+.mg{display:flex;gap:14px;align-items:center}
+.gbox{min-width:84px;height:84px;border-radius:20px;background:var(--acc);color:var(--on);display:flex;align-items:center;justify-content:center;font:800 34px system-ui}
+.ref td:nth-child(2),.ref th:nth-child(2){text-align:right}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
+.three{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">🎓</span><h1 id="ttl">KCSE Grade Calculator</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<div id="extras" style="max-width:640px;margin:0 auto;padding:0 16px"></div>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "KCSE Grade Calculator", KEY = "kcs", PWA = { icon: "🎓", bg: "#7a1f3d", short: "KCSE Calc" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", (navigator.language || "").toLowerCase().startsWith("sw") ? "sw" : "en");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature", spon: "Sponsored", supt: "This app is free. Can you help?", supm: "If it helps you, you can support the developer with KES 1 or 2. Send money to the number below. Sending up to KES 100 is free for you on M-PESA.", cpn: "Copy number", sent: "I sent it, thank you", later: "Not now", never: "Do not ask again", thanks: "Thank you so much! 🙏" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele", spon: "Tangazo", supt: "Programu hii ni ya bure. Unaweza kusaidia?", supm: "Ikikusaidia, unaweza kumsaidia msanidi kwa KES 1 au 2. Tuma pesa kwa namba iliyo hapa chini. Kutuma hadi KES 100 ni bure kwako kwenye M-PESA.", cpn: "Nakili namba", sent: "Nimetuma, asante", later: "Si sasa", never: "Usiulize tena", thanks: "Asante sana! 🙏" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+/* ---- Support card and sponsored ads (set from the 24PCM Market admin) ---- */
+const SLUG = "kcse-calculator", FS_URL = "https://firestore.googleapis.com/v1/projects/pcm-control-panel/databases/(default)/documents/apps/";
+const SUP_DEF = { on: true, number: "0740185347", name: "Amani Mwaka", after: 4, days: 7, msg: "" };
+function fsVal(v){ if (!v) return null; if ("stringValue" in v) return v.stringValue; if ("integerValue" in v) return +v.integerValue; if ("doubleValue" in v) return v.doubleValue; if ("booleanValue" in v) return v.booleanValue; if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal); if ("mapValue" in v) { const o = {}; for (const k in (v.mapValue.fields || {})) o[k] = fsVal(v.mapValue.fields[k]); return o; } return null; }
+async function loadDoc(id){
+  try { const r = await fetch(FS_URL + id, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const j = await r.json(), o = {}; for (const k in (j.fields || {})) o[k] = fsVal(j.fields[k]); lsSet("doc" + id, o); return o; }
+  catch (e) { return lsGet("doc" + id, null); }
+}
+const safeUrl = u => { u = String(u || "").trim(); return /^(https?:\/\/|tel:)/i.test(u) ? u : ""; };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+async function extras(){
+  const box = $("#extras"); if (!box || location.search.includes("noads")) return;
+  try { if (!sessionStorage.getItem(KEY + "_s")) { sessionStorage.setItem(KEY + "_s", "1"); lsSet("uses", (lsGet("uses", 0) || 0) + 1); } } catch (e) { /* ignore */ }
+  const [sup, adsDoc] = await Promise.all([loadDoc("_support"), loadDoc("_ads")]);
+  let html = "", ad = null;
+  const ads = ((adsDoc || {}).items || []).filter(a => a && a.on !== false && safeUrl(a.url) && (a.title || a.text) && (!a.start || a.start <= todayIso()) && (!a.end || a.end >= todayIso()) && (!a.apps || !a.apps.length || a.apps.includes("all") || a.apps.includes(SLUG)));
+  if (ads.length) { const n = lsGet("adn", 0) || 0; lsSet("adn", n + 1); ad = ads[n % ads.length]; }
+  const S = Object.assign({}, SUP_DEF, sup || {}), uses = lsGet("uses", 0) || 0, last = lsGet("sup_last", 0) || 0;
+  const showSup = S.on !== false && !lsGet("sup_no", false) && uses >= (+S.after || 4) && Date.now() - last >= (+S.days || 7) * 864e5 && /^\d{9,12}$/.test(String(S.number).replace(/\D/g, ""));
+  if (ad) html += `<div class="card ad"><div class="adh"><span class="chip">${esc(t("spon"))}</span><button class="adx" id="adx" type="button" aria-label="close">×</button></div><div class="adb">${/^https:\/\//i.test(ad.img || "") ? `<img src="${esc(ad.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="em">${esc(ad.icon || "📣")}</span>`}<div style="min-width:0"><b>${esc(ad.title || "")}</b><p class="mut small" style="margin:2px 0 0">${esc(ad.text || "")}</p></div></div><a class="btn sm" target="_blank" rel="noopener sponsored" href="${esc(safeUrl(ad.url))}">${esc(ad.btn || "Open")}</a></div>`;
+  if (showSup) html += `<div class="card sup"><b>❤️ ${esc(t("supt"))}</b><p class="small" style="margin:6px 0">${esc(S.msg || t("supm"))}</p><p class="code" style="font-size:18px;margin:6px 0">${esc(S.number)}${S.name ? " · " + esc(S.name) : ""}</p><div class="row"><button class="btn sm" id="sp1" type="button">📋 ${esc(t("cpn"))}</button><button class="btn sm alt" id="sp2" type="button">${esc(t("sent"))}</button></div><div class="row" style="margin-top:0"><button class="btn sm alt" id="sp3" type="button">${esc(t("later"))}</button><button class="btn sm alt" id="sp4" type="button">${esc(t("never"))}</button></div></div>`;
+  box.innerHTML = html;
+  const ax = $("#adx"); if (ax) ax.onclick = () => ax.closest(".ad").remove();
+  const hide = () => { const c = $(".sup"); if (c) c.remove(); };
+  if (showSup) {
+    $("#sp1").onclick = () => copyText(String(S.number));
+    $("#sp2").onclick = () => { lsSet("sup_last", Date.now() + 21 * 864e5); hide(); toast(t("thanks")); };
+    $("#sp3").onclick = () => { lsSet("sup_last", Date.now()); hide(); };
+    $("#sp4").onclick = () => { lsSet("sup_no", true); hide(); };
+  }
+}
+
+TT = {
+ en: { tag: "Work out KCSE mean grade and cluster points in seconds. Free, and works offline.", mg: "Mean grade", cl: "Cluster points", rf: "Grade guide",
+  subj: "Subject", grade: "Grade", add: "+ Add subject", rm: "Remove", need7: "Choose grades for at least 7 subjects to get a mean grade.", used: "Best 7 subjects used", pts: "Mean points", tot: "Total points", of: "out of 84", mgrade: "Mean grade",
+  tipmg: "The mean grade uses your best 7 subjects. KNEC also has rules on which subjects must be included.", uni: "University entry usually needs mean grade C+ or higher.", unyes: "Meets the usual C+ minimum for university.", unno: "Below the usual C+ minimum for university.",
+  clintro: "Cluster points decide university courses. Pick your 4 cluster subject grades, and your total points for your best 7 subjects.", c1: "Cluster subject 1", c2: "Cluster subject 2", c3: "Cluster subject 3", c4: "Cluster subject 4", r: "Raw cluster points (out of 48)", agg: "Aggregate points (out of 84)", use: "Use my best 7 from Mean grade", nouse: "First enter at least 7 subject grades in Mean grade.",
+  wcp: "Weighted cluster points", outof48: "out of 48", cut: "Course cut-off (optional)", cuth: "Type last year's cut-off for your course", above: "You are above the cut-off by", below: "You are below the cut-off by", cutnote: "Cut-offs change every year. Check the latest on the KUCCPS website.", needc: "Choose all 4 cluster grades and the aggregate points.",
+  share: "Share result", pl: "Points", gl: "Grade", bands: "Mean grade bands", need: "Total points needed (best 7 subjects)", gnote: "Grade bands are a guide. KNEC publishes the official mean grade.", formula: "Weighted cluster points = square root of (r ÷ 48 × t ÷ 84) × 48, where r is your 4 cluster subjects (out of 48) and t is your best 7 subjects (out of 84).", copied: "Copied", mypts: "My KCSE result" },
+ sw: { tag: "Hesabu wastani wa KCSE na pointi za kundi kwa sekunde chache. Bure, na inafanya kazi bila intaneti.", mg: "Wastani", cl: "Pointi za kundi", rf: "Mwongozo wa alama",
+  subj: "Somo", grade: "Alama", add: "+ Ongeza somo", rm: "Ondoa", need7: "Chagua alama za masomo angalau 7 ili kupata wastani.", used: "Masomo 7 bora yaliyotumika", pts: "Pointi za wastani", tot: "Jumla ya pointi", of: "kati ya 84", mgrade: "Alama ya wastani",
+  tipmg: "Wastani unatumia masomo yako 7 bora. KNEC pia ina sheria kuhusu masomo yanayopaswa kuwemo.", uni: "Kujiunga na chuo kikuu kwa kawaida kunahitaji wastani wa C+ au zaidi.", unyes: "Inafikia kiwango cha kawaida cha C+ cha chuo kikuu.", unno: "Chini ya kiwango cha kawaida cha C+ cha chuo kikuu.",
+  clintro: "Pointi za kundi huamua kozi za chuo kikuu. Chagua alama zako 4 za masomo ya kundi, na jumla ya pointi za masomo yako 7 bora.", c1: "Somo la kundi 1", c2: "Somo la kundi 2", c3: "Somo la kundi 3", c4: "Somo la kundi 4", r: "Pointi ghafi za kundi (kati ya 48)", agg: "Jumla ya pointi (kati ya 84)", use: "Tumia masomo yangu 7 bora kutoka Wastani", nouse: "Kwanza weka alama za masomo angalau 7 kwenye Wastani.",
+  wcp: "Pointi za kundi zilizopimwa", outof48: "kati ya 48", cut: "Kiwango cha kozi (si lazima)", cuth: "Andika kiwango cha mwaka jana cha kozi yako", above: "Uko juu ya kiwango kwa", below: "Uko chini ya kiwango kwa", cutnote: "Viwango hubadilika kila mwaka. Angalia vya hivi karibuni kwenye tovuti ya KUCCPS.", needc: "Chagua alama zote 4 za kundi na jumla ya pointi.",
+  share: "Shiriki matokeo", pl: "Pointi", gl: "Alama", bands: "Makundi ya alama ya wastani", need: "Jumla ya pointi zinazohitajika (masomo 7 bora)", gnote: "Makundi ya alama ni mwongozo. KNEC hutoa alama rasmi ya wastani.", formula: "Pointi za kundi zilizopimwa = kipeo cha pili cha (r ÷ 48 × t ÷ 84) × 48, ambapo r ni masomo yako 4 ya kundi (kati ya 48) na t ni masomo yako 7 bora (kati ya 84).", copied: "Imenakiliwa", mypts: "Matokeo yangu ya KCSE" }
+};
+const GR = ["A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "E"], PT = { A: 12, "A-": 11, "B+": 10, B: 9, "B-": 8, "C+": 7, C: 6, "C-": 5, "D+": 4, D: 3, "D-": 2, E: 1 };
+const BANDS = [["A", 11.5], ["A-", 10.5], ["B+", 9.5], ["B", 8.5], ["B-", 7.5], ["C+", 6.5], ["C", 5.5], ["C-", 4.5], ["D+", 3.5], ["D", 2.5], ["D-", 1.5], ["E", 0]];
+const bandOf = m => (BANDS.find(b => m >= b[1] - 1e-9) || BANDS[11])[0];
+let TAB = lsGet("tab", "mg"), ROWS = lsGet("rows", ["English", "Kiswahili", "Mathematics", "Biology", "Chemistry", "Physics", "Geography", "History"].map(n => ({ n, g: "" }))), CL = lsGet("cl", { g: ["", "", "", ""], t: "", cut: "" }), LAST = null;
+const save = () => { lsSet("rows", ROWS); lsSet("cl", CL); };
+const gopt = (sel, blank) => `<option value="">${blank || "—"}</option>` + GR.map(g => `<option ${g === sel ? "selected" : ""}>${g}</option>`).join("");
+function mgCalc(){
+  const pts = ROWS.filter(r => PT[r.g]).map(r => ({ n: r.n, p: PT[r.g], g: r.g })).sort((a, b) => b.p - a.p);
+  if (pts.length < 7) return null;
+  const best = pts.slice(0, 7), tot = best.reduce((s, x) => s + x.p, 0), mean = tot / 7;
+  return { tot, mean, grade: bandOf(mean), best };
+}
+function mgOut(){
+  const r = mgCalc(); LAST = r;
+  if (!r) return `<div class="note">${esc(t("need7"))}</div>`;
+  const ok = r.mean >= 6.5 - 1e-9;
+  return `<div class="card"><div class="mg"><div class="gbox">${esc(r.grade)}</div><div><div class="mut small">${esc(t("pts"))}</div><div class="big">${r.mean.toFixed(2)}</div><div class="mut small">${esc(t("tot"))}: <b>${r.tot}</b> ${esc(t("of"))}</div></div></div>
+   <p class="small mut" style="margin:10px 0 0">${esc(t("used"))}: ${r.best.map(b => esc(b.n || "?") + " " + esc(b.g)).join(", ")}</p><p class="${ok ? "ok" : "no"}" style="margin:8px 0 0">${esc(ok ? t("unyes") : t("unno"))}</p><div class="row"><button class="btn" id="shm" type="button">📤 ${esc(t("share"))}</button></div><p class="small mut">${esc(t("tipmg"))}</p></div>`;
+}
+function mgHtml(){
+  return `<div class="card">${ROWS.map((r, i) => `<div class="gr"><input data-n="${i}" maxlength="30" aria-label="${esc(t("subj"))} ${i + 1}" value="${esc(r.n)}"><select data-g="${i}" aria-label="${esc(t("grade"))} ${i + 1}">${gopt(r.g)}</select></div>`).join("")}
+   <div class="row">${ROWS.length < 10 ? `<button class="btn alt sm" id="ad" type="button">${esc(t("add"))}</button>` : ""}${ROWS.length > 7 ? `<button class="btn alt sm" id="rmr" type="button">${esc(t("rm"))}</button>` : ""}</div></div><div id="out">${mgOut()}</div>`;
+}
+function mgBind(){
+  const up = () => { save(); $("#out").innerHTML = mgOut(); bindShare(); };
+  $$("[data-n]").forEach(e => e.oninput = () => { ROWS[+e.dataset.n].n = e.value; save(); });
+  $$("[data-g]").forEach(e => e.oninput = () => { ROWS[+e.dataset.g].g = e.value; up(); });
+  const ad = $("#ad"); if (ad) ad.onclick = () => { ROWS.push({ n: "", g: "" }); save(); render(); };
+  const rm = $("#rmr"); if (rm) rm.onclick = () => { ROWS.pop(); save(); render(); };
+  bindShare();
+}
+function bindShare(){ const s = $("#shm"); if (s) s.onclick = () => { const r = LAST; if (!r) return; const tx = t("mypts") + ": " + r.grade + " (" + r.mean.toFixed(2) + " " + t("pts").toLowerCase() + ", " + r.tot + "/84)\n" + r.best.map(b => b.n + " " + b.g).join(", ") + "\n" + location.href.split("?")[0]; window.open("https://wa.me/?text=" + encodeURIComponent(tx), "_blank", "noopener"); }; }
+function clCalc(){
+  const g = CL.g; if (g.some(x => !PT[x])) return null; const tv = parseFloat(CL.t); if (!isFinite(tv) || tv < 7 || tv > 84) return null;
+  const r = g.reduce((s, x) => s + PT[x], 0), w = Math.sqrt((r / 48) * (tv / 84)) * 48; return { r, t: tv, w };
+}
+function clOut(){
+  const c = clCalc(); if (!c) return `<div class="note">${esc(t("needc"))}</div>`;
+  const cut = parseFloat(CL.cut); let cmp = "";
+  if (isFinite(cut) && cut > 0) { const d = Math.abs(c.w - cut).toFixed(3); cmp = c.w >= cut ? `<p class="ok">${esc(t("above"))} ${d}</p>` : `<p class="no">${esc(t("below"))} ${d}</p>`; }
+  return `<div class="card"><div class="mut small">${esc(t("wcp"))}</div><div class="big2">${c.w.toFixed(3)}</div><div class="mut small">${esc(t("outof48"))} · r = ${c.r}, t = ${c.t}</div>${cmp}<p class="small mut">${esc(t("cutnote"))}</p></div>`;
+}
+function clHtml(){
+  const names = ["c1", "c2", "c3", "c4"];
+  return `<div class="card"><p class="small mut" style="margin-top:0">${esc(t("clintro"))}</p><div class="three">${names.map((k, i) => `<div><label for="${k}">${esc(t(k))}</label><select id="${k}" data-c="${i}">${gopt(CL.g[i], t("grade"))}</select></div>`).join("")}</div>
+   <label for="ct">${esc(t("agg"))}</label><input id="ct" inputmode="decimal" value="${esc(CL.t)}"><div class="row"><button class="btn alt sm" id="us" type="button">${esc(t("use"))}</button></div><div class="err" id="er"></div>
+   <label for="cu">${esc(t("cut"))}</label><input id="cu" inputmode="decimal" placeholder="${esc(t("cuth"))}" value="${esc(CL.cut)}"></div><div id="out">${clOut()}</div>`;
+}
+function clBind(){
+  const up = () => { save(); $("#out").innerHTML = clOut(); };
+  $$("[data-c]").forEach(e => e.oninput = () => { CL.g[+e.dataset.c] = e.value; up(); });
+  $("#ct").oninput = e => { CL.t = e.target.value; up(); }; $("#cu").oninput = e => { CL.cut = e.target.value; up(); };
+  $("#us").onclick = () => { const r = mgCalc(); if (!r) { $("#er").textContent = t("nouse"); return; } CL.t = String(r.tot); $("#ct").value = CL.t; $("#er").textContent = ""; up(); };
+}
+function rfHtml(){
+  return `<div class="card"><h2>${esc(t("pl"))}</h2><table class="ref"><thead><tr><th>${esc(t("gl"))}</th><th>${esc(t("pl"))}</th></tr></thead><tbody>${GR.map(g => `<tr><td>${g}</td><td>${PT[g]}</td></tr>`).join("")}</tbody></table></div>
+  <div class="card"><h2>${esc(t("bands"))}</h2><table class="ref"><thead><tr><th>${esc(t("mgrade"))}</th><th>${esc(t("pts"))}</th></tr></thead><tbody>${BANDS.map((b, i) => `<tr><td>${b[0]}</td><td>${i === 0 ? "11.50 – 12.00" : i === 11 ? "0 – 1.49" : b[1].toFixed(2) + " – " + (BANDS[i - 1][1] - 0.01).toFixed(2)}</td></tr>`).join("")}</tbody></table>
+  <h3>${esc(t("need"))}</h3><table class="ref"><tbody>${BANDS.slice(0, 11).map(b => `<tr><td>${b[0]}</td><td>${Math.ceil(b[1] * 7 - 1e-9)}</td></tr>`).join("")}</tbody></table><p class="small mut">${esc(t("gnote"))}</p></div>
+  <div class="card"><p class="small mut" style="margin:0">${esc(t("formula"))}</p></div>`;
+}
+function render(){
+  const tabs = [["mg", "🎓", t("mg")], ["cl", "🎯", t("cl")], ["rf", "📖", t("rf")]];
+  const body = TAB === "mg" ? mgHtml() : TAB === "cl" ? clHtml() : rfHtml();
+  $("#app").innerHTML = `<p class="mut" style="margin:0 0 8px">${esc(t("tag"))}</p><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>${body}`;
+  $$("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; lsSet("tab", TAB); render(); });
+  if (TAB === "mg") mgBind(); else if (TAB === "cl") clBind();
+}
+
+paintChrome(); render(); extras();
+</script>
+</body>
+</html>
