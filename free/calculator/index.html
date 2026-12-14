@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e7490">
+<title>Calculator</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#0e7490;--acc2:#14a0c4;--on:#fff;--soft:#e3f3f8;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#10303a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+.ad,.sup{border-color:var(--acc)}
+.ad img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto}
+.adb{display:flex;gap:12px;align-items:center;margin:8px 0}
+.adb .em{font-size:38px;line-height:1;flex:0 0 auto}
+.adh{display:flex;justify-content:space-between;align-items:center}
+.adx{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.disp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;text-align:right;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px}
+.ex{font:500 18px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);min-height:26px;overflow-wrap:anywhere;word-break:break-all}
+.rs{font:800 40px system-ui;overflow-x:auto;white-space:nowrap;scrollbar-width:none;cursor:pointer}
+.rs::-webkit-scrollbar{display:none}
+.rs.er{font-size:20px;color:var(--bad)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin:8px 2px}
+.meta .chip{cursor:pointer}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sci{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+.k{height:58px;border:1px solid var(--line);border-radius:14px;font:700 21px system-ui;background:var(--card);color:var(--ink);cursor:pointer;padding:0;min-width:0;touch-action:manipulation}
+.k:active{transform:scale(.95);background:var(--soft)}
+.k.op{background:var(--soft);color:var(--acc);font-size:24px}
+.k.eq{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.k.cl{color:var(--bad)}
+.k.fn{height:44px;font-size:15px;border-radius:12px;background:var(--bg)}
+.k.mm{height:36px;font-size:13px;border-radius:10px;background:var(--bg)}
+.mems{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px}
+.hi{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.hi:last-child{border:0}
+.hi span:first-child{color:var(--mut);font:500 14px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.hi b{white-space:nowrap}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">🧮</span><h1 id="ttl">Calculator</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<div id="extras" style="max-width:640px;margin:0 auto;padding:0 16px"></div>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "Calculator", KEY = "clc", PWA = { icon: "🧮", bg: "#0e7490", short: "Calculator" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", (navigator.language || "").toLowerCase().startsWith("sw") ? "sw" : "en");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature", spon: "Sponsored", supt: "This app is free. Can you help?", supm: "If it helps you, you can support the developer with KES 1 or 2. Send money to the number below. Sending up to KES 100 is free for you on M-PESA.", cpn: "Copy number", sent: "I sent it, thank you", later: "Not now", never: "Do not ask again", thanks: "Thank you so much! 🙏" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele", spon: "Tangazo", supt: "Programu hii ni ya bure. Unaweza kusaidia?", supm: "Ikikusaidia, unaweza kumsaidia msanidi kwa KES 1 au 2. Tuma pesa kwa namba iliyo hapa chini. Kutuma hadi KES 100 ni bure kwako kwenye M-PESA.", cpn: "Nakili namba", sent: "Nimetuma, asante", later: "Si sasa", never: "Usiulize tena", thanks: "Asante sana! 🙏" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+/* ---- Support card and sponsored ads (set from the 24PCM Market admin) ---- */
+const SLUG = "calculator", FS_URL = "https://firestore.googleapis.com/v1/projects/pcm-control-panel/databases/(default)/documents/apps/";
+const SUP_DEF = { on: true, number: "0740185347", name: "Amani Mwaka", after: 4, days: 7, msg: "" };
+function fsVal(v){ if (!v) return null; if ("stringValue" in v) return v.stringValue; if ("integerValue" in v) return +v.integerValue; if ("doubleValue" in v) return v.doubleValue; if ("booleanValue" in v) return v.booleanValue; if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal); if ("mapValue" in v) { const o = {}; for (const k in (v.mapValue.fields || {})) o[k] = fsVal(v.mapValue.fields[k]); return o; } return null; }
+async function loadDoc(id){
+  try { const r = await fetch(FS_URL + id, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const j = await r.json(), o = {}; for (const k in (j.fields || {})) o[k] = fsVal(j.fields[k]); lsSet("doc" + id, o); return o; }
+  catch (e) { return lsGet("doc" + id, null); }
+}
+const safeUrl = u => { u = String(u || "").trim(); return /^(https?:\/\/|tel:)/i.test(u) ? u : ""; };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+async function extras(){
+  const box = $("#extras"); if (!box || location.search.includes("noads")) return;
+  try { if (!sessionStorage.getItem(KEY + "_s")) { sessionStorage.setItem(KEY + "_s", "1"); lsSet("uses", (lsGet("uses", 0) || 0) + 1); } } catch (e) { /* ignore */ }
+  const [sup, adsDoc] = await Promise.all([loadDoc("_support"), loadDoc("_ads")]);
+  let html = "", ad = null;
+  const ads = ((adsDoc || {}).items || []).filter(a => a && a.on !== false && safeUrl(a.url) && (a.title || a.text) && (!a.start || a.start <= todayIso()) && (!a.end || a.end >= todayIso()) && (!a.apps || !a.apps.length || a.apps.includes("all") || a.apps.includes(SLUG)));
+  if (ads.length) { const n = lsGet("adn", 0) || 0; lsSet("adn", n + 1); ad = ads[n % ads.length]; }
+  const S = Object.assign({}, SUP_DEF, sup || {}), uses = lsGet("uses", 0) || 0, last = lsGet("sup_last", 0) || 0;
+  const showSup = S.on !== false && !lsGet("sup_no", false) && uses >= (+S.after || 4) && Date.now() - last >= (+S.days || 7) * 864e5 && /^\d{9,12}$/.test(String(S.number).replace(/\D/g, ""));
+  if (ad) html += `<div class="card ad"><div class="adh"><span class="chip">${esc(t("spon"))}</span><button class="adx" id="adx" type="button" aria-label="close">×</button></div><div class="adb">${/^https:\/\//i.test(ad.img || "") ? `<img src="${esc(ad.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="em">${esc(ad.icon || "📣")}</span>`}<div style="min-width:0"><b>${esc(ad.title || "")}</b><p class="mut small" style="margin:2px 0 0">${esc(ad.text || "")}</p></div></div><a class="btn sm" target="_blank" rel="noopener sponsored" href="${esc(safeUrl(ad.url))}">${esc(ad.btn || "Open")}</a></div>`;
+  if (showSup) html += `<div class="card sup"><b>❤️ ${esc(t("supt"))}</b><p class="small" style="margin:6px 0">${esc(S.msg || t("supm"))}</p><p class="code" style="font-size:18px;margin:6px 0">${esc(S.number)}${S.name ? " · " + esc(S.name) : ""}</p><div class="row"><button class="btn sm" id="sp1" type="button">📋 ${esc(t("cpn"))}</button><button class="btn sm alt" id="sp2" type="button">${esc(t("sent"))}</button></div><div class="row" style="margin-top:0"><button class="btn sm alt" id="sp3" type="button">${esc(t("later"))}</button><button class="btn sm alt" id="sp4" type="button">${esc(t("never"))}</button></div></div>`;
+  box.innerHTML = html;
+  const ax = $("#adx"); if (ax) ax.onclick = () => ax.closest(".ad").remove();
+  const hide = () => { const c = $(".sup"); if (c) c.remove(); };
+  if (showSup) {
+    $("#sp1").onclick = () => copyText(String(S.number));
+    $("#sp2").onclick = () => { lsSet("sup_last", Date.now() + 21 * 864e5); hide(); toast(t("thanks")); };
+    $("#sp3").onclick = () => { lsSet("sup_last", Date.now()); hide(); };
+    $("#sp4").onclick = () => { lsSet("sup_no", true); hide(); };
+  }
+}
+
+TT = {
+ en: { tag: "A simple and scientific calculator with history and memory. Works offline.", std: "Standard", sci: "Scientific", hist: "History", clr: "Clear history", nohist: "Your calculations will show here.", copied: "Result copied", tapcopy: "Tap the result to copy it",
+  div0: "Cannot divide by zero", bad: "Invalid expression", deg: "Degrees", rad: "Radians", mem: "Memory", saved: "Saved in memory" },
+ sw: { tag: "Kikokotoo rahisi na cha sayansi chenye historia na kumbukumbu. Kinafanya kazi bila intaneti.", std: "Kawaida", sci: "Sayansi", hist: "Historia", clr: "Futa historia", nohist: "Mahesabu yako yataonekana hapa.", copied: "Jibu limenakiliwa", tapcopy: "Gusa jibu ili kunakili",
+  div0: "Haiwezekani kugawanya kwa sifuri", bad: "Hesabu si sahihi", deg: "Digrii", rad: "Radiani", mem: "Kumbukumbu", saved: "Imehifadhiwa kwenye kumbukumbu" }
+};
+const OPS = "+−×÷^";
+function fact(n){ if (n < 0 || Math.abs(n - Math.round(n)) > 1e-9 || n > 170) throw "bad"; let r = 1; for (let i = 2; i <= Math.round(n); i++) r *= i; return r; }
+function evalExpr(src, deg){
+  let s = String(src).replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/\s+/g, "");
+  const open = (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length; if (open > 0) s += ")".repeat(open);
+  const tk = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/[0-9.]/.test(c)) { let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; const n = s.slice(i, j); if ((n.match(/\./g) || []).length > 1 || n === ".") throw "bad"; tk.push({ t: "n", v: parseFloat(n) }); i = j; }
+    else if ("+-*/^%!()".includes(c)) { tk.push({ t: c }); i++; }
+    else if (c === "π") { tk.push({ t: "c", v: Math.PI }); i++; }
+    else if (c === "√") { tk.push({ t: "f", v: "sqrt" }); i++; }
+    else { const m = /^(asin|acos|atan|sin|cos|tan|ln|log|e)/.exec(s.slice(i)); if (!m) throw "bad"; if (m[1] === "e") tk.push({ t: "c", v: Math.E }); else tk.push({ t: "f", v: m[1] }); i += m[1].length; }
+  }
+  if (!tk.length) throw "bad";
+  const rad = x => deg ? x * Math.PI / 180 : x, back = x => deg ? x * 180 / Math.PI : x;
+  const FN = { sin: x => Math.sin(rad(x)), cos: x => Math.cos(rad(x)), tan: x => Math.tan(rad(x)), asin: x => back(Math.asin(x)), acos: x => back(Math.acos(x)), atan: x => back(Math.atan(x)), ln: x => { if (x <= 0) throw "bad"; return Math.log(x); }, log: x => { if (x <= 0) throw "bad"; return Math.log10(x); }, sqrt: x => { if (x < 0) throw "bad"; return Math.sqrt(x); } };
+  let p = 0; const peek = () => tk[p], isStart = x => x && (x.t === "n" || x.t === "(" || x.t === "f" || x.t === "c");
+  function expr(){ let l = term().v; while (peek() && (peek().t === "+" || peek().t === "-")) { const op = tk[p++].t, r = term(), rv = r.pct ? l * r.v : r.v; l = op === "+" ? l + rv : l - rv; } return l; }
+  function term(){ const a = unary(); let v = a.v, pct = a.pct; while (peek() && (peek().t === "*" || peek().t === "/" || isStart(peek()))) { let op = "*"; if (peek().t === "*" || peek().t === "/") op = tk[p++].t; const b = unary(); if (op === "/") { if (b.v === 0) throw "div"; v /= b.v; } else v *= b.v; pct = false; } return { v, pct }; }
+  function unary(){ if (peek() && peek().t === "-") { p++; const u = unary(); return { v: -u.v, pct: u.pct }; } if (peek() && peek().t === "+") { p++; return unary(); } return power(); }
+  function power(){ const b = postfix(); if (peek() && peek().t === "^") { p++; const e = unary(); return { v: Math.pow(b.v, e.v), pct: false }; } return b; }
+  function postfix(){ let a = primary(); while (peek() && (peek().t === "!" || peek().t === "%")) { const o = tk[p++].t; a = o === "!" ? { v: fact(a.v), pct: false } : { v: a.v / 100, pct: true }; } return a; }
+  function primary(){
+    const x = tk[p++]; if (!x) throw "bad";
+    if (x.t === "n" || x.t === "c") return { v: x.v, pct: false };
+    if (x.t === "(") { const v = expr(); if (!peek() || peek().t !== ")") throw "bad"; p++; return { v, pct: false }; }
+    if (x.t === "f") { let arg; if (peek() && peek().t === "(") { p++; arg = expr(); if (!peek() || peek().t !== ")") throw "bad"; p++; } else arg = postfix().v; return { v: FN[x.v](arg), pct: false }; }
+    throw "bad";
+  }
+  const v = expr(); if (p < tk.length) throw "bad"; if (!isFinite(v)) throw "div";
+  return Number(v.toPrecision(12));
+}
+function show(v){
+  if (v === 0) return "0"; const a = Math.abs(v);
+  if (a >= 1e15 || a < 1e-9) return v.toExponential(8).replace(/\.?0+e/, "e");
+  return v.toLocaleString("en-US", { maximumFractionDigits: 10 });
+}
+let S = { expr: "", fresh: false, last: "", res: null, err: "" }, SCI = lsGet("sci", false), DEG = lsGet("deg", true), MEM = lsGet("mem", 0), HIS = lsGet("his", []), ANS = lsGet("ans", "0");
+const raw = v => String(v).replace("-", "−");
+function lastNum(){ const m = /[0-9.]+$/.exec(S.expr); return m ? m[0] : ""; }
+function press(k){
+  S.err = "";
+  const L = S.expr.slice(-1);
+  if (/^[0-9]$/.test(k)) { if (S.fresh) { S.expr = ""; S.fresh = false; S.last = ""; } if (L === ")" || L === "π" || L === "!" || L === "%") S.expr += "×"; S.expr += k; }
+  else if (k === ".") { if (S.fresh) { S.expr = ""; S.fresh = false; S.last = ""; } const n = lastNum(); if (n.includes(".")) { /* ignore */ } else S.expr += n ? "." : "0."; }
+  else if (OPS.includes(k)) {
+    if (S.fresh) { S.fresh = false; S.last = ""; }
+    if (!S.expr) { if (k === "−") S.expr = "−"; }
+    else if (k === "−" ? "+−".includes(L) : OPS.includes(L)) { if (S.expr.length > 1 || L !== "−") S.expr = S.expr.slice(0, -1) + k; }
+    else if (L === "(" && k !== "−") { /* ignore */ }
+    else S.expr += k;
+  }
+  else if (k === "%" || k === "!") { if (/[0-9)πe!%]$/.test(S.expr)) { if (S.fresh) { S.fresh = false; S.last = ""; } S.expr += k; } }
+  else if (k === "(" || k === ")") { if (S.fresh) { S.fresh = false; S.last = ""; if (k === "(") S.expr = ""; } if (k === ")") { const o = (S.expr.match(/\(/g) || []).length - (S.expr.match(/\)/g) || []).length; if (o > 0 && !"(+−×÷^".includes(L) && L) S.expr += ")"; } else { if (/[0-9)πe!%]$/.test(S.expr)) S.expr += "×"; S.expr += "("; } }
+  else if (k === "π" || k === "e") { if (S.fresh) { S.expr = ""; S.fresh = false; S.last = ""; } if (/[0-9)πe!%]$/.test(S.expr)) S.expr += "×"; S.expr += k; }
+  else if (k === "Ans") { if (S.fresh) { S.expr = ""; S.fresh = false; S.last = ""; } if (/[0-9)πe!%]$/.test(S.expr)) S.expr += "×"; S.expr += ANS; }
+  else if (k.endsWith("(") && k.length > 1) { if (S.fresh) { S.fresh = false; S.last = ""; } if (/[0-9)πe!%]$/.test(S.expr)) S.expr += "×"; S.expr += k; }
+  else if (k === "x²") { if (/[0-9)πe!%]$/.test(S.expr)) { S.fresh = false; S.expr += "^2"; } }
+  else if (k === "1/x") { S.fresh = false; S.expr = "1÷(" + (S.expr || "") ; if (!S.expr.endsWith("(")) S.expr += ")"; }
+  else if (k === "±") { const m = /^(.*?)(\(−([0-9.]+)\)|([0-9.]+))$/.exec(S.expr); if (S.expr === "") S.expr = "−"; else if (m) { S.fresh = false; S.expr = m[1] + (m[3] ? m[3] : "(−" + m[4] + ")"); } }
+  else if (k === "C") { S = { expr: "", fresh: false, last: "", res: null, err: "" }; }
+  else if (k === "⌫") { if (S.fresh) { S.fresh = false; S.last = ""; S.res = null; } S.expr = S.expr.replace(/(asin\(|acos\(|atan\(|sin\(|cos\(|tan\(|ln\(|log\(|√\(|.)$/, ""); }
+  else if (k === "=") {
+    if (!S.expr || S.fresh) return refresh();
+    try { const v = evalExpr(S.expr, DEG); const txt = raw(v); HIS.unshift({ e: S.expr, r: txt }); HIS = HIS.slice(0, 40); lsSet("his", HIS); ANS = txt.replace("−", "-"); if (/e/.test(ANS)) ANS = String(Number(v.toFixed(10))); lsSet("ans", ANS); S.last = S.expr + " ="; S.expr = txt; S.res = v; S.fresh = true; }
+    catch (e) { S.err = e === "div" ? t("div0") : t("bad"); }
+  }
+  else if (k === "MC") { MEM = 0; lsSet("mem", 0); }
+  else if (k === "MR") { if (MEM) { if (S.fresh) { S.expr = ""; S.fresh = false; S.last = ""; } if (/[0-9)πe!%]$/.test(S.expr)) S.expr += "×"; S.expr += raw(MEM); } }
+  else if (k === "M+" || k === "M-") { let v = null; try { v = S.fresh ? S.res : (S.expr ? evalExpr(S.expr, DEG) : null); } catch (e) { v = null; } if (v !== null) { MEM = Number((MEM + (k === "M+" ? v : -v)).toPrecision(12)); lsSet("mem", MEM); toast(t("saved")); } }
+  refresh();
+}
+function refresh(){
+  const ex = $("#ex"), rs = $("#rs"); if (!ex) return;
+  ex.textContent = S.fresh ? S.last : (S.expr || "");
+  let main = "0", er = false;
+  if (S.err) { main = S.err; er = true; }
+  else if (S.fresh && S.res !== null) main = show(S.res);
+  else if (S.expr) { try { const v = evalExpr(S.expr, DEG); main = /[+−×÷^%!()πe]|sin|cos|tan|ln|log|√/.test(S.expr.replace(/^−/, "")) ? show(v) : (lastNum() === S.expr ? S.expr : show(v)); } catch (e) { main = lastNum() || "…"; } }
+  rs.textContent = main; rs.classList.toggle("er", er);
+  const m = $("#mi"); if (m) m.textContent = MEM ? "M = " + show(MEM) : t("tapcopy");
+}
+function histHtml(){
+  return HIS.length ? HIS.map((h, i) => `<div class="hi" data-h="${i}"><span>${esc(h.e)}</span><b>${esc(show(parseFloat(h.r.replace("−", "-"))))}</b></div>`).join("") + `<div class="row"><button class="btn alt sm" id="hc" type="button">${esc(t("clr"))}</button></div>` : `<p class="mut">${esc(t("nohist"))}</p>`;
+}
+function render(){
+  const K = (k, c, label) => { const lab = label || (k.length > 1 && k.endsWith("(") ? k.slice(0, -1) : k); return `<button type="button" class="k ${c || ""}" data-k="${esc(k)}" aria-label="${esc(lab)}">${esc(lab)}</button>`; };
+  const sci = SCI ? `<div class="sci">${[["sin(", "fn"], ["cos(", "fn"], ["tan(", "fn"], ["ln(", "fn"], ["log(", "fn"], ["(", "fn"], [")", "fn"], ["π", "fn"], ["e", "fn"], ["^", "fn"], ["√(", "fn", "√"], ["x²", "fn"], ["1/x", "fn"], ["!", "fn"], ["DEG", "fn", DEG ? "DEG" : "RAD"]].map(([k, c, l]) => K(k, c, l)).join("")}</div>` : "";
+  $("#app").innerHTML = `<div class="tabs"><button class="tab ${!SCI ? "on" : ""}" id="m1" type="button">${esc(t("std"))}</button><button class="tab ${SCI ? "on" : ""}" id="m2" type="button">${esc(t("sci"))}</button></div>
+   <div class="disp"><div class="ex" id="ex"></div><div class="rs" id="rs" title="${esc(t("tapcopy"))}">0</div></div><div class="meta"><span class="mut small" id="mi"></span><button class="chip" id="hb" type="button">🕘 ${esc(t("hist"))}</button></div>
+   <div class="mems">${["MC", "MR", "M+", "M-"].map(k => K(k, "mm")).join("")}</div>${sci}
+   <div class="keys">${K("C", "cl")}${K("±", "op")}${K("%", "op")}${K("÷", "op")}${[7, 8, 9].map(n => K(String(n))).join("")}${K("×", "op")}${[4, 5, 6].map(n => K(String(n))).join("")}${K("−", "op")}${[1, 2, 3].map(n => K(String(n))).join("")}${K("+", "op")}${K("0")}${K(".")}${K("⌫", "op")}${K("=", "eq")}</div>
+   <div class="card" id="hp" style="display:none">${histHtml()}</div>`;
+  $("#m1").onclick = () => { SCI = false; lsSet("sci", false); render(); }; $("#m2").onclick = () => { SCI = true; lsSet("sci", true); render(); };
+  $$("[data-k]").forEach(b => b.onclick = () => { if (b.dataset.k === "DEG") { DEG = !DEG; lsSet("deg", DEG); b.textContent = DEG ? "DEG" : "RAD"; refresh(); } else press(b.dataset.k); });
+  $("#rs").onclick = () => { const v = $("#rs").textContent; if (v && !$("#rs").classList.contains("er")) { copyText(v.replace(/,/g, "")); toast(t("copied")); } };
+  $("#hb").onclick = () => { const h = $("#hp"); h.style.display = h.style.display === "none" ? "" : "none"; bindHist(); };
+  refresh();
+}
+function bindHist(){
+  $$("[data-h]").forEach(e => e.onclick = () => { const h = HIS[+e.dataset.h]; S = { expr: h.r, fresh: true, last: h.e + " =", res: parseFloat(h.r.replace("−", "-")), err: "" }; refresh(); window.scrollTo(0, 0); });
+  const c = $("#hc"); if (c) c.onclick = () => { HIS = []; lsSet("his", HIS); $("#hp").innerHTML = histHtml(); };
+}
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key;
+  const map = { "*": "×", "/": "÷", "-": "−", Enter: "=", "=": "=", Backspace: "⌫", Escape: "C", Delete: "C" };
+  if (/^[0-9]$/.test(k) || ".+^%!()".includes(k)) { e.preventDefault(); press(k); } else if (map[k]) { e.preventDefault(); press(map[k]); }
+});
+
+paintChrome(); render(); extras();
+</script>
+</body>
+</html>
