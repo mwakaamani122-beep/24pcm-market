@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<title>Kenya Salary Calculator</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#0f5132;--acc2:#1b7a4d;--on:#fff;--soft:#e6f3ec;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#14291f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+.ad,.sup{border-color:var(--acc)}
+.ad img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto}
+.adb{display:flex;gap:12px;align-items:center;margin:8px 0}
+.adb .em{font-size:38px;line-height:1;flex:0 0 auto}
+.adh{display:flex;justify-content:space-between;align-items:center}
+.adx{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.hero{background:var(--acc);color:var(--on);border-radius:18px;padding:16px;margin:12px 0}
+.hero .l{font-size:13px;opacity:.85}.hero .v{font:800 34px system-ui;line-height:1.15}
+.hero .s{font-size:13px;opacity:.9;margin-top:4px}
+.brk td:last-child,.brk th:last-child{text-align:right;white-space:nowrap}
+.brk tr.sum td{font-weight:800;border-top:2px solid var(--ink)}
+.brk tr.sub td{color:var(--mut);font-size:13px}
+details{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:10px 0;background:var(--card)}
+summary{font-weight:700;cursor:pointer;padding:4px 0}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;margin:8px 0}
+.chk input{width:auto}
+.bt{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">💼</span><h1 id="ttl">Kenya Salary Calculator</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<div id="extras" style="max-width:640px;margin:0 auto;padding:0 16px"></div>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "Kenya Salary Calculator", KEY = "sal", PWA = { icon: "💼", bg: "#0f5132", short: "Salary Calc" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", (navigator.language || "").toLowerCase().startsWith("sw") ? "sw" : "en");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature", spon: "Sponsored", supt: "This app is free. Can you help?", supm: "If it helps you, you can support the developer with KES 1 or 2. Send money to the number below. Sending up to KES 100 is free for you on M-PESA.", cpn: "Copy number", sent: "I sent it, thank you", later: "Not now", never: "Do not ask again", thanks: "Thank you so much! 🙏" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele", spon: "Tangazo", supt: "Programu hii ni ya bure. Unaweza kusaidia?", supm: "Ikikusaidia, unaweza kumsaidia msanidi kwa KES 1 au 2. Tuma pesa kwa namba iliyo hapa chini. Kutuma hadi KES 100 ni bure kwako kwenye M-PESA.", cpn: "Nakili namba", sent: "Nimetuma, asante", later: "Si sasa", never: "Usiulize tena", thanks: "Asante sana! 🙏" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+/* ---- Support card and sponsored ads (set from the 24PCM Market admin) ---- */
+const SLUG = "salary-calculator", FS_URL = "https://firestore.googleapis.com/v1/projects/pcm-control-panel/databases/(default)/documents/apps/";
+const SUP_DEF = { on: true, number: "0740185347", name: "Amani Mwaka", after: 4, days: 7, msg: "" };
+function fsVal(v){ if (!v) return null; if ("stringValue" in v) return v.stringValue; if ("integerValue" in v) return +v.integerValue; if ("doubleValue" in v) return v.doubleValue; if ("booleanValue" in v) return v.booleanValue; if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal); if ("mapValue" in v) { const o = {}; for (const k in (v.mapValue.fields || {})) o[k] = fsVal(v.mapValue.fields[k]); return o; } return null; }
+async function loadDoc(id){
+  try { const r = await fetch(FS_URL + id, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const j = await r.json(), o = {}; for (const k in (j.fields || {})) o[k] = fsVal(j.fields[k]); lsSet("doc" + id, o); return o; }
+  catch (e) { return lsGet("doc" + id, null); }
+}
+const safeUrl = u => { u = String(u || "").trim(); return /^(https?:\/\/|tel:)/i.test(u) ? u : ""; };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+async function extras(){
+  const box = $("#extras"); if (!box || location.search.includes("noads")) return;
+  try { if (!sessionStorage.getItem(KEY + "_s")) { sessionStorage.setItem(KEY + "_s", "1"); lsSet("uses", (lsGet("uses", 0) || 0) + 1); } } catch (e) { /* ignore */ }
+  const [sup, adsDoc] = await Promise.all([loadDoc("_support"), loadDoc("_ads")]);
+  let html = "", ad = null;
+  const ads = ((adsDoc || {}).items || []).filter(a => a && a.on !== false && safeUrl(a.url) && (a.title || a.text) && (!a.start || a.start <= todayIso()) && (!a.end || a.end >= todayIso()) && (!a.apps || !a.apps.length || a.apps.includes("all") || a.apps.includes(SLUG)));
+  if (ads.length) { const n = lsGet("adn", 0) || 0; lsSet("adn", n + 1); ad = ads[n % ads.length]; }
+  const S = Object.assign({}, SUP_DEF, sup || {}), uses = lsGet("uses", 0) || 0, last = lsGet("sup_last", 0) || 0;
+  const showSup = S.on !== false && !lsGet("sup_no", false) && uses >= (+S.after || 4) && Date.now() - last >= (+S.days || 7) * 864e5 && /^\d{9,12}$/.test(String(S.number).replace(/\D/g, ""));
+  if (ad) html += `<div class="card ad"><div class="adh"><span class="chip">${esc(t("spon"))}</span><button class="adx" id="adx" type="button" aria-label="close">×</button></div><div class="adb">${/^https:\/\//i.test(ad.img || "") ? `<img src="${esc(ad.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="em">${esc(ad.icon || "📣")}</span>`}<div style="min-width:0"><b>${esc(ad.title || "")}</b><p class="mut small" style="margin:2px 0 0">${esc(ad.text || "")}</p></div></div><a class="btn sm" target="_blank" rel="noopener sponsored" href="${esc(safeUrl(ad.url))}">${esc(ad.btn || "Open")}</a></div>`;
+  if (showSup) html += `<div class="card sup"><b>❤️ ${esc(t("supt"))}</b><p class="small" style="margin:6px 0">${esc(S.msg || t("supm"))}</p><p class="code" style="font-size:18px;margin:6px 0">${esc(S.number)}${S.name ? " · " + esc(S.name) : ""}</p><div class="row"><button class="btn sm" id="sp1" type="button">📋 ${esc(t("cpn"))}</button><button class="btn sm alt" id="sp2" type="button">${esc(t("sent"))}</button></div><div class="row" style="margin-top:0"><button class="btn sm alt" id="sp3" type="button">${esc(t("later"))}</button><button class="btn sm alt" id="sp4" type="button">${esc(t("never"))}</button></div></div>`;
+  box.innerHTML = html;
+  const ax = $("#adx"); if (ax) ax.onclick = () => ax.closest(".ad").remove();
+  const hide = () => { const c = $(".sup"); if (c) c.remove(); };
+  if (showSup) {
+    $("#sp1").onclick = () => copyText(String(S.number));
+    $("#sp2").onclick = () => { lsSet("sup_last", Date.now() + 21 * 864e5); hide(); toast(t("thanks")); };
+    $("#sp3").onclick = () => { lsSet("sup_last", Date.now()); hide(); };
+    $("#sp4").onclick = () => { lsSet("sup_no", true); hide(); };
+  }
+}
+
+TT = {
+ en: { tag: "Work out take-home pay in Kenya: PAYE, NSSF, SHIF and the housing levy. Free estimate, works offline.", gn: "Gross to net", ng: "Net to gross", ab: "Rates and notes",
+  gross: "Monthly gross pay (KES)", grossh: "Salary and taxable allowances before deductions", net: "Pay you want to take home (KES)", neth: "The amount you want to receive after deductions", opts: "Options",
+  nssf: "NSSF (6%)", shif: "SHIF (2.75%)", ahl: "Housing levy (1.5%)", pen: "Your own pension contribution (KES a month, optional)", ins: "Insurance premiums (KES a month, optional)", insh: "Life, education or health policy. Gives 15% tax relief.",
+  takehome: "Take-home pay", needgross: "Gross pay needed", per: "per month", year: "per year", of: "of gross", rows: "How it is worked out",
+  r_gross: "Gross pay", r_nssf: "NSSF (yours)", r_shif: "SHIF", r_ahl: "Housing levy", r_pen: "Your pension", r_tax: "Taxable pay", r_pbr: "Tax before relief", r_per: "Personal relief", r_ins: "Insurance relief", r_paye: "PAYE tax", r_net: "Take-home pay",
+  emp: "Your employer also pays", e_nssf: "NSSF (employer)", e_ahl: "Housing levy (employer)", e_tot: "Total cost to employer", need: "Type an amount to see the result.", share: "Share result", copy: "Copy", copied: "Copied", mysal: "My salary estimate",
+  abrates: "Rates used", abnote: "This is an estimate. Your payslip may differ because of other allowances, benefits or employer rules. Confirm with your employer or KRA.", chk: "Rates last checked: December 2026.", src: "Sources: KRA PAYE brochure 2026/27, PwC Finance Act 2026 alert, NSSF 2026 rates notice.",
+  band: "Monthly PAYE bands", b1: "First 24,000", b2: "Next 8,333", b3: "Next 467,667", b4: "Next 300,000", b5: "Above 800,000", pr: "Personal relief: KES 2,400 a month. Insurance relief: 15% of premiums, up to KES 5,000 a month.",
+  nssfn: "NSSF: 6% of pay up to KES 108,000, so the most you pay is KES 6,480 a month (the employer pays the same).", shifn: "SHIF: 2.75% of gross pay, at least KES 300 a month, no upper limit.", ahln: "Housing levy: 1.5% of gross pay (the employer pays 1.5% too).", dedn: "NSSF, SHIF, the housing levy and pension (up to KES 30,000) are taken off before tax is worked out.", fa: "The Finance Act 2026 did not change the PAYE bands." },
+ sw: { tag: "Kokotoa mshahara unaobaki mkononi Kenya: PAYE, NSSF, SHIF na ushuru wa nyumba. Makadirio ya bure, yanafanya kazi bila intaneti.", gn: "Jumla hadi halisi", ng: "Halisi hadi jumla", ab: "Viwango na maelezo",
+  gross: "Mshahara wa jumla kwa mwezi (KES)", grossh: "Mshahara na posho zinazotozwa kodi kabla ya makato", net: "Mshahara unaotaka upokee (KES)", neth: "Kiasi unachotaka kupokea baada ya makato", opts: "Chaguo",
+  nssf: "NSSF (6%)", shif: "SHIF (2.75%)", ahl: "Ushuru wa nyumba (1.5%)", pen: "Mchango wako wa pensheni (KES kwa mwezi, si lazima)", ins: "Malipo ya bima (KES kwa mwezi, si lazima)", insh: "Bima ya maisha, elimu au afya. Inatoa nafuu ya kodi ya 15%.",
+  takehome: "Mshahara unaobaki", needgross: "Mshahara wa jumla unaohitajika", per: "kwa mwezi", year: "kwa mwaka", of: "ya jumla", rows: "Jinsi inavyokokotolewa",
+  r_gross: "Mshahara wa jumla", r_nssf: "NSSF (yako)", r_shif: "SHIF", r_ahl: "Ushuru wa nyumba", r_pen: "Pensheni yako", r_tax: "Mshahara unaotozwa kodi", r_pbr: "Kodi kabla ya nafuu", r_per: "Nafuu ya kibinafsi", r_ins: "Nafuu ya bima", r_paye: "Kodi ya PAYE", r_net: "Mshahara unaobaki",
+  emp: "Mwajiri wako pia analipa", e_nssf: "NSSF (mwajiri)", e_ahl: "Ushuru wa nyumba (mwajiri)", e_tot: "Gharama yote kwa mwajiri", need: "Andika kiasi ili kuona matokeo.", share: "Shiriki matokeo", copy: "Nakili", copied: "Imenakiliwa", mysal: "Makadirio ya mshahara wangu",
+  abrates: "Viwango vilivyotumika", abnote: "Haya ni makadirio. Hati yako ya mshahara inaweza kutofautiana kwa sababu ya posho nyingine, marupurupu au kanuni za mwajiri. Thibitisha na mwajiri wako au KRA.", chk: "Viwango vilikaguliwa mwisho: Desemba 2026.", src: "Vyanzo: kijitabu cha KRA PAYE 2026/27, tahadhari ya PwC kuhusu Finance Act 2026, notisi ya viwango vya NSSF 2026.",
+  band: "Makundi ya PAYE kwa mwezi", b1: "Ya kwanza 24,000", b2: "Inayofuata 8,333", b3: "Inayofuata 467,667", b4: "Inayofuata 300,000", b5: "Zaidi ya 800,000", pr: "Nafuu ya kibinafsi: KES 2,400 kwa mwezi. Nafuu ya bima: 15% ya malipo, hadi KES 5,000 kwa mwezi.",
+  nssfn: "NSSF: 6% ya mshahara hadi KES 108,000, kwa hivyo unalipa zaidi KES 6,480 kwa mwezi (mwajiri analipa sawa).", shifn: "SHIF: 2.75% ya mshahara wa jumla, angalau KES 300 kwa mwezi, hakuna kikomo cha juu.", ahln: "Ushuru wa nyumba: 1.5% ya mshahara wa jumla (mwajiri pia analipa 1.5%).", dedn: "NSSF, SHIF, ushuru wa nyumba na pensheni (hadi KES 30,000) hutolewa kabla ya kodi kukokotolewa.", fa: "Finance Act 2026 haikubadilisha makundi ya PAYE." }
+};
+const BANDS = [[24000, .10], [8333, .25], [467667, .30], [300000, .325], [Infinity, .35]];
+const R = { nssf: .06, uel: 108000, shif: .0275, shifMin: 300, ahl: .015, relief: 2400, penCap: 30000, insRate: .15, insCap: 5000 };
+const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+const num = v => { const x = parseFloat(String(v == null ? "" : v).replace(/,/g, "")); return isFinite(x) && x > 0 ? x : 0; };
+const fmt = n => Number(n).toLocaleString("en-KE", { minimumFractionDigits: Math.abs(n % 1) > 1e-9 ? 2 : 0, maximumFractionDigits: 2 });
+let TAB = lsGet("tab", "gn"), ST = Object.assign({ g: "", n: "", pen: "", ins: "", nssf: true, shif: true, ahl: true }, lsGet("st", {})), LAST = null;
+function taxOf(x){ let left = x, tax = 0; for (const [w, r] of BANDS) { const a = Math.min(left, w); if (a <= 0) break; tax += a * r; left -= a; } return tax; }
+function calc(gross, o){
+  gross = r2(gross);
+  const nssf = o.nssf ? r2(R.nssf * Math.min(gross, R.uel)) : 0, shif = o.shif && gross > 0 ? r2(Math.max(R.shifMin, R.shif * gross)) : 0, ahl = o.ahl ? r2(R.ahl * gross) : 0, pen = Math.min(num(o.pen), R.penCap);
+  const penDed = Math.min(nssf + pen, R.penCap), taxable = Math.max(0, r2(gross - penDed - shif - ahl)), pbr = r2(taxOf(taxable)), per = gross > 0 ? Math.min(R.relief, pbr) : 0;
+  const ins = Math.min(R.insCap, r2(R.insRate * num(o.ins))), insR = Math.min(ins, r2(pbr - per)), paye = Math.max(0, r2(pbr - per - insR)), net = r2(gross - paye - nssf - shif - ahl - pen);
+  return { gross, nssf, shif, ahl, pen, taxable, pbr, per, insR, paye, net, eNssf: nssf, eAhl: o.ahl ? ahl : 0 };
+}
+function grossFor(target, o){
+  let lo = target, hi = Math.max(target * 3, 1000); let g = 0;
+  for (let k = 0; k < 40 && calc(hi, o).net < target; k++) hi *= 2;
+  for (let k = 0; k < 70; k++) { const mid = (lo + hi) / 2; if (calc(mid, o).net < target) lo = mid; else hi = mid; }
+  g = r2(hi); return g;
+}
+function rowsHtml(c){
+  const row = (k, v, cls) => `<tr class="${cls || ""}"><td>${esc(t(k))}</td><td>${esc(v)}</td></tr>`;
+  return `<table class="brk"><tbody>${row("r_gross", fmt(c.gross), "sum")}${c.nssf ? row("r_nssf", "-" + fmt(c.nssf)) : ""}${c.shif ? row("r_shif", "-" + fmt(c.shif)) : ""}${c.ahl ? row("r_ahl", "-" + fmt(c.ahl)) : ""}${c.pen ? row("r_pen", "-" + fmt(c.pen)) : ""}
+   ${row("r_tax", fmt(c.taxable), "sub")}${row("r_pbr", fmt(c.pbr), "sub")}${row("r_per", "-" + fmt(c.per), "sub")}${c.insR ? row("r_ins", "-" + fmt(c.insR), "sub") : ""}${row("r_paye", c.paye ? "-" + fmt(c.paye) : "0")}${row("r_net", fmt(c.net), "sum")}</tbody></table>`;
+}
+function resultHtml(c, title){
+  LAST = c; const pct = c.gross ? Math.round(c.net / c.gross * 1000) / 10 : 0;
+  return `<div class="hero"><div class="l">${esc(title.l)}</div><div class="v">KES ${esc(fmt(title.v))}</div><div class="s">${esc(t("per"))} · ${esc(fmt(r2(title.v * 12)))} ${esc(t("year"))}</div><div class="s">${esc(t("takehome"))}: ${pct}% ${esc(t("of"))}</div></div>
+   <div class="card"><h2>${esc(t("rows"))}</h2>${rowsHtml(c)}</div>
+   <div class="card"><h3 style="margin-top:0">${esc(t("emp"))}</h3><div class="bt"><span>${esc(t("e_nssf"))}</span><b>${esc(fmt(c.eNssf))}</b></div><div class="bt"><span>${esc(t("e_ahl"))}</span><b>${esc(fmt(c.eAhl))}</b></div><div class="bt"><span>${esc(t("e_tot"))}</span><b>${esc(fmt(r2(c.gross + c.eNssf + c.eAhl)))}</b></div></div>
+   <div class="row"><button class="btn" id="sh" type="button">📤 ${esc(t("share"))}</button><button class="btn alt" id="cp" type="button">📋 ${esc(t("copy"))}</button></div><p class="mut small">${esc(t("abnote"))}</p>`;
+}
+function shareText(c){
+  return t("mysal") + "\n" + t("r_gross") + ": KES " + fmt(c.gross) + "\n" + (c.nssf ? "NSSF: " + fmt(c.nssf) + "\n" : "") + (c.shif ? "SHIF: " + fmt(c.shif) + "\n" : "") + (c.ahl ? t("r_ahl") + ": " + fmt(c.ahl) + "\n" : "") + "PAYE: " + fmt(c.paye) + "\n*" + t("takehome") + ": KES " + fmt(c.net) + "*\n" + location.href.split("?")[0];
+}
+function optHtml(){
+  return `<details><summary>${esc(t("opts"))}</summary><label class="chk"><input type="checkbox" data-o="nssf" ${ST.nssf ? "checked" : ""}> ${esc(t("nssf"))}</label><label class="chk"><input type="checkbox" data-o="shif" ${ST.shif ? "checked" : ""}> ${esc(t("shif"))}</label><label class="chk"><input type="checkbox" data-o="ahl" ${ST.ahl ? "checked" : ""}> ${esc(t("ahl"))}</label>
+   <label for="pn">${esc(t("pen"))}</label><input id="pn" inputmode="decimal" value="${esc(ST.pen)}"><label for="in">${esc(t("ins"))}</label><input id="in" inputmode="decimal" value="${esc(ST.ins)}"><p class="mut small">${esc(t("insh"))}</p></details>`;
+}
+function out(){
+  const o = ST;
+  if (TAB === "gn") { const g = num(ST.g); if (!g) { LAST = null; return `<div class="note">${esc(t("need"))}</div>`; } const c = calc(g, o); return resultHtml(c, { l: t("takehome"), v: c.net }); }
+  const n = num(ST.n); if (!n) { LAST = null; return `<div class="note">${esc(t("need"))}</div>`; } const g = grossFor(n, o), c = calc(g, o); return resultHtml(c, { l: t("needgross"), v: c.gross });
+}
+function abHtml(){
+  const r = (a, b) => `<div class="bt"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
+  return `<div class="card"><h2>${esc(t("band"))}</h2>${r(t("b1"), "10%")}${r(t("b2"), "25%")}${r(t("b3"), "30%")}${r(t("b4"), "32.5%")}${r(t("b5"), "35%")}<p class="small mut">${esc(t("pr"))}</p><p class="small mut">${esc(t("fa"))}</p></div>
+  <div class="card"><h2>${esc(t("abrates"))}</h2><p class="small">${esc(t("nssfn"))}</p><p class="small">${esc(t("shifn"))}</p><p class="small">${esc(t("ahln"))}</p><p class="small">${esc(t("dedn"))}</p></div>
+  <div class="card"><p class="small mut" style="margin:0 0 6px">${esc(t("abnote"))}</p><p class="small mut" style="margin:0 0 6px">${esc(t("chk"))}</p><p class="small mut" style="margin:0">${esc(t("src"))}</p></div>`;
+}
+function upd(){
+  lsSet("st", ST); const o = $("#out"); if (!o) return; o.innerHTML = out();
+  const sh = $("#sh"); if (sh) sh.onclick = () => { if (LAST) window.open("https://wa.me/?text=" + encodeURIComponent(shareText(LAST)), "_blank", "noopener"); };
+  const cp = $("#cp"); if (cp) cp.onclick = () => { if (LAST) { copyText(shareText(LAST)); toast(t("copied")); } };
+}
+function render(){
+  const tabs = [["gn", "💼", t("gn")], ["ng", "🔄", t("ng")], ["ab", "ℹ️", t("ab")]];
+  let body;
+  if (TAB === "gn") body = `<div class="card"><label for="gi" style="margin-top:0">${esc(t("gross"))}</label><input id="gi" inputmode="decimal" placeholder="${esc(t("grossh"))}" value="${esc(ST.g)}">${optHtml()}</div><div id="out"></div>`;
+  else if (TAB === "ng") body = `<div class="card"><label for="ni" style="margin-top:0">${esc(t("net"))}</label><input id="ni" inputmode="decimal" placeholder="${esc(t("neth"))}" value="${esc(ST.n)}">${optHtml()}</div><div id="out"></div>`;
+  else body = abHtml();
+  $("#app").innerHTML = `<p class="mut" style="margin:0 0 8px">${esc(t("tag"))}</p><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>${body}`;
+  $$("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; lsSet("tab", TAB); render(); });
+  if (TAB === "ab") return;
+  const gi = $("#gi"), ni = $("#ni"); if (gi) gi.oninput = e => { ST.g = e.target.value; upd(); }; if (ni) ni.oninput = e => { ST.n = e.target.value; upd(); };
+  $$("[data-o]").forEach(e => e.oninput = () => { ST[e.dataset.o] = e.checked; upd(); });
+  $("#pn").oninput = e => { ST.pen = e.target.value; upd(); }; $("#in").oninput = e => { ST.ins = e.target.value; upd(); };
+  upd();
+}
+
+paintChrome(); render(); extras();
+</script>
+</body>
+</html>
