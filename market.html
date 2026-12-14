@@ -165,7 +165,7 @@ const usedMs = id => (lsGet("pcm_demo_used", {})[id] || 0);
 const addUsed = (id, ms) => { const u = lsGet("pcm_demo_used", {}); u[id] = (u[id] || 0) + ms; lsSet("pcm_demo_used", u); };
 
 let payInfo = { number: "0740185347", name: "" };
-let ledger = [], ledgerOk = true, wFrom = "", wTo = "", msgTpl = {}, freeApps = { items: [] }, links = { items: [] }, apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
+let ledger = [], ledgerOk = true, wFrom = "", wTo = "", msgTpl = {}, freeApps = { items: [] }, adsDoc = { items: [] }, supDoc = {}, fcat = "All", links = { items: [] }, apps = [], isAdmin = false, adminTab = "overview", cache = { sessions: [], requests: [], codes: [], agreements: [] };
 
 // ---------- routing ----------
 const isAdminRoute = () => location.hash === "#admin";
@@ -177,6 +177,8 @@ async function loadApps(){
     const snap = await getDocs(collection(db, "apps"));
     links = (snap.docs.find(d => d.id === "_links")?.data()) || { items: [] };
     freeApps = (snap.docs.find(d => d.id === "_free")?.data()) || { items: [] };
+    adsDoc = (snap.docs.find(d => d.id === "_ads")?.data()) || { items: [] };
+    supDoc = (snap.docs.find(d => d.id === "_support")?.data()) || {};
     msgTpl = (snap.docs.find(d => d.id === "_msgs")?.data() || {}).t || {};
     { const pi = snap.docs.find(d => d.id === "_pay")?.data(); if (pi) payInfo = { number: pi.number || payInfo.number, name: pi.name || "" }; }
     apps = snap.docs.filter(d => !d.id.startsWith("_")).map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
@@ -291,14 +293,19 @@ function renderLinks(){
   wireNav();
 }
 
+const FREE_CATS = ["Network", "Money", "Students", "Business", "Daily life", "Other"];
 function renderFree(){
-  const items = (freeApps.items || []).filter(x => x.url && x.name);
+  const all = (freeApps.items || []).filter(x => x.url && x.name), cats = [...new Set(all.map(x => (x.cat || "").trim()).filter(Boolean))];
+  if (fcat !== "All" && !cats.includes(fcat)) fcat = "All";
+  const items = fcat === "All" ? all : all.filter(x => (x.cat || "").trim() === fcat);
   $("#app").innerHTML = `<h2>Free apps</h2><p class="sub" style="margin-bottom:6px">Useful apps from 24PCM, free to use.</p>
+    ${cats.length >= 2 ? `<div class="chips" style="margin:0 0 12px">${["All", ...cats].map(c => `<button class="chip ${fcat === c ? "on" : ""}" data-fcat="${esc(c)}" type="button">${esc(c)}</button>`).join("")}</div>` : ""}
     ${items.length ? `<p class="pmeta" style="margin-bottom:12px">👆 Tap an app to see its details, reviews and share it.</p>` : ""}
     ${items.length ? items.map((x, i) => { const r = ratingOf(freeId(x)); return `<div class="card fcard" style="margin-bottom:10px;gap:10px"><div class="prow" data-free="${i}" style="padding:0"><div class="tile">${esc(x.icon || "🎁")}</div><div class="pinfo"><b>${esc(x.name)}<span class="freebadge">FREE</span></b><span class="pdesc">${esc(x.desc || "")}</span>${r.count ? `<span class="pmeta"><span class="rt">${r.avg.toFixed(1)} ★</span> (${r.count})</span>` : `<span class="pmeta">No reviews yet</span>`}</div><span style="color:var(--mut);font-size:22px">›</span></div>
       <div class="row" style="margin-top:0"><button class="alt" data-det="${i}" style="flex:1">ⓘ Details</button><button class="pill" data-inst="${i}" style="flex:1">⬇ Install</button><a class="pill" href="${esc(x.url)}" target="_blank" rel="noopener" style="flex:1;text-align:center">Open</a></div></div>`; }).join("")
       : `<div class="empty">Free apps are coming soon.<br><br><a href="#" id="custom3">Tell us what free app you need</a></div>`}
     <p class="sub" style="margin:26px 0 0;text-align:center">Need a free tool we don't have? <a href="#" id="custom4">Tell us</a></p>${navHtml()}`;
+  document.querySelectorAll("[data-fcat]").forEach(b => b.onclick = () => { fcat = b.dataset.fcat; renderFree(); });
   const c3 = $("#custom3"); if (c3) c3.onclick = e => { e.preventDefault(); customRequest(); };
   $("#custom4").onclick = e => { e.preventDefault(); customRequest(); };
   document.querySelectorAll("[data-free]").forEach(el => el.onclick = () => showFree(items[+el.dataset.free]));
@@ -653,10 +660,10 @@ const setupDone = c => SETUP.filter(([k]) => c.setup && c.setup[k]).length;
 
 async function renderAdmin(){
   await loadAdminData();
-  const tabs = [["overview","Overview"],["wallet","💰 Wallet"],["chat","💬 Chat"],["apps","Apps"],["requests","Requests"],["rent","🔁 Rent" + ((cache.rentReq || []).filter(x => x.status === "pending").length ? " (" + (cache.rentReq || []).filter(x => x.status === "pending").length + ")" : "")],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["free","Free apps"],["reviews","Reviews"],["links","Links"]];
+  const tabs = [["overview","Overview"],["wallet","💰 Wallet"],["chat","💬 Chat"],["apps","Apps"],["requests","Requests"],["rent","🔁 Rent" + ((cache.rentReq || []).filter(x => x.status === "pending").length ? " (" + (cache.rentReq || []).filter(x => x.status === "pending").length + ")" : "")],["codes","Codes"],["agreements","Agreements"],["clients","Client copy"],["free","Free apps"],["ads","📣 Ads"],["reviews","Reviews"],["links","Links"]];
   $("#app").innerHTML = `<div class="tabs">${tabs.map(([k, l]) => `<button data-t="${k}" class="${adminTab === k ? "on" : ""}">${l}</button>`).join("")}</div><div id="pane"></div>`;
   document.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { adminTab = b.dataset.t; renderAdmin(); });
-  ({ overview: paneOverview, wallet: paneWallet, apps: paneApps, requests: paneRequests, rent: paneRent, codes: paneCodes, agreements: paneAgreements, clients: paneClients, chat: paneChat, free: paneFree, reviews: paneReviews, links: paneLinks })[adminTab]();
+  ({ overview: paneOverview, wallet: paneWallet, apps: paneApps, requests: paneRequests, rent: paneRent, codes: paneCodes, agreements: paneAgreements, clients: paneClients, chat: paneChat, free: paneFree, ads: paneAds, reviews: paneReviews, links: paneLinks })[adminTab]();
 }
 
 function statusOf(a){
@@ -858,12 +865,13 @@ function paneReviews(){
 }
 
 function paneFree(){
-  let fa = (freeApps.items || []).map(x => ({ icon: x.icon || "🎁", name: x.name || "", url: x.url || "", desc: x.desc || "", details: x.details || "" }));
+  let fa = (freeApps.items || []).map(x => ({ icon: x.icon || "🎁", name: x.name || "", url: x.url || "", desc: x.desc || "", details: x.details || "", cat: x.cat || "" }));
   const draw = () => {
     $("#pane").innerHTML = `<p class="sub">Apps shown on the Free apps tab. The <b>short line</b> shows in the list. <b>About</b> is the long description on the app's page.</p>
       ${fa.map((x, i) => `<div class="card" style="margin-bottom:10px">
         <div class="row" style="margin-top:0;flex-wrap:nowrap"><input data-f="icon" data-i="${i}" value="${esc(x.icon)}" style="width:64px;text-align:center;font-size:22px"><input data-f="name" data-i="${i}" value="${esc(x.name)}" placeholder="App name"></div>
         <label>Link</label><input data-f="url" data-i="${i}" value="${esc(x.url)}" placeholder="https://...">
+        <label>Category (Network, Money, Students, Business, Daily life, or your own)</label><input data-f="cat" data-i="${i}" value="${esc(x.cat)}" list="fcats" maxlength="24" placeholder="e.g. Money"><datalist id="fcats">${FREE_CATS.map(c => `<option value="${c}">`).join("")}</datalist>
         <label>Short line (shown in the list)</label><input data-f="desc" data-i="${i}" value="${esc(x.desc)}" maxlength="120" placeholder="One short sentence">
         <label>About this app (long description, optional)</label><textarea data-f="details" data-i="${i}" rows="8" placeholder="Paste the full description here">${esc(x.details)}</textarea>
         <div class="row"><button class="danger" data-del="${i}">Remove</button></div></div>`).join("") || `<div class="empty">No free apps yet.</div>`}
@@ -871,7 +879,7 @@ function paneFree(){
       <p class="sub" style="margin-top:10px">Share link for this tab: <span class="code">${esc(baseUrl())}market.html?tab=free</span></p>`;
     document.querySelectorAll("[data-f]").forEach(el => el.oninput = () => { fa[+el.dataset.i][el.dataset.f] = el.value; });
     document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (confirm("Remove this app from the list?")) { fa.splice(+b.dataset.del, 1); draw(); } });
-    $("#fadd").onclick = () => { fa.push({ icon: "🎁", name: "", url: "", desc: "", details: "" }); draw(); window.scrollTo(0, document.body.scrollHeight); };
+    $("#fadd").onclick = () => { fa.push({ icon: "🎁", name: "", url: "", desc: "", details: "", cat: "" }); draw(); window.scrollTo(0, document.body.scrollHeight); };
     $("#frs").onclick = async () => {
       const items = [];
       for (const x of fa) {
@@ -879,9 +887,59 @@ function paneFree(){
         if (!name) return toast("Every app needs a name");
         if (!url || /\s/.test(url)) return toast("Check the link of " + name);
         if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-        items.push({ icon: x.icon.trim() || "🎁", name, url, desc: x.desc.trim(), details: x.details.trim() });
+        items.push({ icon: x.icon.trim() || "🎁", name, url, desc: x.desc.trim(), details: x.details.trim(), cat: (x.cat || "").trim() });
       }
       try { await setDoc(doc(db, "apps", "_free"), { items }); freeApps = { items }; toast("Free apps saved (" + items.length + ")"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
+    };
+  };
+  draw();
+}
+
+function paneAds(){
+  const freeSlug = x => ((String(x.url || "").match(/\/free\/([^/]+)\//) || [])[1]) || slug(x.name);
+  const fl = (freeApps.items || []).filter(x => x.name).map(x => ({ id: freeSlug(x), name: x.name }));
+  let ads = (adsDoc.items || []).map(a => ({ on: a.on !== false, icon: a.icon || "📣", title: a.title || "", text: a.text || "", img: a.img || "", btn: a.btn || "", url: a.url || "", apps: a.apps && a.apps.length ? a.apps : ["all"], start: a.start || "", end: a.end || "" }));
+  let sp = Object.assign({ on: true, number: payInfo.number || "0740185347", name: payInfo.name || "Amani Mwaka", after: 4, days: 7, msg: "" }, supDoc || {});
+  const okUrl = u => /^(https?:\/\/|tel:)/i.test(u);
+  const draw = () => {
+    $("#pane").innerHTML = `<div class="card" style="margin-bottom:12px"><b>❤️ Support ask</b><p class="sub" style="margin:6px 0">A small card in the free apps asking people to support you with KES 1 or 2. It shows after they have opened an app a few times, and it can be closed.</p>
+      <label>Show it</label><select id="s_on"><option value="1">Yes</option><option value="0">No</option></select>
+      <div class="row" style="margin:0"><div style="flex:1"><label>Pay-to number</label><input id="s_n" inputmode="numeric" value="${esc(sp.number)}"></div><div style="flex:1"><label>Name shown</label><input id="s_a" value="${esc(sp.name)}"></div></div>
+      <div class="row" style="margin:0"><div style="flex:1"><label>Show after how many uses</label><input id="s_u" inputmode="numeric" value="${esc(sp.after)}"></div><div style="flex:1"><label>Ask again after (days)</label><input id="s_d" inputmode="numeric" value="${esc(sp.days)}"></div></div>
+      <label>Your own message (optional, leave empty for the standard one)</label><textarea id="s_m" rows="3" maxlength="300">${esc(sp.msg)}</textarea>
+      <div class="row"><button id="s_save">Save support ask</button></div></div>
+    <p class="sub"><b>Ads.</b> Each ad shows as a "Sponsored" card at the bottom of the free apps you choose. One ad shows at a time and they take turns. Everything you type here can be seen by anyone who opens the apps, so do not put private notes here.</p>
+    ${ads.map((a, i) => `<div class="card" style="margin-bottom:10px">
+      <div class="row" style="margin-top:0;flex-wrap:nowrap"><input data-a="icon" data-i="${i}" value="${esc(a.icon)}" style="width:64px;text-align:center;font-size:22px"><input data-a="title" data-i="${i}" value="${esc(a.title)}" placeholder="Title, e.g. Mama Njeri Salon" maxlength="60"></div>
+      <label>Text (one or two lines)</label><textarea data-a="text" data-i="${i}" rows="2" maxlength="160">${esc(a.text)}</textarea>
+      <label>Picture link (optional, https only, shows instead of the icon)</label><input data-a="img" data-i="${i}" value="${esc(a.img)}" placeholder="https://...">
+      <div class="row" style="margin:0"><div style="flex:1"><label>Button text</label><input data-a="btn" data-i="${i}" value="${esc(a.btn)}" placeholder="Book on WhatsApp" maxlength="24"></div></div>
+      <label>Button link (a website, https://wa.me/2547... or tel:+2547...)</label><input data-a="url" data-i="${i}" value="${esc(a.url)}" placeholder="https://wa.me/2547...">
+      <div class="row" style="margin:0"><div style="flex:1"><label>Starts</label><input type="date" data-a="start" data-i="${i}" value="${esc(a.start)}"></div><div style="flex:1"><label>Ends</label><input type="date" data-a="end" data-i="${i}" value="${esc(a.end)}"></div></div>
+      <label>Show in</label><div class="chips" style="flex-wrap:wrap">${[{ id: "all", name: "All free apps" }, ...fl].map(f => `<button class="chip ${a.apps.includes(f.id) ? "on" : ""}" data-ap="${esc(f.id)}" data-i="${i}" type="button">${esc(f.name)}</button>`).join("")}</div>
+      <label>Status</label><select data-a="on" data-i="${i}"><option value="1" ${a.on ? "selected" : ""}>Running</option><option value="0" ${a.on ? "" : "selected"}>Paused</option></select>
+      <div class="row"><button class="danger" data-ad="${i}">Remove</button></div></div>`).join("") || `<div class="empty">No ads yet.</div>`}
+    <div class="row"><button class="alt" id="a_add">+ New ad</button><button id="a_save">Save ads</button></div>`;
+    $("#s_on").value = sp.on === false ? "0" : "1";
+    document.querySelectorAll("[data-a]").forEach(el => el.oninput = el.onchange = () => { const k = el.dataset.a; ads[+el.dataset.i][k] = k === "on" ? el.value === "1" : el.value; });
+    document.querySelectorAll("[data-ap]").forEach(b => b.onclick = () => { const a = ads[+b.dataset.i], id = b.dataset.ap; let set = new Set(a.apps); if (id === "all") set = new Set(["all"]); else { set.delete("all"); set.has(id) ? set.delete(id) : set.add(id); if (!set.size) set.add("all"); } a.apps = [...set]; draw(); });
+    document.querySelectorAll("[data-ad]").forEach(b => b.onclick = () => { if (confirm("Remove this ad?")) { ads.splice(+b.dataset.ad, 1); draw(); } });
+    $("#a_add").onclick = () => { ads.push({ on: true, icon: "📣", title: "", text: "", img: "", btn: "Open", url: "", apps: ["all"], start: "", end: "" }); draw(); window.scrollTo(0, document.body.scrollHeight); };
+    $("#s_save").onclick = async () => {
+      const num = $("#s_n").value.replace(/\D/g, ""); if (num.length < 9) return toast("Check the pay-to number");
+      const v = { on: $("#s_on").value === "1", number: num, name: $("#s_a").value.trim(), after: Math.max(1, Math.round(+$("#s_u").value || 4)), days: Math.max(1, Math.round(+$("#s_d").value || 7)), msg: $("#s_m").value.trim() };
+      try { await setDoc(doc(db, "apps", "_support"), v); sp = v; supDoc = v; toast("Support ask saved"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
+    };
+    $("#a_save").onclick = async () => {
+      const items = [];
+      for (const a of ads) {
+        if (!a.title.trim() && !a.text.trim()) continue;
+        if (!okUrl(a.url.trim())) return toast("Check the button link of " + (a.title || "an ad") + ". It must start with https:// or tel:");
+        if (a.img.trim() && !/^https:\/\//i.test(a.img.trim())) return toast("The picture link must start with https://");
+        if (a.start && a.end && a.end < a.start) return toast("The end date is before the start date for " + (a.title || "an ad"));
+        items.push({ on: a.on, icon: a.icon.trim() || "📣", title: a.title.trim(), text: a.text.trim(), img: a.img.trim(), btn: a.btn.trim() || "Open", url: a.url.trim(), apps: a.apps, start: a.start, end: a.end });
+      }
+      try { await setDoc(doc(db, "apps", "_ads"), { items }); adsDoc = { items }; toast("Ads saved (" + items.length + ")"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
     };
   };
   draw();
