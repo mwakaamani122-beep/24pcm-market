@@ -200,6 +200,7 @@ async function render(){
   if (wf && !window.__deepFree) { window.__deepFree = true; const x = (freeApps.items || []).find(i => slug(i.name) === wf); if (x) showFree(x, wr); }
   { const rq = new URLSearchParams(location.search).get("rent"), rcd = new URLSearchParams(location.search).get("renew");
     if (rq && !window.__deepRent) { window.__deepRent = true; const ra = apps.find(x => x.id === rq || (x.name || "").toLowerCase() === rq.toLowerCase()); if (ra) { rentApp(ra); if (rcd) { const el = document.querySelector("#rc"); if (el) el.value = rcd.toUpperCase(); } } } }
+  { const pq = new URLSearchParams(location.search).get("pass"), pk = new URLSearchParams(location.search).get("plan"); if (pq && !window.__deepPass) { window.__deepPass = true; const px = (freeApps.items || []).find(i => freeSlugOf(i) === pq); if (px) payFree(px, pk); } }
   if (want && !window.__deepDone) { window.__deepDone = true; const a = apps.find(x => x.id === want || (x.name || "").toLowerCase() === want.toLowerCase()); if (a) showDetails(a, wr); }
 }
 
@@ -301,7 +302,7 @@ function renderFree(){
   $("#app").innerHTML = `<h2>Free apps</h2><p class="sub" style="margin-bottom:6px">Useful apps from 24PCM, free to use.</p>
     ${cats.length >= 2 ? `<div class="chips" style="margin:0 0 12px">${["All", ...cats].map(c => `<button class="chip ${fcat === c ? "on" : ""}" data-fcat="${esc(c)}" type="button">${esc(c)}</button>`).join("")}</div>` : ""}
     ${items.length ? `<p class="pmeta" style="margin-bottom:12px">👆 Tap an app to see its details, reviews and share it.</p>` : ""}
-    ${items.length ? items.map((x, i) => { const r = ratingOf(freeId(x)); return `<div class="card fcard" style="margin-bottom:10px;gap:10px"><div class="prow" data-free="${i}" style="padding:0"><div class="tile">${esc(x.icon || "🎁")}</div><div class="pinfo"><b>${esc(x.name)}<span class="freebadge">FREE</span></b><span class="pdesc">${esc(x.desc || "")}</span>${r.count ? `<span class="pmeta"><span class="rt">${r.avg.toFixed(1)} ★</span> (${r.count})</span>` : `<span class="pmeta">No reviews yet</span>`}</div><span style="color:var(--mut);font-size:22px">›</span></div>
+    ${items.length ? items.map((x, i) => { const r = ratingOf(freeId(x)); return `<div class="card fcard" style="margin-bottom:10px;gap:10px"><div class="prow" data-free="${i}" style="padding:0"><div class="tile">${esc(x.icon || "🎁")}</div><div class="pinfo"><b>${esc(x.name)}<span class="freebadge">${passPlans(x).length ? "FREE TO TRY" : "FREE"}</span></b><span class="pdesc">${esc(x.desc || "")}</span>${passPlans(x).length ? `<span class="pmeta">🎟 Free ${passFree(x)} opens a day. Pass from ${esc(kes(passFrom(x)))}</span>` : ""}${r.count ? `<span class="pmeta"><span class="rt">${r.avg.toFixed(1)} ★</span> (${r.count})</span>` : `<span class="pmeta">No reviews yet</span>`}</div><span style="color:var(--mut);font-size:22px">›</span></div>
       <div class="row" style="margin-top:0"><button class="alt" data-det="${i}" style="flex:1">ⓘ Details</button><button class="pill" data-inst="${i}" style="flex:1">⬇ Install</button><a class="pill" href="${esc(x.url)}" target="_blank" rel="noopener" style="flex:1;text-align:center">Open</a></div></div>`; }).join("")
       : `<div class="empty">Free apps are coming soon.<br><br><a href="#" id="custom3">Tell us what free app you need</a></div>`}
     <p class="sub" style="margin:26px 0 0;text-align:center">Need a free tool we don't have? <a href="#" id="custom4">Tell us</a></p>${navHtml()}`;
@@ -449,13 +450,14 @@ function mountReviews(box, targetId, targetName){
 function showFree(x, toReviews){
   const id = freeId(x), r = ratingOf(id);
   const m = modal(`<div class="dhead"><div class="tile big">${esc(x.icon || "🎁")}</div><div><h2 style="margin:0">${esc(x.name)}</h2><span class="pmeta">Free app · 24PCM</span></div></div>
-    <div class="dstats"><div><b>${r.count ? r.avg.toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${r.count}</b><span>Reviews</span></div><div><b>Free</b><span>Price</span></div></div>
-    <div class="row" style="margin:10px 0"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="${esc(x.url)}" target="_blank" rel="noopener">Open app</a><button class="alt" id="f_in">⬇ Install</button><button class="alt" id="f_sh">Share</button></div>
+    <div class="dstats"><div><b>${r.count ? r.avg.toFixed(1) + " ★" : "New"}</b><span>Rating</span></div><div><b>${r.count}</b><span>Reviews</span></div><div><b>${passPlans(x).length ? "Free to try" : "Free"}</b><span>Price</span></div></div>
+    <div class="row" style="margin:10px 0"><a class="btn gold" style="background:var(--gold);color:#111;font-weight:700" href="${esc(x.url)}" target="_blank" rel="noopener">Open app</a><button class="alt" id="f_in">⬇ Install</button><button class="alt" id="f_sh">Share</button></div>${passPlans(x).length ? `<div class="note" style="margin:0 0 10px">🎟 <b>Free for ${passFree(x)} opens a day.</b> Then choose a pass: ${passPlans(x).map(([k, v]) => v[0] + " " + esc(kes(amt(x[v[2]])))).join(" · ")}.<div class="row" style="margin-top:6px"><button class="gold" id="f_ps">🎟 Get a pass</button></div></div>` : ""}
     ${(x.details || x.desc) ? `<b>About this app</b><div class="about" id="ab">${esc(x.details || x.desc)}</div><a href="#" id="rmore" style="display:none;font-size:14px">Read more</a>` : ""}
     <div id="rv" data-kind="free"></div><div class="row" style="margin-top:14px"><button class="alt" id="f_x">Close</button></div>`);
   m.querySelector("#f_x").onclick = () => m.remove();
   m.querySelector("#f_sh").onclick = () => shareFree(x);
   m.querySelector("#f_in").onclick = () => { m.remove(); installFree(x); };
+  { const ps = m.querySelector("#f_ps"); if (ps) ps.onclick = () => { m.remove(); payFree(x); }; }
   { const ab = m.querySelector("#ab"), rm = m.querySelector("#rmore"); if (ab && rm && ab.scrollHeight > ab.clientHeight + 4) { rm.style.display = "inline"; rm.onclick = e => { e.preventDefault(); ab.classList.toggle("open"); rm.textContent = ab.classList.contains("open") ? "Show less" : "Read more"; }; } }
   mountReviews(m.querySelector("#rv"), id, x.name);
   if (toReviews) setTimeout(() => m.querySelector("#rv").scrollIntoView({ behavior: "smooth" }), 200);
@@ -683,7 +685,7 @@ function paneOverview(){
     <div class="stat"><b>${sold}</b>Sold</div>
     <div class="stat" id="ovw" style="cursor:pointer"><b>${esc(kes(walletBalance()))}</b>💰 Wallet</div>
     <div class="stat"><b>${cache.codes.filter(c => c.status === "unused").length}</b>Unused codes</div>
-    <div class="stat"><b>${cache.codes.filter(c => c.status !== "revoked" && setupDone(c) < 5).length}</b>Setups pending</div></div>
+    <div class="stat"><b>${cache.codes.filter(c => c.status !== "revoked" && !c.hosted && setupDone(c) < 5).length}</b>Setups pending</div></div>
     <div class="tablewrap"><table><tr><th>App</th><th>Status</th><th>Testers</th><th>Demo starts</th><th>Requests</th><th>Owner</th></tr>
     ${apps.map(a => {
       const ss = cache.sessions.filter(s => s.appId === a.id);
@@ -865,13 +867,16 @@ function paneReviews(){
 }
 
 function paneFree(){
-  let fa = (freeApps.items || []).map(x => ({ icon: x.icon || "🎁", name: x.name || "", url: x.url || "", desc: x.desc || "", details: x.details || "", cat: x.cat || "" }));
+  let fa = (freeApps.items || []).map(x => ({ icon: x.icon || "🎁", name: x.name || "", url: x.url || "", desc: x.desc || "", details: x.details || "", cat: x.cat || "", pd: x.pd || "", pw: x.pw || "", pm: x.pm || "", fu: x.fu == null ? "" : x.fu }));
   const draw = () => {
     $("#pane").innerHTML = `<p class="sub">Apps shown on the Free apps tab. The <b>short line</b> shows in the list. <b>About</b> is the long description on the app's page.</p>
       ${fa.map((x, i) => `<div class="card" style="margin-bottom:10px">
         <div class="row" style="margin-top:0;flex-wrap:nowrap"><input data-f="icon" data-i="${i}" value="${esc(x.icon)}" style="width:64px;text-align:center;font-size:22px"><input data-f="name" data-i="${i}" value="${esc(x.name)}" placeholder="App name"></div>
         <label>Link</label><input data-f="url" data-i="${i}" value="${esc(x.url)}" placeholder="https://...">
         <label>Category (Network, Money, Students, Business, Daily life, or your own)</label><input data-f="cat" data-i="${i}" value="${esc(x.cat)}" list="fcats" maxlength="24" placeholder="e.g. Money"><datalist id="fcats">${FREE_CATS.map(c => `<option value="${c}">`).join("")}</datalist>
+        <label>🎟 Pass prices in KES (leave all empty to keep this app fully free)</label>
+        <div class="row" style="margin:0"><div style="flex:1"><label>1 day</label><input data-f="pd" data-i="${i}" value="${esc(x.pd)}" inputmode="numeric" placeholder="e.g. 5"></div><div style="flex:1"><label>1 week</label><input data-f="pw" data-i="${i}" value="${esc(x.pw)}" inputmode="numeric" placeholder="e.g. 20"></div><div style="flex:1"><label>1 month</label><input data-f="pm" data-i="${i}" value="${esc(x.pm)}" inputmode="numeric" placeholder="e.g. 60"></div></div>
+        <label>Free opens per day before a pass is needed</label><input data-f="fu" data-i="${i}" value="${esc(x.fu)}" inputmode="numeric" placeholder="3">
         <label>Short line (shown in the list)</label><input data-f="desc" data-i="${i}" value="${esc(x.desc)}" maxlength="120" placeholder="One short sentence">
         <label>About this app (long description, optional)</label><textarea data-f="details" data-i="${i}" rows="8" placeholder="Paste the full description here">${esc(x.details)}</textarea>
         <div class="row"><button class="danger" data-del="${i}">Remove</button></div></div>`).join("") || `<div class="empty">No free apps yet.</div>`}
@@ -879,7 +884,7 @@ function paneFree(){
       <p class="sub" style="margin-top:10px">Share link for this tab: <span class="code">${esc(baseUrl())}market.html?tab=free</span></p>`;
     document.querySelectorAll("[data-f]").forEach(el => el.oninput = () => { fa[+el.dataset.i][el.dataset.f] = el.value; });
     document.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { if (confirm("Remove this app from the list?")) { fa.splice(+b.dataset.del, 1); draw(); } });
-    $("#fadd").onclick = () => { fa.push({ icon: "🎁", name: "", url: "", desc: "", details: "", cat: "" }); draw(); window.scrollTo(0, document.body.scrollHeight); };
+    $("#fadd").onclick = () => { fa.push({ icon: "🎁", name: "", url: "", desc: "", details: "", cat: "", pd: "", pw: "", pm: "", fu: "" }); draw(); window.scrollTo(0, document.body.scrollHeight); };
     $("#frs").onclick = async () => {
       const items = [];
       for (const x of fa) {
@@ -887,7 +892,12 @@ function paneFree(){
         if (!name) return toast("Every app needs a name");
         if (!url || /\s/.test(url)) return toast("Check the link of " + name);
         if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-        items.push({ icon: x.icon.trim() || "🎁", name, url, desc: x.desc.trim(), details: x.details.trim(), cat: (x.cat || "").trim() });
+        const it = { icon: x.icon.trim() || "🎁", name, url, desc: x.desc.trim(), details: x.details.trim(), cat: (x.cat || "").trim() };
+        const pr = { pd: amt(x.pd), pw: amt(x.pw), pm: amt(x.pm) };
+        if (pr.pd > 1000 || pr.pw > 1000 || pr.pm > 1000) return toast("Check the pass prices of " + name);
+        for (const k in pr) if (pr[k] > 0) it[k] = pr[k];
+        if ((pr.pd || pr.pw || pr.pm)) it.fu = String(x.fu).trim() === "" ? 3 : Math.max(0, Math.min(50, Math.round(+x.fu) || 0));
+        items.push(it);
       }
       try { await setDoc(doc(db, "apps", "_free"), { items }); freeApps = { items }; toast("Free apps saved (" + items.length + ")"); } catch (e) { console.error(e); toast("Save failed (check rules)"); }
     };
@@ -1301,12 +1311,90 @@ async function rentStatus(mp){
   m.querySelector("#rs_x").onclick = () => { stop(); m.remove(); };
   draw(); timer = setInterval(() => { if (!document.body.contains(m)) return stop(); draw(); }, 10000);
 }
+
+// ---------- free app passes (pay small amounts for a day, week or month) ----------
+const PASS_P = { day: ["1 day", 1, "pd"], week: ["1 week", 7, "pw"], month: ["1 month", 30, "pm"] };
+const freeSlugOf = x => ((String(x.url || "").match(/\/free\/([^/]+)\//) || [])[1]) || slug(x.name);
+const passPlans = x => Object.entries(PASS_P).filter(([k, v]) => amt(x[v[2]]) > 0);
+const passFree = x => (x.fu == null || x.fu === "" || isNaN(+x.fu)) ? 3 : Math.max(0, Math.round(+x.fu));
+const passLink = (x, code) => x.url + (code ? (String(x.url).includes("?") ? "&" : "?") + "code=" + encodeURIComponent(code) : "");
+const passFrom = x => { const p = passPlans(x); return p.length ? Math.min(...p.map(([k, v]) => amt(x[v[2]]))) : 0; };
+function payFree(x, pre){
+  const plans = passPlans(x); if (!plans.length) return toast("This app is free");
+  const sl = freeSlugOf(x), aid = "free:" + sl;
+  const m = modal(`<h2 style="margin-top:0">🎟 Pass for ${esc(x.name)}</h2><p class="sub" style="margin:0 0 8px">Free for ${passFree(x)} opens a day. For unlimited use, get a pass for as long as you need.</p>
+    <div class="note" style="margin:0 0 10px"><b>Already have a code?</b> Paste it to open the app again. No new payment.<div class="row" style="margin-top:6px"><input id="pf_c" placeholder="PCM-XXXX-XXXX-XXXX" autocapitalize="characters" style="flex:1;min-width:0"><button class="alt" id="pf_cb" type="button">Open app</button></div><div class="sub" id="pf_cm" style="margin-top:4px"></div></div>
+    <label>1. Choose a pass</label><select id="pf_p">${plans.map(([k, v]) => `<option value="${k}" ${pre === k ? "selected" : ""}>${v[0]} · ${esc(kes(amt(x[v[2]])))}</option>`).join("")}</select>
+    <div class="note" id="pf_pay" style="margin:10px 0"></div>
+    <label>2. Your name or nickname</label><input id="pf_n" maxlength="40">
+    <label>Your phone (optional)</label><input id="pf_ph" type="tel" inputmode="tel" placeholder="07..">
+    <label>3. M-Pesa code from your payment message</label><input id="pf_m" maxlength="10" autocapitalize="characters" placeholder="e.g. SHK4X7Y2AB" style="text-transform:uppercase;letter-spacing:1px">
+    <div class="row"><button class="gold" id="pf_s">Send my payment</button><button class="alt" id="pf_x">Cancel</button></div>`);
+  const cur = () => { const k = m.querySelector("#pf_p").value; return { k, days: PASS_P[k][1], amount: amt(x[PASS_P[k][2]]) }; };
+  const draw = () => { const c = cur(); m.querySelector("#pf_pay").innerHTML = `Pay <b>${esc(kes(c.amount))}</b> by M-Pesa to <b>${esc(payInfo.number)}</b>${payInfo.name ? " (<b>" + esc(payInfo.name) + "</b>)" : ""}, then fill in the boxes below.${c.amount <= 100 ? " Sending KES 100 or less on M-Pesa costs you nothing extra." : ""}`; };
+  m.querySelector("#pf_p").onchange = draw; draw();
+  m.querySelector("#pf_x").onclick = () => m.remove();
+  m.querySelector("#pf_cb").onclick = async () => {
+    const code = m.querySelector("#pf_c").value.trim().toUpperCase(), hm = m.querySelector("#pf_cm");
+    if (!code) { hm.textContent = "Paste your code first."; return; }
+    hm.textContent = "Checking…";
+    try {
+      const sn = await getDoc(doc(db, "codes", code));
+      if (!sn.exists()) { hm.textContent = "We could not find that code. Check it and try again."; return; }
+      const d = sn.data();
+      if (d.appId !== aid) { hm.innerHTML = "That code is for <b>" + esc(d.appName || "another app") + "</b>, not this app."; return; }
+      if (d.status === "revoked") { hm.textContent = "This code was cancelled. Please contact us on WhatsApp."; return; }
+      const end = d.endMs ? +d.endMs : (d.expiresAt ? endMsFor(d.expiresAt, 0) : 0);
+      if (end && end < Date.now()) { hm.innerHTML = "⏳ <b>This pass has ended.</b> Choose a pass below to continue."; return; }
+      location.href = passLink(x, code);
+    } catch (e) { console.error(e); hm.textContent = "Could not check. Check your internet and try again."; }
+  };
+  m.querySelector("#pf_s").onclick = async () => {
+    const c = cur(), v = id => m.querySelector(id).value.trim(), mp = v("#pf_m").toUpperCase();
+    if (!v("#pf_n")) return toast("Please enter your name");
+    if (!/^[A-Z0-9]{10}$/.test(mp)) return toast("The M-Pesa code has 10 letters and numbers");
+    const prov = genCode(), plan = c.k === "day" ? "days" : c.k;
+    const data = { appId: aid, appName: x.name + " (pass)", plan, days: c.days, amount: c.amount, name: v("#pf_n"), phone: v("#pf_ph"), gmail: "", business: "", deviceId, renewCode: "", mpesa: mp, provCode: prov, status: "pending", createdAt: serverTimestamp() };
+    try { await setDoc(doc(db, "rentReq", mp), data); }
+    catch (e) { console.error(e); return toast("That M-Pesa code was already sent, or the connection failed"); }
+    const until = dayVal(Date.now() + 864e5);
+    try {
+      await setDoc(doc(db, "codes", prov), { appId: aid, appName: x.name + " (pass)", buyer: v("#pf_n"), phone: v("#pf_ph"), expiresAt: until, endMs: endMsFor(until, 0), status: "unused", agreementId: "", devices: [], buyerGmail: "", note: "Provisional, pass request " + mp, setup: { gmail: true, firebase: true, owner: true, config: true, sent: true }, plan: "rent", period: plan, graceDays: 0, hosted: true, provisional: true, mpesa: mp, rentPaid: [], createdAt: serverTimestamp() });
+    } catch (e) { console.error(e); toast("Your request was sent. Your code will be ready after we confirm."); }
+    try { localStorage.setItem("pcm_passwait", mp); } catch (e) { /* ignore */ }
+    notifyAdmin("🎟 PASS paid: " + v("#pf_n") + " · " + x.name + " · " + PASS_P[c.k][0] + " · " + kes(c.amount) + " · M-Pesa " + mp);
+    m.remove(); passStatus(mp);
+  };
+}
+async function passStatus(mp){
+  const m = modal(`<h2 style="margin-top:0">Your pass</h2><div id="ps_b" class="sub">Checking…</div><div class="row"><button class="alt" id="ps_x">Close</button></div>`);
+  let timer; const stop = () => clearInterval(timer);
+  const draw = async () => {
+    let r; try { const sn = await getDoc(doc(db, "rentReq", mp)); r = sn.exists() ? sn.data() : null; } catch (e) { return; }
+    const box = m.querySelector("#ps_b"); if (!box) return stop();
+    if (!r) { box.textContent = "We could not find this request."; stop(); return; }
+    const x = (freeApps.items || []).find(i => freeSlugOf(i) === String(r.appId || "").slice(5)), code = r.code || r.provCode || "", link = x && code ? passLink(x, code) : "";
+    const open = link ? `<a class="btn alt" href="${esc(link)}">Open the app</a>` : "";
+    if (r.status === "approved") {
+      stop(); box.innerHTML = `<p style="margin:0 0 8px">✅ <b>Pass confirmed.</b> Your code:</p><p class="code" style="font-size:22px;margin:8px 0">${esc(code)}</p><p class="sub" style="margin:0 0 8px">Active until <b>${esc(r.until || "")}</b>. Keep this code. You need it if you open the app on another phone.</p><div class="row"><button class="gold" id="ps_c">Copy code</button>${open}</div>`;
+      try { localStorage.removeItem("pcm_passwait"); } catch (e) { /* ignore */ }
+    } else if (r.status === "rejected") {
+      stop(); box.innerHTML = `<p style="margin:0 0 6px">❌ We could not confirm this payment.</p><p class="sub">${esc(r.note || "Please check the M-Pesa code, or contact us on WhatsApp.")}</p>`;
+      try { localStorage.removeItem("pcm_passwait"); } catch (e) { /* ignore */ }
+    } else {
+      box.innerHTML = r.provCode ? `<p style="margin:0 0 6px">⏳ <b>We are checking your payment.</b> You can start using the app now:</p><p class="code" style="font-size:22px;margin:8px 0">${esc(r.provCode)}</p><p class="sub" style="margin:0 0 8px">This code works until tomorrow night while we confirm. After we confirm, it works for the full time you paid for. Same code.</p><div class="row"><button class="gold" id="ps_c">Copy code</button>${open}</div><p class="sub" style="margin-top:8px">M-Pesa code: <b>${esc(mp)}</b></p>` : `<p style="margin:0 0 6px">⏳ <b>Waiting for confirmation.</b></p><p class="sub">M-Pesa code: <b>${esc(mp)}</b></p>`;
+    }
+    const cb = box.querySelector("#ps_c"); if (cb) cb.onclick = () => { navigator.clipboard?.writeText(code); toast("Copied"); };
+  };
+  m.querySelector("#ps_x").onclick = () => { stop(); m.remove(); };
+  draw(); timer = setInterval(() => { if (!document.body.contains(m)) return stop(); draw(); }, 10000);
+}
 function rentBar(){
-  let mp = ""; try { mp = localStorage.getItem("pcm_rentwait") || ""; } catch (e) { /* ignore */ }
-  if (!mp || isAdmin || document.getElementById("rentbar")) return;
+  let mp = "", pw = ""; try { mp = localStorage.getItem("pcm_rentwait") || ""; pw = localStorage.getItem("pcm_passwait") || ""; } catch (e) { /* ignore */ }
+  if ((!mp && !pw) || isAdmin || document.getElementById("rentbar")) return;
   const d = document.createElement("div"); d.id = "rentbar";
   d.style.cssText = "position:fixed;left:8px;right:8px;bottom:70px;z-index:90;background:#1d3a66;color:#fff;border-radius:12px;padding:10px 12px;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)";
-  d.textContent = "🔁 Your rent request is waiting. Tap to check it."; d.onclick = () => { d.remove(); rentStatus(mp); };
+  d.textContent = mp ? "🔁 Your rent request is waiting. Tap to check it." : "🎟 Your pass request is waiting. Tap to check it."; d.onclick = () => { d.remove(); mp ? rentStatus(mp) : passStatus(pw); };
   document.body.appendChild(d);
 }
 setTimeout(rentBar, 1800);
@@ -1384,10 +1472,11 @@ async function createRentCode(r, amount, appUrl){
   return { code, until };
 }
 async function extendRentCode(c, r, amount){
-  const days = r.days || RENT_P[r.plan][1], t0 = new Date(dayVal() + "T00:00:00").getTime(), e0 = c.expiresAt ? new Date(c.expiresAt + "T00:00:00").getTime() : 0, until = dayVal(Math.max(t0, e0) + days * 864e5);
+  const isPass = String(c.appId || "").startsWith("free:"), grace = isPass ? 0 : RENT_GRACE;
+  const days = r.days || RENT_P[r.plan][1], t0 = new Date(dayVal() + "T00:00:00").getTime(), e0 = c.expiresAt ? new Date(c.expiresAt + "T00:00:00").getTime() : 0, until = dayVal((isPass && c.provisional ? t0 : Math.max(t0, e0)) + days * 864e5);
   const entry = { at: Date.now(), amount, days, period: r.plan };
-  const hp = c.hosted ? { endMs: endMsFor(until, RENT_GRACE), provisional: false } : {};
-  await updateDoc(doc(db, "codes", c.id), { expiresAt: until, plan: "rent", period: r.plan, graceDays: RENT_GRACE, rentPaid: [...(c.rentPaid || []), entry], ...hp });
+  const hp = c.hosted ? { endMs: endMsFor(until, grace), provisional: false } : {};
+  await updateDoc(doc(db, "codes", c.id), { expiresAt: until, plan: "rent", period: r.plan, graceDays: grace, rentPaid: [...(c.rentPaid || []), entry], ...hp });
   Object.assign(c, { expiresAt: until, plan: "rent", rentPaid: [...(c.rentPaid || []), entry], ...hp });
   await rentLedger(c, amount, days, r.plan);
   return { code: c.id, until };
@@ -1409,7 +1498,7 @@ function confirmRent(r){
       await updateDoc(doc(db, "rentReq", r.id), { status: "approved", code: out.code, until: out.until, appUrl: link, confirmedAt: Date.now() });
       m.remove(); renderAdmin();
       let ph = String(r.phone || "").replace(/\D/g, ""); if (ph.startsWith("0")) ph = "254" + ph.slice(1);
-      const ap = apps.find(x => x.id === r.appId), hl = link || ((renew ? renew.hosted : true) && ap ? appLink(ap) : "");
+      const ap = apps.find(x => x.id === r.appId), fpx = String(r.appId || "").startsWith("free:") ? (freeApps.items || []).find(i => freeSlugOf(i) === String(r.appId).slice(5)) : null, hl = fpx ? passLink(fpx, out.code) : (link || ((renew ? renew.hosted : true) && ap ? appLink(ap) : ""));
       const msg = `Hello ${r.name}, your payment is confirmed. Your code for ${r.appName}: ${out.code}. Active until ${out.until}.` + (hl ? ` Open: ${hl}` : " We will send your app link shortly.") + " — 24PCM";
       modal(`<h2 style="margin-top:0">Confirmed ✓</h2><p class="sub">Code <b class="code">${esc(out.code)}</b>, active until <b>${esc(out.until)}</b>. It already shows on the customer's screen.${renew || out.hosted ? " Nothing else to set up." : " Next: create their Firebase and app copy (see the Codes tab setup list)."}</p>
         <div class="row">${ph ? `<a class="btn gold" target="_blank" href="https://wa.me/${ph}?text=${encodeURIComponent(msg)}">Also send on WhatsApp</a>` : ""}<button class="alt" id="cd">Close</button></div>`).querySelector("#cd").onclick = e => e.target.closest(".modal").remove();
