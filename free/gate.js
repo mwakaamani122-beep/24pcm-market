@@ -63,7 +63,9 @@
     const d = await loadDoc("_free");
     ITEM = ((d && d.items) || []).find(i => String(i.url || "").includes("/free/" + SLUG + "/")) || null;
     [["day", ITEM && +ITEM.pd], ["week", ITEM && +ITEM.pw], ["month", ITEM && +ITEM.pm]].forEach(([k, v]) => { if (v > 0) prices.push([k, v]); });
+    window.PCMGate = { plans: () => prices.slice(), fetchCode, go: goMarket, ready: true }; try { window.dispatchEvent(new Event("pcmgate")); } catch (e) { /* ignore */ }
     if (qc) { try { q.delete("code"); const s = q.toString(); history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) { /* ignore */ } const r = await fetchCode(qc); if (r.ok) { lsSet("pass", { code: qc, end: r.end }); toast(g("thanks")); } else if (prices.length) { showWall(r.net ? g("net") : g(r.bad)); return; } }
+    if (window.GATE_SOFT) return;
     if (!prices.length) return;
     const P = lsGet("pass", null);
     if (P && P.end > Date.now()) {
