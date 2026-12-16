@@ -91,6 +91,7 @@ audio{width:100%;margin:8px 0}
   <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
 </footer>
 <div id="toast"></div>
+<script src="../voice-engine.js"></script>
 <script>
 const APP_NAME = "Script & Record", KEY = "srx", PWA = { icon: "🎙️", bg: "#3b1f4a", short: "Script Record" };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -185,9 +186,19 @@ TT = {
   h1: "Vidokezo vya rekodi nzuri", t1: "Rekodi kwenye chumba tulivu. Vitu laini kama kitanda au mapazia hupunguza mwangwi.", t2: "Shika simu umbali wa upana wa kiganja kutoka mdomoni, kidogo pembeni, ili pumzi isilete mlio.", t3: "Weka umbali ule ule kwa kazi nzima. Tumia vipokea sauti kusikiliza.", t4: "Soma maandishi yote mara moja kabla ya kurekodi. Weka alama kwenye maneno magumu kwenye maelezo ya matamshi.", t5: "Rekodi mstari, usikilize, kisha urudie kama haujakaa vizuri. Ni rahisi kurudia mstari mmoja.", t6: "Epuka feni, jenereta na kelele za barabarani. Zima arifa za simu.",
   h2: "Inavyofanya kazi", w1: "Bandika maandishi yaliyotafsiriwa, nayo yanakatwa kuwa mistari mifupi.", w2: "Rekodi kila mstari. Kila rekodi huhifadhiwa mtandaoni mara tu unaposimamisha.", w3: "Tengeneza sauti. Mistari huunganishwa kwa vipindi vya kimya, kisha unapakua faili moja.", w4: "Wateja bado hawawezi kuagiza kupitia studio hii. Wasanii na 24PCM wanaitumia kwa kazi wanazopokea." }
 };
+Object.assign(TT.en, { vo: "My voice", vtag: "Record your voice once. Customers can then pick it and hear any Swahili text read in your voice.",
+ vn: "Voice name", vnph: "e.g. Amani, warm male voice", vd: "Describe your voice (optional)", vdph: "e.g. Kenyan Swahili, calm, clear", vcon: "I agree that customers can use my recorded voice to read their texts.", vpub: "Published for customers", vsave: "Save details", vsaved: "Saved", vmiss: "Record all the main sounds first (sections 1 to 4).", vnocon: "Tick the permission box first.", vprog: "recorded", vsec: "Sections", vopen: "Open", vdone: "Section complete", 
+ vsay: "Say it clearly and calmly, about half a second, as if inside a word. Keep the same voice and speed for every sound.", vrec: "Record", vlisten: "Listening…", vstop: "Stop", vagain: "Record again", vnone: "I did not hear anything. Try again closer to the microphone.", vsvs: "Save this section online", vsvd: "Section saved online", vunsaved: "Not saved online yet", vnext: "Next sound", vprev: "Previous sound", vplay: "Play",
+ vtest: "Test my voice", vtxt: "Type Swahili text", vsp: "Speak it", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sounds not recorded yet, so some words were skipped or approximated:", vwait: "Working…", vload: "Loading your voice…", vback: "← Back to sections",
+ fw: "Customer free words per day", fwh: "Customers can make this many words of audio free each day. After that they need a pass.", fwsv: "Save free words" });
+Object.assign(TT.sw, { vo: "Sauti yangu", vtag: "Rekodi sauti yako mara moja. Wateja wataichagua na kusikia maandishi yoyote ya Kiswahili yakisomwa kwa sauti yako.",
+ vn: "Jina la sauti", vnph: "mf. Amani, sauti ya kiume tulivu", vd: "Elezea sauti yako (si lazima)", vdph: "mf. Kiswahili cha Kenya, tulivu, wazi", vcon: "Nakubali wateja watumie sauti yangu iliyorekodiwa kusoma maandishi yao.", vpub: "Imechapishwa kwa wateja", vsave: "Hifadhi maelezo", vsaved: "Imehifadhiwa", vmiss: "Rekodi sauti zote kuu kwanza (sehemu 1 hadi 4).", vnocon: "Weka tiki kwenye kisanduku cha ruhusa kwanza.", vprog: "imerekodiwa", vsec: "Sehemu", vopen: "Fungua", vdone: "Sehemu imekamilika",
+ vsay: "Sema kwa uwazi na utulivu, takriban nusu sekunde, kana kwamba uko ndani ya neno. Tumia sauti na kasi ile ile kwa kila sauti.", vrec: "Rekodi", vlisten: "Inasikiliza…", vstop: "Simamisha", vagain: "Rekodi tena", vnone: "Sikusikia kitu. Jaribu tena ukiwa karibu na kipaza sauti.", vsvs: "Hifadhi sehemu hii mtandaoni", vsvd: "Sehemu imehifadhiwa mtandaoni", vunsaved: "Bado haijahifadhiwa mtandaoni", vnext: "Sauti inayofuata", vprev: "Sauti iliyopita", vplay: "Cheza",
+ vtest: "Jaribu sauti yangu", vtxt: "Andika maandishi ya Kiswahili", vsp: "Isome", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sauti ambazo bado hazijarekodiwa, kwa hiyo baadhi ya maneno yaliruka au yalikadiriwa:", vwait: "Inafanya kazi…", vload: "Inapakia sauti yako…", vback: "← Rudi kwenye sehemu",
+ fw: "Maneno ya bure ya mteja kwa siku", fwh: "Wateja wanaweza kutengeneza maneno haya ya sauti bure kila siku. Baadaye wanahitaji pasi.", fwsv: "Hifadhi maneno ya bure" });
 const FBV = "10.12.2", CFG = { apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y", authDomain: "pcm-control-panel.firebaseapp.com", projectId: "pcm-control-panel", storageBucket: "pcm-control-panel.firebasestorage.app", messagingSenderId: "770132424364", appId: "1:770132424364:web:ea7f471a4eddc672cb5109" };
 const ADMIN = "mwakaamani122@gmail.com", MAXREC = 60, MAXB64 = 700000;
-let FB = null, USER = null, ME = "", ROLE = "", STATE = "init", TAB = "sc", MSG = "", LIST = null, ARTISTS = null, SC = null, CUR = 0, AUTONEXT = lsGet("auto", true);
+let FREEW = 150, FB = null, USER = null, ME = "", ROLE = "", STATE = "init", TAB = "sc", MSG = "", LIST = null, ARTISTS = null, SC = null, CUR = 0, AUTONEXT = lsGet("auto", true);
 let RECING = false, STREAM = null, MR = null, CHUNKS = [], T0 = 0, TICK = 0, ACTX = null, AN = null, RAF = 0, PLAY = null, EXPORT = { gap: lsGet("gap", .5), q: lsGet("q", 24000), trim: lsGet("trim", true), norm: lsGet("norm", true) }, OUTURL = "", BUILD = "";
 const rid = () => Math.random().toString(36).slice(2, 8);
 async function fbInit(){
@@ -199,7 +210,7 @@ async function boot(){
   try {
     await fbInit();
     FB.au.onAuthStateChanged(FB.auth, async u => {
-      USER = u; ME = u && u.email ? u.email.toLowerCase() : ""; MSG = ""; LIST = null; ARTISTS = null; SC = null;
+      USER = u; ME = u && u.email ? u.email.toLowerCase() : ""; MSG = ""; LIST = null; ARTISTS = null; SC = null; VP = null; VTAKES = {}; VSEC = null; VLOADED = false; VUNSAVED = {}; closeVStream();
       if (!u) { STATE = "out"; return render(); }
       STATE = "check"; render();
       try {
@@ -407,15 +418,17 @@ function listBind(){
   $$("[data-open]").forEach(r => r.onclick = () => { SC = LIST.find(s => s.id === r.dataset.open); SC.rec = SC.rec || {}; CUR = Math.max(0, SC.lines.findIndex(l => status(l) !== "ok")); MSG = ""; OUTURL = ""; render(); });
 }
 async function loadArtists(){
-  try { const { f, db } = FB, r = await f.getDocs(f.collection(db, "voiceArtists")); ARTISTS = r.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.name || "").localeCompare(b.name || "")); } catch (e) { ARTISTS = []; MSG = t("lfail"); }
+  try { const { f, db } = FB; try { const vd = await f.getDoc(f.doc(db, "apps", "_voice")); if (vd.exists() && vd.data().free != null) FREEW = +vd.data().free; } catch (e) { /* ignore */ }
+    const r = await f.getDocs(f.collection(db, "voiceArtists")); ARTISTS = r.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.name || "").localeCompare(b.name || "")); } catch (e) { ARTISTS = []; MSG = t("lfail"); }
   render();
 }
 function arHtml(){
-  return `<div class="card"><h2>${esc(t("addar"))}</h2><p class="small mut">${esc(t("arn"))}</p><label for="aem">${esc(t("em"))}</label><input id="aem" type="email" autocapitalize="none" placeholder="name@gmail.com"><label for="anm">${esc(t("nm"))}</label><input id="anm" maxlength="60">
+  return `<div class="card"><h2>${esc(t("fw"))}</h2><p class="small mut">${esc(t("fwh"))}</p><input id="fwn" inputmode="numeric" value="${FREEW}"><div class="row"><button class="btn alt sm" id="fws" type="button">${esc(t("fwsv"))}</button></div></div><div class="card"><h2>${esc(t("addar"))}</h2><p class="small mut">${esc(t("arn"))}</p><label for="aem">${esc(t("em"))}</label><input id="aem" type="email" autocapitalize="none" placeholder="name@gmail.com"><label for="anm">${esc(t("nm"))}</label><input id="anm" maxlength="60">
    <div class="err" id="msg">${esc(MSG)}</div><div class="row"><button class="btn" id="aad" type="button">${esc(t("add"))}</button></div></div>
   ${ARTISTS === null ? `<p class="mut">${esc(t("ld"))}</p>` : ARTISTS.length ? ARTISTS.map(a => `<div class="card"><div class="who"><div><b>${esc(a.name || "")}</b><div class="small mut">${esc(a.id)}</div></div><span class="chip ${a.active ? "badge-ok" : "badge-warn"}">${esc(a.active ? t("active") : t("off"))}</span></div><div class="row"><button class="btn alt sm" data-tg="${esc(a.id)}" type="button">${esc(a.active ? t("offb") : t("on"))}</button><button class="btn alt sm" data-ar="${esc(a.id)}" type="button">${esc(t("rm"))}</button></div></div>`).join("") : `<div class="note">${esc(t("noar"))}</div>`}`;
 }
 function arBind(){
+  $("#fws").onclick = async () => { const n = Math.max(0, Math.min(5000, Math.round(+$("#fwn").value || 0))); try { await FB.f.setDoc(FB.f.doc(FB.db, "apps", "_voice"), { free: n }); FREEW = n; toast(t("saved")); } catch (e) { toast(t("sfail")); } };
   $("#aad").onclick = async () => {
     const em = $("#aem").value.trim().toLowerCase(), nm = $("#anm").value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { MSG = t("emerr"); return render(); }
@@ -425,25 +438,140 @@ function arBind(){
   $$("[data-ar]").forEach(b => b.onclick = async () => { try { await FB.f.deleteDoc(FB.f.doc(FB.db, "voiceArtists", b.dataset.ar)); ARTISTS = null; render(); } catch (e) { MSG = t("sfail"); render(); } });
 }
 const hpHtml = () => `<div class="card"><h2>${esc(t("h2"))}</h2><ol style="padding-left:20px;margin:6px 0">${["w1", "w2", "w3", "w4"].map(k => `<li class="small">${esc(t(k))}</li>`).join("")}</ol></div><div class="card"><h2>${esc(t("h1"))}</h2><ul style="padding-left:18px;margin:6px 0">${["t1", "t2", "t3", "t4", "t5", "t6"].map(k => `<li class="small">${esc(t(k))}</li>`).join("")}</ul></div>`;
+const PV = window.PCMVoice;
+let VP = null, VTAKES = {}, VSEC = null, VIDX = 0, VMSG = "", VLOADED = false, VREC = false, VSTREAM = null, VOUT = "", VMISSING = null, VBUSY = false, VUNSAVED = {};
+const pidOf = () => ME.replace(/[^a-z0-9]/g, "_");
+const secDone = sec => sec.items.filter(k => VTAKES[PV.key(k)]).length;
+const allCore = () => PV.CORE().every(k => VTAKES[PV.key(k)]);
+async function loadVoice(){
+  VLOADED = true;
+  try {
+    const { f, db } = FB, d = await f.getDoc(f.doc(db, "voicePacks", pidOf()));
+    VP = d.exists() ? d.data() : { owner: ME, name: "", desc: "", consent: false, published: false, count: 0, total: PV.ALLITEMS().length, lang: "sw" };
+    if (d.exists()) { const r = await f.getDocs(f.collection(db, "voicePacks", pidOf(), "chunks")); r.docs.forEach(c => { const sy = (c.data() || {}).syl || {}; Object.keys(sy).forEach(k => { VTAKES[k] = sy[k]; }); }); }
+  } catch (e) { VP = VP || { owner: ME, name: "", desc: "", consent: false, published: false, count: 0, total: PV.ALLITEMS().length, lang: "sw" }; VMSG = t("lfail"); }
+  render();
+}
+async function saveVP(patch){
+  Object.assign(VP, patch); const { f, db } = FB;
+  VP.owner = ME; VP.total = PV.ALLITEMS().length; VP.count = PV.ALLITEMS().filter(k => VTAKES[PV.key(k)]).length; VP.updatedAt = Date.now(); VP.lang = "sw"; if (!VP.createdAt) VP.createdAt = Date.now();
+  await f.setDoc(f.doc(db, "voicePacks", pidOf()), VP);
+}
+async function saveSection(sec){
+  const { f, db } = FB, syl = {}; sec.items.forEach(k => { const kk = PV.key(k); if (VTAKES[kk]) syl[kk] = VTAKES[kk]; });
+  if (!VP.createdAt) await saveVP({});
+  await f.setDoc(f.doc(db, "voicePacks", pidOf(), "chunks", sec.id), { owner: ME, syl, updatedAt: Date.now() });
+  delete VUNSAVED[sec.id]; await saveVP({});
+}
+function voHtml(){
+  if (!VP) return `<p class="mut">${esc(t("vload"))}</p>`;
+  const secs = PV.sections(), tot = PV.ALLITEMS().length, have = PV.ALLITEMS().filter(k => VTAKES[PV.key(k)]).length;
+  return `<p class="mut" style="margin:0 0 8px">${esc(t("vtag"))}</p>
+  <div class="card"><label for="vnm">${esc(t("vn"))}</label><input id="vnm" maxlength="60" placeholder="${esc(t("vnph"))}" value="${esc(VP.name || "")}"><label for="vds">${esc(t("vd"))}</label><input id="vds" maxlength="120" placeholder="${esc(t("vdph"))}" value="${esc(VP.desc || "")}">
+   <label style="display:flex;gap:8px;align-items:flex-start;font-weight:600;margin-top:10px"><input type="checkbox" id="vcn" style="width:auto;margin-top:4px" ${VP.consent ? "checked" : ""}> <span>${esc(t("vcon"))}</span></label>
+   <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="vpb" style="width:auto" ${VP.published ? "checked" : ""}> ${esc(t("vpub"))}</label>
+   <div class="err" id="vmsg">${esc(VMSG)}</div><div class="row"><button class="btn" id="vsv" type="button">${esc(t("vsave"))}</button></div></div>
+  <h2>${esc(t("vsec"))} <span class="chip">${have}/${tot} ${esc(t("vprog"))}</span></h2>
+  ${secs.map((sec, i) => { const dn = secDone(sec), full = dn === sec.items.length; return `<div class="ln" data-vsec="${sec.id}"><span class="dot ${full ? "ok" : ""}">${full ? "✓" : i + 1}</span><span class="tx"><b>${esc(sec.title[LANG] || sec.title.en)}</b><br><span class="small mut">${dn}/${sec.items.length} ${esc(t("vprog"))}${VUNSAVED[sec.id] ? " · " + esc(t("vunsaved")) : ""}</span></span></div>`; }).join("")}
+  <div class="card"><h2>${esc(t("vtest"))}</h2><label for="vtx">${esc(t("vtxt"))}</label><textarea id="vtx" style="min-height:90px">${esc(lsGet("vtest", t("vdef")))}</textarea><div class="row"><button class="btn" id="vgo" type="button" ${VBUSY ? "disabled" : ""}>🔊 ${esc(t("vsp"))}</button></div>
+   <div class="err" id="vtm"></div><div id="vout">${VOUT ? `<audio controls src="${VOUT}"></audio>` : ""}</div>${VMISSING ? `<div class="note">${esc(t("vmissing"))} ${esc(Object.keys(VMISSING).join(", "))}</div>` : ""}</div>`;
+}
+function voBind(){
+  if (!VLOADED) loadVoice();
+  if (!VP) return;
+  $("#vsv").onclick = async () => {
+    const consent = $("#vcn").checked, pub = $("#vpb").checked; VMSG = "";
+    VP.name = $("#vnm").value.trim().slice(0, 60); VP.desc = $("#vds").value.trim().slice(0, 120); VP.consent = consent;
+    if (pub && !consent) { VP.published = false; VMSG = t("vnocon"); return render(); } if (pub && !allCore()) { VP.published = false; VMSG = t("vmiss"); return render(); }
+    try { await saveVP({ name: $("#vnm").value.trim().slice(0, 60) || ME.split("@")[0], desc: $("#vds").value.trim().slice(0, 120), consent, published: pub }); VMSG = t("vsaved"); render(); } catch (e) { VMSG = t("sfail"); render(); }
+  };
+  $$("[data-vsec]").forEach(r => r.onclick = () => { VSEC = PV.sections().find(x => x.id === r.dataset.vsec); VIDX = Math.max(0, VSEC.items.findIndex(k => !VTAKES[PV.key(k)])); VMSG = ""; render(); });
+  $("#vgo").onclick = async () => {
+    const text = $("#vtx").value; lsSet("vtest", text); VBUSY = true; $("#vtm").textContent = t("vwait"); $("#vgo").disabled = true;
+    try {
+      const bank = {}, ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: PV.SR });
+      for (const k of Object.keys(VTAKES)) { try { bank[k] = await PV.decodeEntry(ctx, VTAKES[k]); } catch (e) { /* skip */ } }
+      try { ctx.close(); } catch (e) { /* ignore */ }
+      const r = PV.render(PV.tokens(text), bank, {}); if (VOUT) URL.revokeObjectURL(VOUT); VOUT = URL.createObjectURL(PV.wav(r.data, r.sr)); VMISSING = Object.keys(r.missing).length ? r.missing : null; VBUSY = false; render();
+      const a = document.querySelector("#vout audio"); if (a) a.play().catch(() => {});
+    } catch (e) { VBUSY = false; $("#vtm").textContent = t("lfail"); const g = $("#vgo"); if (g) g.disabled = false; }
+  };
+}
+function closeVStream(){ try { if (VSTREAM) VSTREAM.getTracks().forEach(x => x.stop()); } catch (e) { /* ignore */ } VSTREAM = null; }
+function secHtml(){
+  const sec = VSEC, k = sec.items[VIDX], tk = VTAKES[PV.key(k)], dn = secDone(sec);
+  return `<div class="who"><button class="btn alt sm" id="vbk" type="button">${esc(t("vback"))}</button><span class="chip">${dn}/${sec.items.length} ${esc(t("vprog"))}</span></div>
+  <h2 style="margin-top:10px">${esc(sec.title[LANG] || sec.title.en)}</h2>
+  <div class="card"><div class="small mut">${VIDX + 1} / ${sec.items.length}</div><div class="big-line" style="font-size:64px;text-align:center;margin:8px 0">${esc(k)}</div><p class="small mut" style="text-align:center">${esc(t("vsay"))}</p>
+   <div class="meter" id="vmt"><i></i></div><div class="tm" id="vtmr">${tk ? (tk.e - tk.s).toFixed(2) + " s ✓" : "–"}</div>
+   <button class="btn recbtn ${VREC ? "on" : ""}" id="vrc" type="button">${VREC ? esc(t("vlisten")) : "● " + esc(tk ? t("vagain") : t("vrec"))}</button>
+   ${tk && !VREC ? `<div class="row"><button class="btn alt" id="vpl" type="button">▶ ${esc(t("vplay"))}</button></div>` : ""}<div class="err" id="vmsg">${esc(VMSG)}</div></div>
+  <div class="two"><button class="btn alt" id="vpv" type="button" ${VIDX === 0 ? "disabled" : ""}>⬅ ${esc(t("vprev"))}</button><button class="btn alt" id="vnx" type="button" ${VIDX >= sec.items.length - 1 ? "disabled" : ""}>${esc(t("vnext"))} ➡</button></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">${sec.items.map((x, i) => `<button class="tab ${i === VIDX ? "on" : ""}" data-vi="${i}" type="button" style="${VTAKES[PV.key(x)] ? "border-color:var(--ok)" : ""}">${esc(x)}</button>`).join("")}</div>
+  <div class="row"><button class="btn" id="vsvs" type="button">☁ ${esc(t("vsvs"))}</button></div><div class="err" id="vsm">${VUNSAVED[sec.id] ? esc(t("vunsaved")) : ""}</div>`;
+}
+async function recordOne(){
+  if (VREC) return; VMSG = ""; const k = PV.key(VSEC.items[VIDX]);
+  try { if (!VSTREAM) VSTREAM = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: false } }); } catch (e) { VMSG = t("micfail"); return render(); }
+  const mime = pickMime(), chunks = []; let mr; try { mr = new MediaRecorder(VSTREAM, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : {}); } catch (e) { VMSG = t("micfail"); return render(); }
+  mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  const actx = ACTX || (ACTX = new (window.AudioContext || window.webkitAudioContext)()), src = actx.createMediaStreamSource(VSTREAM), an = actx.createAnalyser(); an.fftSize = 512; src.connect(an);
+  VREC = true; const t0 = Date.now(); let voiced = 0, lastVoice = 0, peak = 0; mr.start(100); render();
+  const finished = new Promise(res => { mr.onstop = res; });
+  const loop = () => {
+    if (!VREC) return; const a = new Uint8Array(an.fftSize); an.getByteTimeDomainData(a); let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - 128) / 128); peak = Math.max(peak, m);
+    const now = Date.now(), el = $("#vmt"); if (el) { el.firstElementChild.style.width = Math.min(100, m * 140) + "%"; el.classList.toggle("hot", m > .95); }
+    if (m > .06) { if (!voiced) voiced = now; lastVoice = now; }
+    if ((voiced && now - lastVoice > 450) || now - t0 > 2600 || (!voiced && now - t0 > 4000)) { VREC = false; try { mr.stop(); } catch (e) { /* ignore */ } return; }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop); await finished; try { src.disconnect(); } catch (e) { /* ignore */ }
+  VREC = false;
+  if (!voiced) { VMSG = t("vnone"); return render(); }
+  try {
+    const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" }), b64 = await blobToB64(blob), dc = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: PV.SR });
+    const buf = await dc.decodeAudioData(await blob.arrayBuffer()); try { dc.close(); } catch (e) { /* ignore */ }
+    const info = PV.trimInfo(buf.getChannelData(0), buf.sampleRate);
+    if (!info) { VMSG = t("vnone"); return render(); }
+    VTAKES[k] = Object.assign({ d: b64, m: mr.mimeType || "audio/webm" }, info); delete VTAKES[k].pk; VUNSAVED[VSEC.id] = true;
+    VMSG = peak < .06 ? t("quiet") : peak > .98 ? t("loud") : "";
+    if (!VMSG && VIDX < VSEC.items.length - 1) VIDX++;
+  } catch (e) { VMSG = t("micfail"); }
+  render();
+}
+async function playSyl(){
+  const k = PV.key(VSEC.items[VIDX]), tk = VTAKES[k]; if (!tk) return;
+  try { const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: PV.SR }), d = await PV.decodeEntry(ctx, tk), b = ctx.createBuffer(1, d.length, PV.SR); b.copyToChannel(d, 0); const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start(); s.onended = () => { try { ctx.close(); } catch (e) { /* ignore */ } }; } catch (e) { /* ignore */ }
+}
+function secBind(){
+  $("#vbk").onclick = () => { closeVStream(); VSEC = null; VMSG = ""; render(); };
+  $("#vrc").onclick = recordOne; const pl = $("#vpl"); if (pl) pl.onclick = playSyl;
+  $("#vpv").onclick = () => { VIDX--; VMSG = ""; render(); }; $("#vnx").onclick = () => { VIDX++; VMSG = ""; render(); };
+  $$("[data-vi]").forEach(b => b.onclick = () => { VIDX = +b.dataset.vi; VMSG = ""; render(); });
+  $("#vsvs").onclick = async () => { const m = $("#vsm"); m.textContent = t("saving"); try { await saveSection(VSEC); m.textContent = t("vsvd"); } catch (e) { m.textContent = t("sfail"); } };
+}
 function render(){
   stopPlayIfLeaving();
   let body = "";
   if (STATE === "init" || STATE === "check") body = `<p class="mut">${esc(t("chk"))}</p>`;
   else if (STATE === "out") body = `<div class="card"><h2>🎙 ${esc(t("needin"))}</h2><p class="small mut">${esc(t("tag"))}</p><div class="err" id="msg">${esc(MSG)}</div><div class="row"><button class="btn" id="gi" type="button">${esc(t("signin"))}</button></div></div>`;
   else if (STATE === "no") body = `<div class="card"><h2>🎙 ${esc(t("needin"))}</h2><p>${esc(t("notap"))}</p><p class="small mut">${esc(t("signed"))} ${esc(ME)}</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/254740185347?text=${encodeURIComponent("Hello 24PCM, please add my Gmail as a voice artist: " + ME)}">${esc(t("wa24"))}</a><button class="btn alt" id="so" type="button">${esc(t("signout"))}</button></div></div>`;
+  else if (VSEC) body = secHtml();
   else if (SC && SC._edit) body = editHtml();
   else if (SC && SC._exp) body = expHtml();
   else if (SC) body = recHtml();
   else {
-    const tabs = [["sc", "🎙", t("sc")]].concat(ROLE === "admin" ? [["ar", "👥", t("ar")]] : []).concat([["hp", "ℹ️", t("hp")]]);
+    const tabs = [["sc", "🎙", t("sc")], ["vo", "🗣", t("vo")]].concat(ROLE === "admin" ? [["ar", "👥", t("ar")]] : []).concat([["hp", "ℹ️", t("hp")]]);
     if (TAB === "ar" && ROLE !== "admin") TAB = "sc";
-    body = `<div class="who"><span class="small mut">${esc(t("signed"))} ${esc(ME)}</span><button class="btn alt sm" id="so" type="button">${esc(t("signout"))}</button></div><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>` + (TAB === "sc" ? listHtml() : TAB === "ar" ? arHtml() : hpHtml());
+    body = `<div class="who"><span class="small mut">${esc(t("signed"))} ${esc(ME)}</span><button class="btn alt sm" id="so" type="button">${esc(t("signout"))}</button></div><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>` + (TAB === "sc" ? listHtml() : TAB === "vo" ? voHtml() : TAB === "ar" ? arHtml() : hpHtml());
   }
   $("#app").innerHTML = (STATE === "in" && !SC ? "" : "") + body;
   const gi = $("#gi"); if (gi) gi.onclick = signIn; const so = $("#so"); if (so) so.onclick = doSignOut;
   $$("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; MSG = ""; render(); });
   if (STATE !== "in") return;
+  if (VSEC) return secBind();
   if (SC && SC._edit) return editBind(); if (SC && SC._exp) return expBind(); if (SC) return recBind();
+  if (TAB === "vo") return voBind();
   if (TAB === "sc") { listBind(); if (LIST === null) loadList(); } else if (TAB === "ar") { arBind(); if (ARTISTS === null) loadArtists(); }
 }
 function stopPlayIfLeaving(){ if (PLAY && !SC) stopPlay(); }
