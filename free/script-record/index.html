@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3b1f4a">
+<title>Script & Record</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#5b2a7a;--acc2:#7d3da3;--on:#fff;--soft:#f1e8f7;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#241431}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+.ad,.sup{border-color:var(--acc)}
+.ad img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto}
+.adb{display:flex;gap:12px;align-items:center;margin:8px 0}
+.adb .em{font-size:38px;line-height:1;flex:0 0 auto}
+.adh{display:flex;justify-content:space-between;align-items:center}
+.adx{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.big-line{font-size:22px;line-height:1.5;font-weight:700;margin:6px 0;word-break:break-word}
+.note2{font-style:italic;color:var(--mut);font-size:14px}
+.recbtn{width:100%;min-height:64px;font-size:19px;border-radius:16px}
+.recbtn.on{background:var(--bad);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.7}}
+.meter{height:10px;border-radius:8px;background:var(--line);overflow:hidden;margin:8px 0}
+.meter>i{display:block;height:100%;width:0;background:var(--ok);transition:width .08s}
+.meter.hot>i{background:var(--bad)}
+.tm{font:800 22px system-ui;text-align:center}
+.ln{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin:6px 0;background:var(--card);cursor:pointer}
+.ln.cur{border-color:var(--acc);outline:2px solid var(--acc)}
+.dot{flex:0 0 22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--line);color:var(--mut)}
+.dot.ok{background:var(--ok);color:#fff}.dot.warn{background:#e0a800;color:#fff}
+.ln .tx{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed{border:1px solid var(--line);border-radius:12px;padding:8px;margin:8px 0;background:var(--card)}
+.ed textarea{min-height:64px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.who{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+audio{width:100%;margin:8px 0}
+.pg{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.pg>i{display:block;height:100%;background:var(--acc);width:0}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">🎙️</span><h1 id="ttl">Script & Record</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<div id="extras" style="max-width:640px;margin:0 auto;padding:0 16px"></div>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "Script & Record", KEY = "srx", PWA = { icon: "🎙️", bg: "#3b1f4a", short: "Script Record" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", (navigator.language || "").toLowerCase().startsWith("sw") ? "sw" : "en");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature", spon: "Sponsored", supt: "This app is free. Can you help?", supm: "If it helps you, you can support the developer with KES 1 or 2. Send money to the number below. Sending up to KES 100 is free for you on M-PESA.", cpn: "Copy number", sent: "I sent it, thank you", later: "Not now", never: "Do not ask again", thanks: "Thank you so much! 🙏" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele", spon: "Tangazo", supt: "Programu hii ni ya bure. Unaweza kusaidia?", supm: "Ikikusaidia, unaweza kumsaidia msanidi kwa KES 1 au 2. Tuma pesa kwa namba iliyo hapa chini. Kutuma hadi KES 100 ni bure kwako kwenye M-PESA.", cpn: "Nakili namba", sent: "Nimetuma, asante", later: "Si sasa", never: "Usiulize tena", thanks: "Asante sana! 🙏" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+/* ---- Support card and sponsored ads (set from the 24PCM Market admin) ---- */
+const SLUG = "script-record", FS_URL = "https://firestore.googleapis.com/v1/projects/pcm-control-panel/databases/(default)/documents/apps/";
+const SUP_DEF = { on: true, number: "0740185347", name: "Amani Mwaka", after: 4, days: 7, msg: "" };
+function fsVal(v){ if (!v) return null; if ("stringValue" in v) return v.stringValue; if ("integerValue" in v) return +v.integerValue; if ("doubleValue" in v) return v.doubleValue; if ("booleanValue" in v) return v.booleanValue; if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal); if ("mapValue" in v) { const o = {}; for (const k in (v.mapValue.fields || {})) o[k] = fsVal(v.mapValue.fields[k]); return o; } return null; }
+async function loadDoc(id){
+  try { const r = await fetch(FS_URL + id, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const j = await r.json(), o = {}; for (const k in (j.fields || {})) o[k] = fsVal(j.fields[k]); lsSet("doc" + id, o); return o; }
+  catch (e) { return lsGet("doc" + id, null); }
+}
+const safeUrl = u => { u = String(u || "").trim(); return /^(https?:\/\/|tel:)/i.test(u) ? u : ""; };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+async function extras(){
+  const box = $("#extras"); if (!box || location.search.includes("noads")) return;
+  try { if (!sessionStorage.getItem(KEY + "_s")) { sessionStorage.setItem(KEY + "_s", "1"); lsSet("uses", (lsGet("uses", 0) || 0) + 1); } } catch (e) { /* ignore */ }
+  const [sup, adsDoc] = await Promise.all([loadDoc("_support"), loadDoc("_ads")]);
+  let html = "", ad = null;
+  const ads = ((adsDoc || {}).items || []).filter(a => a && a.on !== false && safeUrl(a.url) && (a.title || a.text) && (!a.start || a.start <= todayIso()) && (!a.end || a.end >= todayIso()) && (!a.apps || !a.apps.length || a.apps.includes("all") || a.apps.includes(SLUG)));
+  if (ads.length) { const n = lsGet("adn", 0) || 0; lsSet("adn", n + 1); ad = ads[n % ads.length]; }
+  const S = Object.assign({}, SUP_DEF, sup || {}), uses = lsGet("uses", 0) || 0, last = lsGet("sup_last", 0) || 0;
+  const showSup = S.on !== false && !lsGet("sup_no", false) && uses >= (+S.after || 4) && Date.now() - last >= (+S.days || 7) * 864e5 && /^\d{9,12}$/.test(String(S.number).replace(/\D/g, ""));
+  if (ad) html += `<div class="card ad"><div class="adh"><span class="chip">${esc(t("spon"))}</span><button class="adx" id="adx" type="button" aria-label="close">×</button></div><div class="adb">${/^https:\/\//i.test(ad.img || "") ? `<img src="${esc(ad.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="em">${esc(ad.icon || "📣")}</span>`}<div style="min-width:0"><b>${esc(ad.title || "")}</b><p class="mut small" style="margin:2px 0 0">${esc(ad.text || "")}</p></div></div><a class="btn sm" target="_blank" rel="noopener sponsored" href="${esc(safeUrl(ad.url))}">${esc(ad.btn || "Open")}</a></div>`;
+  if (showSup) html += `<div class="card sup"><b>❤️ ${esc(t("supt"))}</b><p class="small" style="margin:6px 0">${esc(S.msg || t("supm"))}</p><p class="code" style="font-size:18px;margin:6px 0">${esc(S.number)}${S.name ? " · " + esc(S.name) : ""}</p><div class="row"><button class="btn sm" id="sp1" type="button">📋 ${esc(t("cpn"))}</button><button class="btn sm alt" id="sp2" type="button">${esc(t("sent"))}</button></div><div class="row" style="margin-top:0"><button class="btn sm alt" id="sp3" type="button">${esc(t("later"))}</button><button class="btn sm alt" id="sp4" type="button">${esc(t("never"))}</button></div></div>`;
+  box.innerHTML = html;
+  const ax = $("#adx"); if (ax) ax.onclick = () => ax.closest(".ad").remove();
+  const hide = () => { const c = $(".sup"); if (c) c.remove(); };
+  if (showSup) {
+    $("#sp1").onclick = () => copyText(String(S.number));
+    $("#sp2").onclick = () => { lsSet("sup_last", Date.now() + 21 * 864e5); hide(); toast(t("thanks")); };
+    $("#sp3").onclick = () => { lsSet("sup_last", Date.now()); hide(); };
+    $("#sp4").onclick = () => { lsSet("sup_no", true); hide(); };
+  }
+}
+
+TT = {
+ en: { tag: "A recording studio for voice artists. Record translated scripts line by line and download the finished audio.", sc: "Scripts", ar: "Artists", hp: "Help",
+  needin: "This studio is for approved voice artists.", signin: "Sign in with Google", signout: "Sign out", notap: "Your account is not approved yet. Send your Gmail to 24PCM on WhatsApp to be added.", wa24: "Message 24PCM", signed: "Signed in as", cancelled: "Sign-in was cancelled. Close extra tabs, tap Continue on the Google screen, and wait a few seconds.", tooman: "Sign-in failed. Check your internet and try again.", chk: "Checking your account…",
+  ns: "New script", ttl: "Script title", ttlph: "e.g. Radio advert, Kiplagat", txt: "Paste the translated text", txtph: "Paste the Swahili text here. It will be cut into short lines to record.", len: "Line length", s1: "Short (about 100 letters)", s2: "Medium (about 180 letters)", s3: "Long (about 300 letters)", mk: "Create script", mine: "My scripts", none: "No scripts yet. Create your first one above.", lines: "lines", rec: "recorded",
+  e1: "Give the script a title.", e2: "Paste some text first.", e3: "Too many lines (200 maximum). Split the text into two scripts.", saving: "Saving…", saved: "Saved", sfail: "Could not save. Check your internet.", ld: "Loading…", lfail: "Could not load. Check your internet.",
+  back: "← Back", line: "Line", of: "of", record: "Record", stop: "Stop & save", play: "Play", pstop: "Stop", del: "Delete take", rerec: "Record again", prev: "Previous", next: "Next", auto: "Go to the next line after saving", changed: "The text changed after this was recorded. Record it again.",
+  mic: "Allow the microphone to record.", micfail: "Could not open the microphone. Allow it in the browser settings and try again.", toolong: "That recording is too long (60 seconds maximum). Use shorter lines.", quiet: "Too quiet. Move closer to the microphone.", loud: "Too loud. Move a little back.",
+  edl: "Edit lines", note: "Pronunciation note (optional)", addl: "+ Add line", rmv: "Remove", up: "Up", dn: "Down", sv: "Save lines", cn: "Cancel", delsc: "Delete script", delq: "Delete this whole script and all its recordings?", gone: "Deleted.",
+  ex: "Download the audio", gap: "Pause between lines", q: "Quality", q1: "Normal (24 kHz)", q2: "High (44.1 kHz)", trim: "Trim silence at the start and end of each line", norm: "Make the volume even", build: "Build audio", miss: "Lines not recorded yet:", building: "Joining line", dl: "Download WAV", pv: "Preview", nothing: "Record at least one line first.", wavn: "WAV files can be turned into MP3 with any free converter.",
+  addar: "Add a voice artist", em: "Gmail address", nm: "Name", add: "Add", active: "Active", off: "Switched off", on: "Switch on", offb: "Switch off", rm: "Remove", noar: "No artists yet.", arn: "Only you can add artists. They sign in with the Gmail you add here.", emerr: "Type a valid Gmail address.",
+  h1: "Tips for a good recording", t1: "Record in a quiet room. Soft things like a bed or curtains reduce echo.", t2: "Hold the phone about a hand's width from your mouth, a little to the side, so breath does not pop.", t3: "Keep the same distance for the whole script. Use headphones to listen back.", t4: "Read the whole text once before you record. Mark hard words in the pronunciation note.", t5: "Record a line, listen, and record it again if it is not right. It is easy to redo one line.", t6: "Avoid fans, generators and traffic. Turn off phone notifications.",
+  h2: "How it works", w1: "Paste the translated text, and it is cut into short lines.", w2: "Record each line. Every recording is saved online as soon as you stop.", w3: "Build the audio. The lines are joined with pauses and you download one file.", w4: "Customers cannot order from this studio yet. Artists and 24PCM use it for jobs they receive." },
+ sw: { tag: "Studio ya kurekodi kwa wasanii wa sauti. Rekodi maandishi yaliyotafsiriwa mstari kwa mstari kisha pakua sauti iliyokamilika.", sc: "Maandishi", ar: "Wasanii", hp: "Msaada",
+  needin: "Studio hii ni ya wasanii wa sauti walioidhinishwa.", signin: "Ingia na Google", signout: "Toka", notap: "Akaunti yako bado haijaidhinishwa. Tuma Gmail yako kwa 24PCM kwenye WhatsApp uongezwe.", wa24: "Wasiliana na 24PCM", signed: "Umeingia kama", cancelled: "Kuingia kumeghairiwa. Funga vichupo vya ziada, bonyeza Continue kwenye skrini ya Google, kisha subiri sekunde chache.", tooman: "Kuingia kumeshindwa. Angalia intaneti kisha ujaribu tena.", chk: "Inakagua akaunti yako…",
+  ns: "Maandishi mapya", ttl: "Jina la kazi", ttlph: "mf. Tangazo la redio, Kiplagat", txt: "Bandika maandishi yaliyotafsiriwa", txtph: "Bandika maandishi ya Kiswahili hapa. Yatakatwa kuwa mistari mifupi ya kurekodi.", len: "Urefu wa mstari", s1: "Mfupi (takriban herufi 100)", s2: "Wa kati (takriban herufi 180)", s3: "Mrefu (takriban herufi 300)", mk: "Tengeneza kazi", mine: "Kazi zangu", none: "Hakuna kazi bado. Tengeneza ya kwanza hapo juu.", lines: "mistari", rec: "imerekodiwa",
+  e1: "Weka jina la kazi.", e2: "Bandika maandishi kwanza.", e3: "Mistari ni mingi mno (upeo 200). Gawanya maandishi kuwa kazi mbili.", saving: "Inahifadhi…", saved: "Imehifadhiwa", sfail: "Imeshindwa kuhifadhi. Angalia intaneti.", ld: "Inapakia…", lfail: "Imeshindwa kupakia. Angalia intaneti.",
+  back: "← Rudi", line: "Mstari", of: "kati ya", record: "Rekodi", stop: "Simamisha na uhifadhi", play: "Cheza", pstop: "Simamisha", del: "Futa rekodi", rerec: "Rekodi tena", prev: "Uliopita", next: "Unaofuata", auto: "Nenda mstari unaofuata baada ya kuhifadhi", changed: "Maandishi yamebadilika baada ya kurekodi. Rekodi tena.",
+  mic: "Ruhusu kipaza sauti ili kurekodi.", micfail: "Imeshindwa kufungua kipaza sauti. Kiruhusu kwenye mipangilio ya kivinjari kisha ujaribu tena.", toolong: "Rekodi hiyo ni ndefu mno (sekunde 60 upeo). Tumia mistari mifupi.", quiet: "Sauti ni ndogo. Sogea karibu na kipaza sauti.", loud: "Sauti ni kubwa. Rudi nyuma kidogo.",
+  edl: "Hariri mistari", note: "Maelezo ya matamshi (si lazima)", addl: "+ Ongeza mstari", rmv: "Ondoa", up: "Juu", dn: "Chini", sv: "Hifadhi mistari", cn: "Ghairi", delsc: "Futa kazi", delq: "Futa kazi hii yote na rekodi zake zote?", gone: "Imefutwa.",
+  ex: "Pakua sauti", gap: "Kimya kati ya mistari", q: "Ubora", q1: "Wa kawaida (24 kHz)", q2: "Wa juu (44.1 kHz)", trim: "Kata kimya mwanzoni na mwishoni mwa kila mstari", norm: "Sawazisha sauti", build: "Tengeneza sauti", miss: "Mistari ambayo bado haijarekodiwa:", building: "Inaunganisha mstari", dl: "Pakua WAV", pv: "Sikiliza", nothing: "Rekodi angalau mstari mmoja kwanza.", wavn: "Faili za WAV zinaweza kubadilishwa kuwa MP3 kwa kibadilishaji chochote cha bure.",
+  addar: "Ongeza msanii wa sauti", em: "Anwani ya Gmail", nm: "Jina", add: "Ongeza", active: "Anatumika", off: "Amezimwa", on: "Washa", offb: "Zima", rm: "Ondoa", noar: "Hakuna wasanii bado.", arn: "Wewe pekee unaweza kuongeza wasanii. Wanaingia kwa Gmail unayoweka hapa.", emerr: "Andika anwani halali ya Gmail.",
+  h1: "Vidokezo vya rekodi nzuri", t1: "Rekodi kwenye chumba tulivu. Vitu laini kama kitanda au mapazia hupunguza mwangwi.", t2: "Shika simu umbali wa upana wa kiganja kutoka mdomoni, kidogo pembeni, ili pumzi isilete mlio.", t3: "Weka umbali ule ule kwa kazi nzima. Tumia vipokea sauti kusikiliza.", t4: "Soma maandishi yote mara moja kabla ya kurekodi. Weka alama kwenye maneno magumu kwenye maelezo ya matamshi.", t5: "Rekodi mstari, usikilize, kisha urudie kama haujakaa vizuri. Ni rahisi kurudia mstari mmoja.", t6: "Epuka feni, jenereta na kelele za barabarani. Zima arifa za simu.",
+  h2: "Inavyofanya kazi", w1: "Bandika maandishi yaliyotafsiriwa, nayo yanakatwa kuwa mistari mifupi.", w2: "Rekodi kila mstari. Kila rekodi huhifadhiwa mtandaoni mara tu unaposimamisha.", w3: "Tengeneza sauti. Mistari huunganishwa kwa vipindi vya kimya, kisha unapakua faili moja.", w4: "Wateja bado hawawezi kuagiza kupitia studio hii. Wasanii na 24PCM wanaitumia kwa kazi wanazopokea." }
+};
+const FBV = "10.12.2", CFG = { apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y", authDomain: "pcm-control-panel.firebaseapp.com", projectId: "pcm-control-panel", storageBucket: "pcm-control-panel.firebasestorage.app", messagingSenderId: "770132424364", appId: "1:770132424364:web:ea7f471a4eddc672cb5109" };
+const ADMIN = "mwakaamani122@gmail.com", MAXREC = 60, MAXB64 = 700000;
+let FB = null, USER = null, ME = "", ROLE = "", STATE = "init", TAB = "sc", MSG = "", LIST = null, ARTISTS = null, SC = null, CUR = 0, AUTONEXT = lsGet("auto", true);
+let RECING = false, STREAM = null, MR = null, CHUNKS = [], T0 = 0, TICK = 0, ACTX = null, AN = null, RAF = 0, PLAY = null, EXPORT = { gap: lsGet("gap", .5), q: lsGet("q", 24000), trim: lsGet("trim", true), norm: lsGet("norm", true) }, OUTURL = "", BUILD = "";
+const rid = () => Math.random().toString(36).slice(2, 8);
+async function fbInit(){
+  if (FB) return FB;
+  const [a, f, au] = await Promise.all([import("https://www.gstatic.com/firebasejs/" + FBV + "/firebase-app.js"), import("https://www.gstatic.com/firebasejs/" + FBV + "/firebase-firestore.js"), import("https://www.gstatic.com/firebasejs/" + FBV + "/firebase-auth.js")]);
+  const app = a.initializeApp(CFG, "studio"); FB = { f, au, db: f.getFirestore(app), auth: au.getAuth(app) }; return FB;
+}
+async function boot(){
+  try {
+    await fbInit();
+    FB.au.onAuthStateChanged(FB.auth, async u => {
+      USER = u; ME = u && u.email ? u.email.toLowerCase() : ""; MSG = ""; LIST = null; ARTISTS = null; SC = null;
+      if (!u) { STATE = "out"; return render(); }
+      STATE = "check"; render();
+      try {
+        if (ME === ADMIN) { ROLE = "admin"; STATE = "in"; }
+        else { const d = await FB.f.getDoc(FB.f.doc(FB.db, "voiceArtists", ME)); const x = d.exists() ? d.data() : null; if (x && x.active) { ROLE = "artist"; STATE = "in"; } else STATE = "no"; }
+      } catch (e) { STATE = "no"; }
+      render();
+    });
+  } catch (e) { STATE = "out"; MSG = t("tooman"); render(); }
+}
+async function signIn(){
+  try { await fbInit(); MSG = ""; await FB.au.signInWithPopup(FB.auth, new FB.au.GoogleAuthProvider()); }
+  catch (e) { MSG = e && /cancel|closed|popup/i.test((e.code || "") + e.message) ? t("cancelled") : t("tooman"); render(); }
+}
+const doSignOut = async () => { try { await FB.au.signOut(FB.auth); } catch (e) { /* ignore */ } };
+function splitLines(text, max){
+  const out = [];
+  String(text).replace(/\r/g, "").split(/\n+/).map(s => s.trim()).filter(Boolean).forEach(par => {
+    const sents = par.split(/(?<=[.!?…])\s+/); let cur = "";
+    for (let s of sents) {
+      while (s.length > max) { let cut = s.lastIndexOf(" ", max); if (cut < max * .5) cut = max; if (cur) { out.push(cur); cur = ""; } out.push(s.slice(0, cut).trim()); s = s.slice(cut).trim(); }
+      if (!s) continue;
+      if (cur && (cur + " " + s).length > max) { out.push(cur); cur = s; } else cur = cur ? cur + " " + s : s;
+    }
+    if (cur) out.push(cur);
+  });
+  return out;
+}
+const dFor = sc => Object.keys(sc.rec || {}).length;
+async function loadList(){
+  try {
+    const { f, db } = FB, r = await f.getDocs(f.query(f.collection(db, "voiceScripts"), f.where("owner", "==", ME)));
+    LIST = r.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  } catch (e) { LIST = []; MSG = t("lfail"); }
+  render();
+}
+async function createScript(){
+  const title = $("#stt").value.trim(), txt = $("#txt").value, len = +$("#len").value;
+  if (!title) { MSG = t("e1"); return render(); } if (!txt.trim()) { MSG = t("e2"); return render(); }
+  const lines = splitLines(txt, len).map(x => ({ id: rid(), t: x, n: "" }));
+  if (lines.length > 200) { MSG = t("e3"); return render(); }
+  const id = "s" + Date.now().toString(36) + rid(), doc = { owner: ME, title: title.slice(0, 120), lines, rec: {}, createdAt: Date.now(), updatedAt: Date.now() };
+  try { await FB.f.setDoc(FB.f.doc(FB.db, "voiceScripts", id), doc); SC = Object.assign({ id }, doc); CUR = 0; MSG = ""; LIST = null; render(); } catch (e) { MSG = t("sfail"); render(); }
+}
+const saveScript = async patch => { Object.assign(SC, patch, { updatedAt: Date.now() }); const o = {}; Object.keys(patch).forEach(k => o[k] = patch[k]); o.updatedAt = SC.updatedAt; await FB.f.updateDoc(FB.f.doc(FB.db, "voiceScripts", SC.id), o); };
+const b64ToBlob = (b, mime) => { const bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: mime }); };
+const blobToB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(blob); });
+async function getTake(lineId){
+  const d = await FB.f.getDoc(FB.f.doc(FB.db, "voiceTakes", SC.id + "_" + lineId)); return d.exists() ? d.data() : null;
+}
+function stopPlay(){ if (PLAY) { try { PLAY.pause(); } catch (e) { /* ignore */ } PLAY = null; } }
+async function playTake(){
+  const ln = SC.lines[CUR]; if (PLAY) { stopPlay(); return paintRec(); }
+  try { const tk = await getTake(ln.id); if (!tk) return; PLAY = new Audio(URL.createObjectURL(b64ToBlob(tk.data, tk.mime))); PLAY.onended = () => { PLAY = null; paintRec(); }; await PLAY.play(); paintRec(); } catch (e) { PLAY = null; MSG = t("lfail"); paintRec(); }
+}
+function pickMime(){ const c = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]; return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || ""; }
+async function startRec(){
+  stopPlay(); MSG = "";
+  try {
+    STREAM = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
+  } catch (e) { MSG = t("micfail"); return paintRec(); }
+  const mime = pickMime(); CHUNKS = [];
+  try { MR = new MediaRecorder(STREAM, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : {}); } catch (e) { MSG = t("micfail"); STREAM.getTracks().forEach(x => x.stop()); return paintRec(); }
+  MR.ondataavailable = e => { if (e.data && e.data.size) CHUNKS.push(e.data); };
+  MR.onstop = finishRec;
+  try { ACTX = ACTX || new (window.AudioContext || window.webkitAudioContext)(); const src = ACTX.createMediaStreamSource(STREAM); AN = ACTX.createAnalyser(); AN.fftSize = 512; src.connect(AN); } catch (e) { AN = null; }
+  MR.start(250); RECING = true; T0 = Date.now(); LEVEL = 0; PEAK = 0;
+  TICK = setInterval(() => { const s = (Date.now() - T0) / 1000; const el = $("#tm"); if (el) el.textContent = s.toFixed(1) + " s"; if (s >= MAXREC) stopRec(); }, 100);
+  meter(); paintRec();
+}
+let LEVEL = 0, PEAK = 0, LASTDUR = 0;
+function meter(){
+  if (!RECING || !AN) return; const a = new Uint8Array(AN.fftSize); AN.getByteTimeDomainData(a);
+  let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - 128) / 128); PEAK = Math.max(PEAK, m);
+  const el = $("#mt"); if (el) { el.firstElementChild.style.width = Math.min(100, m * 140) + "%"; el.classList.toggle("hot", m > .95); }
+  RAF = requestAnimationFrame(meter);
+}
+function stopRec(){ if (!RECING) return; RECING = false; clearInterval(TICK); cancelAnimationFrame(RAF); LASTDUR = (Date.now() - T0) / 1000; try { MR.stop(); } catch (e) { /* ignore */ } try { STREAM.getTracks().forEach(x => x.stop()); } catch (e) { /* ignore */ } }
+async function finishRec(){
+  const ln = SC.lines[CUR], mime = (MR && MR.mimeType) || "audio/webm", blob = new Blob(CHUNKS, { type: mime });
+  RECING = false; paintRec();
+  if (LASTDUR >= MAXREC - .3) MSG = t("toolong"); 
+  const b64 = await blobToB64(blob);
+  if (b64.length > MAXB64) { MSG = t("toolong"); return paintRec(); }
+  MSG = t("saving"); paintRec();
+  try {
+    const { f, db } = FB;
+    await f.setDoc(f.doc(db, "voiceTakes", SC.id + "_" + ln.id), { owner: ME, scriptId: SC.id, lineId: ln.id, mime, dur: +LASTDUR.toFixed(2), data: b64, t: ln.t, createdAt: Date.now() });
+    SC.rec = SC.rec || {}; SC.rec[ln.id] = { d: +LASTDUR.toFixed(2), t: ln.t }; const o = {}; o["rec." + ln.id] = SC.rec[ln.id]; o.updatedAt = Date.now(); await f.updateDoc(f.doc(db, "voiceScripts", SC.id), o);
+    MSG = PEAK < .06 ? t("quiet") : PEAK > .98 ? t("loud") : t("saved");
+    if (AUTONEXT && CUR < SC.lines.length - 1 && MSG === t("saved")) { CUR++; MSG = ""; render(); } else render();
+  } catch (e) { MSG = t("sfail"); paintRec(); }
+}
+async function delTake(){
+  const ln = SC.lines[CUR]; stopPlay();
+  try { const { f, db } = FB; await f.deleteDoc(f.doc(db, "voiceTakes", SC.id + "_" + ln.id)); delete SC.rec[ln.id]; const o = {}; o["rec." + ln.id] = f.deleteField(); await f.updateDoc(f.doc(db, "voiceScripts", SC.id), o); MSG = ""; render(); } catch (e) { MSG = t("sfail"); paintRec(); }
+}
+const status = ln => { const r = (SC.rec || {})[ln.id]; return !r ? "" : r.t === ln.t ? "ok" : "warn"; };
+function recHtml(){
+  const ln = SC.lines[CUR], st = status(ln), n = SC.lines.length, done = SC.lines.filter(l => status(l) === "ok").length;
+  return `<div class="who"><button class="btn alt sm" id="bk" type="button">${esc(t("back"))}</button><span class="chip">${done}/${n} ${esc(t("rec"))}</span></div>
+  <h2 style="margin-top:10px">${esc(SC.title)}</h2>
+  <div class="card"><div class="small mut">${esc(t("line"))} ${CUR + 1} ${esc(t("of"))} ${n}</div><div class="big-line">${esc(ln.t)}</div>${ln.n ? `<div class="note2">🗣 ${esc(ln.n)}</div>` : ""}
+   ${st === "warn" ? `<div class="note" style="margin-top:8px">⚠ ${esc(t("changed"))}</div>` : ""}
+   <div class="meter" id="mt"><i></i></div><div class="tm" id="tm">${RECING ? "0.0 s" : st ? ((SC.rec[ln.id].d || 0).toFixed(1) + " s") : "–"}</div>
+   <div id="rb"></div><div class="err" id="msg">${esc(MSG)}</div></div>
+  <div class="two"><button class="btn alt" id="pv" type="button" ${CUR === 0 ? "disabled" : ""}>⬅ ${esc(t("prev"))}</button><button class="btn alt" id="nx" type="button" ${CUR >= n - 1 ? "disabled" : ""}>${esc(t("next"))} ➡</button></div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="an" style="width:auto" ${AUTONEXT ? "checked" : ""}> ${esc(t("auto"))}</label>
+  <h3>${esc(t("lines"))}</h3><div id="ll">${SC.lines.map((l, i) => { const s = status(l); return `<div class="ln ${i === CUR ? "cur" : ""}" data-go="${i}"><span class="dot ${s}">${s === "ok" ? "✓" : s === "warn" ? "!" : i + 1}</span><span class="tx">${esc(l.t)}</span></div>`; }).join("")}</div>
+  <div class="row"><button class="btn alt" id="edl" type="button">✏️ ${esc(t("edl"))}</button><button class="btn" id="exp" type="button">⬇ ${esc(t("ex"))}</button></div>
+  <div class="row"><button class="btn alt bad sm" id="dsc" type="button" style="color:#fff">🗑 ${esc(t("delsc"))}</button></div>`;
+}
+function paintRec(){
+  const rb = $("#rb"); if (!rb) return; const ln = SC.lines[CUR], has = !!(SC.rec || {})[ln.id];
+  rb.innerHTML = `<button class="btn recbtn ${RECING ? "on" : ""}" id="rc" type="button">${RECING ? "⏹ " + esc(t("stop")) : "● " + esc(has ? t("rerec") : t("record"))}</button>${has && !RECING ? `<div class="two" style="margin-top:8px"><button class="btn alt" id="pl" type="button">${PLAY ? "⏹ " + esc(t("pstop")) : "▶ " + esc(t("play"))}</button><button class="btn alt" id="dt" type="button">🗑 ${esc(t("del"))}</button></div>` : ""}`;
+  const m = $("#msg"); if (m) m.textContent = MSG;
+  $("#rc").onclick = () => RECING ? stopRec() : startRec();
+  const pl = $("#pl"); if (pl) pl.onclick = playTake; const dt = $("#dt"); if (dt) dt.onclick = delTake;
+}
+function recBind(){
+  paintRec();
+  $("#bk").onclick = () => { stopPlay(); if (RECING) stopRec(); SC = null; LIST = null; MSG = ""; OUTURL = ""; BUILD = ""; render(); };
+  $("#pv").onclick = () => { stopPlay(); CUR--; MSG = ""; render(); }; $("#nx").onclick = () => { stopPlay(); CUR++; MSG = ""; render(); };
+  $("#an").onchange = e => { AUTONEXT = e.target.checked; lsSet("auto", AUTONEXT); };
+  $$("[data-go]").forEach(r => r.onclick = () => { if (RECING) return; stopPlay(); CUR = +r.dataset.go; MSG = ""; render(); window.scrollTo(0, 0); });
+  $("#edl").onclick = () => { SC._edit = SC.lines.map(l => Object.assign({}, l)); render(); };
+  $("#exp").onclick = () => { SC._exp = true; render(); };
+  $("#dsc").onclick = delScript;
+}
+async function delScript(){
+  if (!confirm(t("delq"))) return;
+  try { const { f, db } = FB; for (const l of SC.lines) { try { await f.deleteDoc(f.doc(db, "voiceTakes", SC.id + "_" + l.id)); } catch (e) { /* ignore */ } } await f.deleteDoc(f.doc(db, "voiceScripts", SC.id)); SC = null; LIST = null; MSG = t("gone"); render(); } catch (e) { MSG = t("sfail"); render(); }
+}
+function editHtml(){
+  return `<div class="who"><h2 style="margin:0">✏️ ${esc(t("edl"))}</h2></div>${SC._edit.map((l, i) => `<div class="ed"><textarea data-t="${i}" maxlength="400">${esc(l.t)}</textarea><input data-n="${i}" maxlength="120" placeholder="${esc(t("note"))}" value="${esc(l.n || "")}" style="margin-top:6px"><div class="row"><button class="btn alt sm" data-up="${i}" type="button" ${i === 0 ? "disabled" : ""}>↑ ${esc(t("up"))}</button><button class="btn alt sm" data-dn="${i}" type="button" ${i === SC._edit.length - 1 ? "disabled" : ""}>↓ ${esc(t("dn"))}</button><button class="btn alt sm" data-add="${i}" type="button">${esc(t("addl"))}</button><button class="btn alt sm" data-rm="${i}" type="button">${esc(t("rmv"))}</button></div></div>`).join("")}
+  <div class="err" id="msg">${esc(MSG)}</div><div class="row"><button class="btn" id="esv" type="button">${esc(t("sv"))}</button><button class="btn alt" id="ecn" type="button">${esc(t("cn"))}</button></div>`;
+}
+function editBind(){
+  const pull = () => { $$("[data-t]").forEach(e => SC._edit[+e.dataset.t].t = e.value); $$("[data-n]").forEach(e => SC._edit[+e.dataset.n].n = e.value); };
+  $$("[data-up]").forEach(b => b.onclick = () => { pull(); const i = +b.dataset.up, a = SC._edit; [a[i - 1], a[i]] = [a[i], a[i - 1]]; render(); });
+  $$("[data-dn]").forEach(b => b.onclick = () => { pull(); const i = +b.dataset.dn, a = SC._edit; [a[i + 1], a[i]] = [a[i], a[i + 1]]; render(); });
+  $$("[data-add]").forEach(b => b.onclick = () => { pull(); SC._edit.splice(+b.dataset.add + 1, 0, { id: rid(), t: "", n: "" }); render(); });
+  $$("[data-rm]").forEach(b => b.onclick = () => { pull(); if (SC._edit.length > 1) SC._edit.splice(+b.dataset.rm, 1); render(); });
+  $("#ecn").onclick = () => { delete SC._edit; MSG = ""; render(); };
+  $("#esv").onclick = async () => {
+    pull(); const lines = SC._edit.map(l => ({ id: l.id, t: l.t.trim(), n: (l.n || "").trim() })).filter(l => l.t);
+    if (!lines.length) { MSG = t("e2"); return render(); } if (lines.length > 200) { MSG = t("e3"); return render(); }
+    const keep = new Set(lines.map(l => l.id)), rec = {}; Object.keys(SC.rec || {}).forEach(k => { if (keep.has(k)) rec[k] = SC.rec[k]; });
+    try { const { f, db } = FB; for (const k of Object.keys(SC.rec || {})) if (!keep.has(k)) { try { await f.deleteDoc(f.doc(db, "voiceTakes", SC.id + "_" + k)); } catch (e) { /* ignore */ } }
+      await f.updateDoc(f.doc(db, "voiceScripts", SC.id), { lines, rec, updatedAt: Date.now() }); SC.lines = lines; SC.rec = rec; delete SC._edit; CUR = Math.min(CUR, lines.length - 1); MSG = ""; render(); } catch (e) { MSG = t("sfail"); render(); }
+  };
+}
+function expHtml(){
+  const miss = SC.lines.map((l, i) => [l, i]).filter(([l]) => status(l) !== "ok").map(([, i]) => i + 1);
+  return `<div class="who"><button class="btn alt sm" id="xb" type="button">${esc(t("back"))}</button></div><h2 style="margin-top:10px">⬇ ${esc(t("ex"))}</h2>
+  <div class="card">${miss.length ? `<div class="note">${esc(t("miss"))} ${miss.join(", ")}</div>` : ""}
+   <label for="xg">${esc(t("gap"))}: <span id="xgv">${(+EXPORT.gap).toFixed(1)} s</span></label><input id="xg" type="range" min="0" max="2" step="0.1" value="${EXPORT.gap}">
+   <label for="xq">${esc(t("q"))}</label><select id="xq"><option value="24000" ${EXPORT.q === 24000 ? "selected" : ""}>${esc(t("q1"))}</option><option value="44100" ${EXPORT.q === 44100 ? "selected" : ""}>${esc(t("q2"))}</option></select>
+   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="xt" style="width:auto" ${EXPORT.trim ? "checked" : ""}> ${esc(t("trim"))}</label>
+   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="xn" style="width:auto" ${EXPORT.norm ? "checked" : ""}> ${esc(t("norm"))}</label>
+   <div class="row"><button class="btn" id="xgo" type="button">🎧 ${esc(t("build"))}</button></div><div class="pg"><i id="xp"></i></div><div class="err" id="msg">${esc(MSG)}</div><div id="xo">${OUTURL ? outHtml() : ""}</div><p class="small mut">${esc(t("wavn"))}</p></div>`;
+}
+const outHtml = () => `<audio controls src="${OUTURL}"></audio><a class="btn" id="xdl" download="${esc(BUILD)}" href="${OUTURL}">⬇ ${esc(t("dl"))}</a>`;
+function encodeWav(f32, sr){
+  const b = new ArrayBuffer(44 + f32.length * 2), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + f32.length * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, f32.length * 2, true);
+  for (let i = 0; i < f32.length; i++) { const s = Math.max(-1, Math.min(1, f32[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
+  return new Blob([b], { type: "audio/wav" });
+}
+async function buildAudio(){
+  const lines = SC.lines.filter(l => status(l) === "ok"); if (!lines.length) { MSG = t("nothing"); return render(); }
+  const sr = +EXPORT.q, ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: sr }), parts = [], gap = new Float32Array(Math.round(sr * EXPORT.gap));
+  const btn = $("#xgo"); if (btn) btn.disabled = true; MSG = "";
+  try {
+    for (let i = 0; i < lines.length; i++) {
+      const m = $("#msg"); if (m) m.textContent = t("building") + " " + (i + 1) + "/" + lines.length; const p = $("#xp"); if (p) p.style.width = Math.round(i / lines.length * 100) + "%";
+      const tk = await getTake(lines[i].id); if (!tk) continue;
+      const ab = await b64ToBlob(tk.data, tk.mime).arrayBuffer(), buf = await ctx.decodeAudioData(ab); let d = buf.getChannelData(0).slice();
+      if (EXPORT.trim) { let s = 0, e = d.length - 1; while (s < e && Math.abs(d[s]) < .012) s++; while (e > s && Math.abs(d[e]) < .012) e--; const pad = Math.round(sr * .12); d = d.slice(Math.max(0, s - pad), Math.min(d.length, e + pad)); }
+      if (parts.length) parts.push(gap); parts.push(d);
+    }
+    const total = parts.reduce((s, x) => s + x.length, 0), all = new Float32Array(total); let o = 0; parts.forEach(x => { all.set(x, o); o += x.length; });
+    if (EXPORT.norm) { let pk = 0; for (let i = 0; i < all.length; i++) { const a = Math.abs(all[i]); if (a > pk) pk = a; } if (pk > 0) { const g = .89 / pk; for (let i = 0; i < all.length; i++) all[i] *= g; } }
+    if (OUTURL) URL.revokeObjectURL(OUTURL); OUTURL = URL.createObjectURL(encodeWav(all, sr)); BUILD = SC.title.replace(/[^\w\-]+/g, "_").slice(0, 40) + ".wav"; MSG = "";
+  } catch (e) { MSG = t("lfail"); }
+  try { ctx.close(); } catch (e) { /* ignore */ }
+  render();
+}
+function expBind(){
+  $("#xb").onclick = () => { delete SC._exp; MSG = ""; render(); };
+  $("#xg").oninput = e => { EXPORT.gap = +e.target.value; lsSet("gap", EXPORT.gap); $("#xgv").textContent = EXPORT.gap.toFixed(1) + " s"; };
+  $("#xq").onchange = e => { EXPORT.q = +e.target.value; lsSet("q", EXPORT.q); };
+  $("#xt").onchange = e => { EXPORT.trim = e.target.checked; lsSet("trim", EXPORT.trim); }; $("#xn").onchange = e => { EXPORT.norm = e.target.checked; lsSet("norm", EXPORT.norm); };
+  $("#xgo").onclick = buildAudio;
+}
+function listHtml(){
+  const lenv = lsGet("slen", 180);
+  return `<div class="card"><h2>${esc(t("ns"))}</h2><label for="stt">${esc(t("ttl"))}</label><input id="stt" maxlength="120" placeholder="${esc(t("ttlph"))}"><label for="txt">${esc(t("txt"))}</label><textarea id="txt" placeholder="${esc(t("txtph"))}" style="min-height:130px"></textarea>
+   <label for="len">${esc(t("len"))}</label><select id="len"><option value="100" ${lenv === 100 ? "selected" : ""}>${esc(t("s1"))}</option><option value="180" ${lenv === 180 ? "selected" : ""}>${esc(t("s2"))}</option><option value="300" ${lenv === 300 ? "selected" : ""}>${esc(t("s3"))}</option></select>
+   <div class="err" id="msg">${esc(MSG)}</div><div class="row"><button class="btn" id="mk" type="button">${esc(t("mk"))}</button></div></div>
+  <h2>${esc(t("mine"))}</h2>${LIST === null ? `<p class="mut">${esc(t("ld"))}</p>` : LIST.length ? LIST.map(s => `<div class="ln" data-open="${s.id}"><span class="dot ${dFor(s) >= s.lines.length ? "ok" : ""}">🎙</span><span class="tx"><b>${esc(s.title)}</b><br><span class="small mut">${dFor(s)}/${s.lines.length} ${esc(t("rec"))}</span></span></div>`).join("") : `<div class="note">${esc(t("none"))}</div>`}`;
+}
+function listBind(){
+  $("#mk").onclick = () => { lsSet("slen", +$("#len").value); createScript(); };
+  $$("[data-open]").forEach(r => r.onclick = () => { SC = LIST.find(s => s.id === r.dataset.open); SC.rec = SC.rec || {}; CUR = Math.max(0, SC.lines.findIndex(l => status(l) !== "ok")); MSG = ""; OUTURL = ""; render(); });
+}
+async function loadArtists(){
+  try { const { f, db } = FB, r = await f.getDocs(f.collection(db, "voiceArtists")); ARTISTS = r.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (a.name || "").localeCompare(b.name || "")); } catch (e) { ARTISTS = []; MSG = t("lfail"); }
+  render();
+}
+function arHtml(){
+  return `<div class="card"><h2>${esc(t("addar"))}</h2><p class="small mut">${esc(t("arn"))}</p><label for="aem">${esc(t("em"))}</label><input id="aem" type="email" autocapitalize="none" placeholder="name@gmail.com"><label for="anm">${esc(t("nm"))}</label><input id="anm" maxlength="60">
+   <div class="err" id="msg">${esc(MSG)}</div><div class="row"><button class="btn" id="aad" type="button">${esc(t("add"))}</button></div></div>
+  ${ARTISTS === null ? `<p class="mut">${esc(t("ld"))}</p>` : ARTISTS.length ? ARTISTS.map(a => `<div class="card"><div class="who"><div><b>${esc(a.name || "")}</b><div class="small mut">${esc(a.id)}</div></div><span class="chip ${a.active ? "badge-ok" : "badge-warn"}">${esc(a.active ? t("active") : t("off"))}</span></div><div class="row"><button class="btn alt sm" data-tg="${esc(a.id)}" type="button">${esc(a.active ? t("offb") : t("on"))}</button><button class="btn alt sm" data-ar="${esc(a.id)}" type="button">${esc(t("rm"))}</button></div></div>`).join("") : `<div class="note">${esc(t("noar"))}</div>`}`;
+}
+function arBind(){
+  $("#aad").onclick = async () => {
+    const em = $("#aem").value.trim().toLowerCase(), nm = $("#anm").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { MSG = t("emerr"); return render(); }
+    try { await FB.f.setDoc(FB.f.doc(FB.db, "voiceArtists", em), { email: em, name: nm.slice(0, 60) || em, active: true, createdAt: Date.now() }); MSG = ""; ARTISTS = null; render(); } catch (e) { MSG = t("sfail"); render(); }
+  };
+  $$("[data-tg]").forEach(b => b.onclick = async () => { const a = ARTISTS.find(x => x.id === b.dataset.tg); try { await FB.f.updateDoc(FB.f.doc(FB.db, "voiceArtists", a.id), { active: !a.active }); ARTISTS = null; render(); } catch (e) { MSG = t("sfail"); render(); } });
+  $$("[data-ar]").forEach(b => b.onclick = async () => { try { await FB.f.deleteDoc(FB.f.doc(FB.db, "voiceArtists", b.dataset.ar)); ARTISTS = null; render(); } catch (e) { MSG = t("sfail"); render(); } });
+}
+const hpHtml = () => `<div class="card"><h2>${esc(t("h2"))}</h2><ol style="padding-left:20px;margin:6px 0">${["w1", "w2", "w3", "w4"].map(k => `<li class="small">${esc(t(k))}</li>`).join("")}</ol></div><div class="card"><h2>${esc(t("h1"))}</h2><ul style="padding-left:18px;margin:6px 0">${["t1", "t2", "t3", "t4", "t5", "t6"].map(k => `<li class="small">${esc(t(k))}</li>`).join("")}</ul></div>`;
+function render(){
+  stopPlayIfLeaving();
+  let body = "";
+  if (STATE === "init" || STATE === "check") body = `<p class="mut">${esc(t("chk"))}</p>`;
+  else if (STATE === "out") body = `<div class="card"><h2>🎙 ${esc(t("needin"))}</h2><p class="small mut">${esc(t("tag"))}</p><div class="err" id="msg">${esc(MSG)}</div><div class="row"><button class="btn" id="gi" type="button">${esc(t("signin"))}</button></div></div>`;
+  else if (STATE === "no") body = `<div class="card"><h2>🎙 ${esc(t("needin"))}</h2><p>${esc(t("notap"))}</p><p class="small mut">${esc(t("signed"))} ${esc(ME)}</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/254740185347?text=${encodeURIComponent("Hello 24PCM, please add my Gmail as a voice artist: " + ME)}">${esc(t("wa24"))}</a><button class="btn alt" id="so" type="button">${esc(t("signout"))}</button></div></div>`;
+  else if (SC && SC._edit) body = editHtml();
+  else if (SC && SC._exp) body = expHtml();
+  else if (SC) body = recHtml();
+  else {
+    const tabs = [["sc", "🎙", t("sc")]].concat(ROLE === "admin" ? [["ar", "👥", t("ar")]] : []).concat([["hp", "ℹ️", t("hp")]]);
+    if (TAB === "ar" && ROLE !== "admin") TAB = "sc";
+    body = `<div class="who"><span class="small mut">${esc(t("signed"))} ${esc(ME)}</span><button class="btn alt sm" id="so" type="button">${esc(t("signout"))}</button></div><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>` + (TAB === "sc" ? listHtml() : TAB === "ar" ? arHtml() : hpHtml());
+  }
+  $("#app").innerHTML = (STATE === "in" && !SC ? "" : "") + body;
+  const gi = $("#gi"); if (gi) gi.onclick = signIn; const so = $("#so"); if (so) so.onclick = doSignOut;
+  $$("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; MSG = ""; render(); });
+  if (STATE !== "in") return;
+  if (SC && SC._edit) return editBind(); if (SC && SC._exp) return expBind(); if (SC) return recBind();
+  if (TAB === "sc") { listBind(); if (LIST === null) loadList(); } else if (TAB === "ar") { arBind(); if (ARTISTS === null) loadArtists(); }
+}
+function stopPlayIfLeaving(){ if (PLAY && !SC) stopPlay(); }
+boot();
+
+paintChrome(); render(); extras();
+</script>
+<script src="../gate.js"></script>
+</body>
+</html>
