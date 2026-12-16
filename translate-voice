@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b5d6b">
+<title>Translate & Listen</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#0b5d6b;--acc2:#13808f;--on:#fff;--soft:#e3f4f6;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#0f2a30}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+.ad,.sup{border-color:var(--acc)}
+.ad img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto}
+.adb{display:flex;gap:12px;align-items:center;margin:8px 0}
+.adb .em{font-size:38px;line-height:1;flex:0 0 auto}
+.adh{display:flex;justify-content:space-between;align-items:center}
+.adx{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.lr{display:grid;grid-template-columns:1fr 44px 1fr;gap:8px;align-items:end;margin:4px 0 6px}
+.sw{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.ta{min-height:120px;font-size:17px}
+.res{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;font-size:18px;white-space:pre-wrap;word-break:break-word}
+.hi{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;background:var(--card)}
+.hi .s{color:var(--mut);font-size:14px}.hi .o{font-weight:700;margin-top:2px}
+.mic.on{background:var(--bad);color:#fff}
+.cnt{font-size:12px;color:var(--mut);text-align:right}
+input[type=range]{padding:0;height:30px}
+.pw{height:6px;border-radius:6px;background:var(--line);overflow:hidden}.pw>i{display:block;height:100%;background:var(--acc)}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">🗣️</span><h1 id="ttl">Translate & Listen</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<div id="extras" style="max-width:640px;margin:0 auto;padding:0 16px"></div>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "Translate & Listen", KEY = "tvo", PWA = { icon: "🗣️", bg: "#0b5d6b", short: "Translate" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", (navigator.language || "").toLowerCase().startsWith("sw") ? "sw" : "en");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature", spon: "Sponsored", supt: "This app is free. Can you help?", supm: "If it helps you, you can support the developer with KES 1 or 2. Send money to the number below. Sending up to KES 100 is free for you on M-PESA.", cpn: "Copy number", sent: "I sent it, thank you", later: "Not now", never: "Do not ask again", thanks: "Thank you so much! 🙏" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele", spon: "Tangazo", supt: "Programu hii ni ya bure. Unaweza kusaidia?", supm: "Ikikusaidia, unaweza kumsaidia msanidi kwa KES 1 au 2. Tuma pesa kwa namba iliyo hapa chini. Kutuma hadi KES 100 ni bure kwako kwenye M-PESA.", cpn: "Nakili namba", sent: "Nimetuma, asante", later: "Si sasa", never: "Usiulize tena", thanks: "Asante sana! 🙏" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+/* ---- Support card and sponsored ads (set from the 24PCM Market admin) ---- */
+const SLUG = "translate-voice", FS_URL = "https://firestore.googleapis.com/v1/projects/pcm-control-panel/databases/(default)/documents/apps/";
+const SUP_DEF = { on: true, number: "0740185347", name: "Amani Mwaka", after: 4, days: 7, msg: "" };
+function fsVal(v){ if (!v) return null; if ("stringValue" in v) return v.stringValue; if ("integerValue" in v) return +v.integerValue; if ("doubleValue" in v) return v.doubleValue; if ("booleanValue" in v) return v.booleanValue; if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal); if ("mapValue" in v) { const o = {}; for (const k in (v.mapValue.fields || {})) o[k] = fsVal(v.mapValue.fields[k]); return o; } return null; }
+async function loadDoc(id){
+  try { const r = await fetch(FS_URL + id, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const j = await r.json(), o = {}; for (const k in (j.fields || {})) o[k] = fsVal(j.fields[k]); lsSet("doc" + id, o); return o; }
+  catch (e) { return lsGet("doc" + id, null); }
+}
+const safeUrl = u => { u = String(u || "").trim(); return /^(https?:\/\/|tel:)/i.test(u) ? u : ""; };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+async function extras(){
+  const box = $("#extras"); if (!box || location.search.includes("noads")) return;
+  try { if (!sessionStorage.getItem(KEY + "_s")) { sessionStorage.setItem(KEY + "_s", "1"); lsSet("uses", (lsGet("uses", 0) || 0) + 1); } } catch (e) { /* ignore */ }
+  const [sup, adsDoc] = await Promise.all([loadDoc("_support"), loadDoc("_ads")]);
+  let html = "", ad = null;
+  const ads = ((adsDoc || {}).items || []).filter(a => a && a.on !== false && safeUrl(a.url) && (a.title || a.text) && (!a.start || a.start <= todayIso()) && (!a.end || a.end >= todayIso()) && (!a.apps || !a.apps.length || a.apps.includes("all") || a.apps.includes(SLUG)));
+  if (ads.length) { const n = lsGet("adn", 0) || 0; lsSet("adn", n + 1); ad = ads[n % ads.length]; }
+  const S = Object.assign({}, SUP_DEF, sup || {}), uses = lsGet("uses", 0) || 0, last = lsGet("sup_last", 0) || 0;
+  const showSup = S.on !== false && !lsGet("sup_no", false) && uses >= (+S.after || 4) && Date.now() - last >= (+S.days || 7) * 864e5 && /^\d{9,12}$/.test(String(S.number).replace(/\D/g, ""));
+  if (ad) html += `<div class="card ad"><div class="adh"><span class="chip">${esc(t("spon"))}</span><button class="adx" id="adx" type="button" aria-label="close">×</button></div><div class="adb">${/^https:\/\//i.test(ad.img || "") ? `<img src="${esc(ad.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="em">${esc(ad.icon || "📣")}</span>`}<div style="min-width:0"><b>${esc(ad.title || "")}</b><p class="mut small" style="margin:2px 0 0">${esc(ad.text || "")}</p></div></div><a class="btn sm" target="_blank" rel="noopener sponsored" href="${esc(safeUrl(ad.url))}">${esc(ad.btn || "Open")}</a></div>`;
+  if (showSup) html += `<div class="card sup"><b>❤️ ${esc(t("supt"))}</b><p class="small" style="margin:6px 0">${esc(S.msg || t("supm"))}</p><p class="code" style="font-size:18px;margin:6px 0">${esc(S.number)}${S.name ? " · " + esc(S.name) : ""}</p><div class="row"><button class="btn sm" id="sp1" type="button">📋 ${esc(t("cpn"))}</button><button class="btn sm alt" id="sp2" type="button">${esc(t("sent"))}</button></div><div class="row" style="margin-top:0"><button class="btn sm alt" id="sp3" type="button">${esc(t("later"))}</button><button class="btn sm alt" id="sp4" type="button">${esc(t("never"))}</button></div></div>`;
+  box.innerHTML = html;
+  const ax = $("#adx"); if (ax) ax.onclick = () => ax.closest(".ad").remove();
+  const hide = () => { const c = $(".sup"); if (c) c.remove(); };
+  if (showSup) {
+    $("#sp1").onclick = () => copyText(String(S.number));
+    $("#sp2").onclick = () => { lsSet("sup_last", Date.now() + 21 * 864e5); hide(); toast(t("thanks")); };
+    $("#sp3").onclick = () => { lsSet("sup_last", Date.now()); hide(); };
+    $("#sp4").onclick = () => { lsSet("sup_no", true); hide(); };
+  }
+}
+
+TT = {
+ en: { tag: "Translate text between Swahili, English and French, then listen to it read aloud. Free.", tr: "Translate", hs: "History", hp: "Voices and help",
+  from: "From", to: "To", swap: "Swap languages", ph: "Type or paste your text here", go: "Translate", clr: "Clear", mic: "Speak", micstop: "Stop", micno: "Speech input is not supported in this browser. Try Chrome on Android.",
+  listen: "Listen", stop: "Stop", copy: "Copy", copied: "Copied", wa: "Send on WhatsApp", lsrc: "Listen to original", empty: "Type some text first.", same: "Choose two different languages.", working: "Translating…",
+  fail: "Could not translate. Check your internet and try again.", quota: "The free translation limit for today is finished. Try again tomorrow, or add your email in Voices and help to get a bigger daily limit.",
+  nov: "This phone has no {l} voice, so it cannot read {l} aloud yet.", howv: "To add one on Android: Settings → Languages → Text-to-speech output → Google (tap the gear) → Install voice data → choose {l}. Then open this app again.",
+  long: "Long text is translated in parts, so it can take a few seconds.", max: "Text is limited to 3000 characters.", via: "Translated by", dev: "on this phone", online: "online service",
+  hnone: "Nothing here yet. Your last translations are saved on this phone only.", hclr: "Clear history", use: "Use", del: "Delete",
+  vt: "Voice", vauto: "Automatic", vspeed: "Speed", vtest: "Test voice", vhello: { en: "Hello, this is a test.", sw: "Habari, huu ni jaribio.", fr: "Bonjour, ceci est un test." },
+  lim: "Free limit", limt: "The free online translator allows about 5,000 characters a day for everyone on your network. Add an email to raise it to about 50,000. Your email is only sent to the translator, never to us.", em: "Your email (optional)", sv: "Save", saved: "Saved", used: "Used today on this phone",
+  about: "What this app can and cannot do", a1: "Works with 3 languages: Swahili, English and French, in any direction.", a2: "Speaking uses the voices on your phone, so they sound like a robot, not a person.", a3: "Swahili translation is good for simple sentences. Check important text, such as contracts or medical words, with a person.", a4: "Audio cannot be saved as a file in this free version. You can play it and record it with your phone's screen recorder.", a5: "English to French can work without internet on some newer Chrome phones." },
+ sw: { tag: "Tafsiri maandishi kati ya Kiswahili, Kiingereza na Kifaransa, kisha yasikilize yakisomwa. Bure.", tr: "Tafsiri", hs: "Historia", hp: "Sauti na msaada",
+  from: "Kutoka", to: "Kwenda", swap: "Badilishana lugha", ph: "Andika au bandika maandishi yako hapa", go: "Tafsiri", clr: "Futa", mic: "Ongea", micstop: "Simamisha", micno: "Kuongea hakuruhusiwi kwenye kivinjari hiki. Jaribu Chrome ya Android.",
+  listen: "Sikiliza", stop: "Simamisha", copy: "Nakili", copied: "Imenakiliwa", wa: "Tuma WhatsApp", lsrc: "Sikiliza asili", empty: "Andika maandishi kwanza.", same: "Chagua lugha mbili tofauti.", working: "Inatafsiri…",
+  fail: "Imeshindwa kutafsiri. Angalia intaneti kisha ujaribu tena.", quota: "Kikomo cha bure cha leo kimeisha. Jaribu kesho, au weka barua pepe yako kwenye Sauti na msaada upate kikomo kikubwa.",
+  nov: "Simu hii haina sauti ya {l}, kwa hiyo haiwezi kusoma {l} kwa sauti bado.", howv: "Kuongeza kwenye Android: Settings → Languages → Text-to-speech output → Google (gusa gia) → Install voice data → chagua {l}. Kisha fungua programu tena.",
+  long: "Maandishi marefu hutafsiriwa kwa sehemu, kwa hiyo yanaweza kuchukua sekunde chache.", max: "Maandishi hayazidi herufi 3000.", via: "Imetafsiriwa na", dev: "kwenye simu hii", online: "huduma ya mtandaoni",
+  hnone: "Hakuna bado. Tafsiri zako za mwisho huhifadhiwa kwenye simu hii pekee.", hclr: "Futa historia", use: "Tumia", del: "Futa",
+  vt: "Sauti", vauto: "Otomatiki", vspeed: "Kasi", vtest: "Jaribu sauti", vhello: { en: "Hello, this is a test.", sw: "Habari, huu ni jaribio.", fr: "Bonjour, ceci est un test." },
+  lim: "Kikomo cha bure", limt: "Mfasiri wa bure wa mtandaoni huruhusu takriban herufi 5,000 kwa siku kwa kila mtu kwenye mtandao wako. Weka barua pepe ufikie takriban 50,000. Barua pepe yako hutumwa kwa mfasiri tu, si kwetu.", em: "Barua pepe yako (si lazima)", sv: "Hifadhi", saved: "Imehifadhiwa", used: "Zilizotumika leo kwenye simu hii",
+  about: "Programu hii inaweza na haiwezi nini", a1: "Inafanya kazi na lugha 3: Kiswahili, Kiingereza na Kifaransa, upande wowote.", a2: "Kusoma kunatumia sauti za simu yako, kwa hiyo zinasikika kama roboti, si mtu.", a3: "Tafsiri ya Kiswahili ni nzuri kwa sentensi rahisi. Maandishi muhimu, kama mikataba au maneno ya matibabu, mwonyeshe mtu.", a4: "Sauti haiwezi kuhifadhiwa kama faili kwenye toleo hili la bure. Unaweza kuicheza na kuirekodi kwa kinasa skrini cha simu.", a5: "Kiingereza kwenda Kifaransa kinaweza kufanya kazi bila intaneti kwenye baadhi ya simu mpya za Chrome." }
+};
+const LN = { en: ["English", "Kiingereza"], sw: ["Swahili", "Kiswahili"], fr: ["French", "Kifaransa"] }, LCODE = { en: "en-US", sw: "sw-KE", fr: "fr-FR" };
+const lname = c => LN[c][LANG === "sw" ? 1 : 0];
+let TAB = lsGet("tab", "tr"), FR = lsGet("from", "en"), TO = lsGet("to", "sw"), SRC = lsGet("src", ""), OUT = "", OUTVIA = "", HIST = lsGet("hist", []), VSEL = lsGet("vsel", {}), RATE = lsGet("rate", 1), MAIL = lsGet("mail", "");
+let VOICES = [], MSG = "", BUSY = false, REC = null, RECON = false;
+const loadVoices = () => { try { VOICES = (window.speechSynthesis && speechSynthesis.getVoices()) || []; } catch (e) { VOICES = []; } };
+loadVoices(); try { if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => { loadVoices(); if (TAB === "hp" || OUT) render(); }; } catch (e) { /* ignore */ }
+const voicesFor = c => VOICES.filter(v => String(v.lang || "").toLowerCase().replace("_", "-").startsWith(c));
+const unesc = s => { const x = document.createElement("textarea"); x.innerHTML = s; return x.value; };
+const usedToday = () => { const u = lsGet("usedc", { d: todayIso(), n: 0 }); return u.d === todayIso() ? u.n : 0; };
+const addUsed = n => lsSet("usedc", { d: todayIso(), n: usedToday() + n });
+function chunks(s, max){
+  const out = [], parts = s.replace(/\r/g, "").split(/(?<=[.!?…\n])\s*/);
+  let cur = "";
+  for (let p of parts) {
+    if (!p) continue;
+    while (p.length > max) { let cut = p.lastIndexOf(" ", max); if (cut < max * .5) cut = max; if (cur) { out.push(cur); cur = ""; } out.push(p.slice(0, cut)); p = p.slice(cut).trim(); }
+    if ((cur + " " + p).trim().length > max) { if (cur) out.push(cur); cur = p; } else cur = (cur + " " + p).trim();
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+async function chromeTranslate(text, f, to){
+  try {
+    if (!("Translator" in self)) return null;
+    const lim = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), ms))]);
+    const a = await lim(Translator.availability({ sourceLanguage: f, targetLanguage: to }), 2500);
+    if (a !== "available") return null;
+    const tr = await lim(Translator.create({ sourceLanguage: f, targetLanguage: to }), 4000);
+    return await lim(tr.translate(text), 15000);
+  } catch (e) { return null; }
+}
+async function onlineTranslate(text, f, to){
+  const parts = chunks(text, 420), res = [];
+  for (const p of parts) {
+    const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(p) + "&langpair=" + f + "|" + to + (MAIL && /^\S+@\S+\.\S+$/.test(MAIL) ? "&de=" + encodeURIComponent(MAIL) : "");
+    const r = await fetch(url); if (!r.ok && r.status !== 429) throw new Error("http " + r.status);
+    const j = await r.json(), tx = unesc(String((j.responseData && j.responseData.translatedText) || ""));
+    if (j.quotaFinished || +j.responseStatus === 429 || /MYMEMORY WARNING/i.test(tx)) { const e = new Error("quota"); e.quota = true; throw e; }
+    if (+j.responseStatus !== 200 || !tx) throw new Error("bad");
+    res.push(tx); addUsed(p.length);
+  }
+  return res.join(" ");
+}
+async function doTranslate(){
+  const text = ($("#src") ? $("#src").value : SRC).trim(); SRC = text; lsSet("src", text);
+  if (!text) { MSG = t("empty"); return paint(); }
+  if (FR === TO) { MSG = t("same"); return paint(); }
+  if (text.length > 3000) { MSG = t("max"); return paint(); }
+  BUSY = true; MSG = t("working"); stopSpeak(); paint();
+  try {
+    let out = await chromeTranslate(text, FR, TO), via = "dev";
+    if (!out) { out = await onlineTranslate(text, FR, TO); via = "online"; }
+    OUT = out; OUTVIA = via; MSG = "";
+    HIST = [{ f: FR, to: TO, s: text, o: out, ts: Date.now() }].concat(HIST.filter(h => !(h.s === text && h.f === FR && h.to === TO))).slice(0, 30); lsSet("hist", HIST);
+  } catch (e) { OUT = ""; MSG = e && e.quota ? t("quota") : t("fail"); }
+  BUSY = false; paint();
+}
+function pickVoice(c){
+  const list = voicesFor(c), want = VSEL[c];
+  return list.find(v => v.voiceURI === want) || list.find(v => v.localService) || list[0] || null;
+}
+function stopSpeak(){ try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+function speak(text, c, done){
+  if (!window.speechSynthesis) { toast(t("fail")); return; }
+  stopSpeak();
+  const v = pickVoice(c);
+  if (!v) { MSG = t("nov").replaceAll("{l}", lname(c)) + " " + t("howv").replaceAll("{l}", lname(c)); paint(); return; }
+  const parts = chunks(text, 180); let i = 0;
+  const next = () => { if (i >= parts.length) { if (done) done(); return; } const u = new SpeechSynthesisUtterance(parts[i++]); u.voice = v; u.lang = v.lang; u.rate = +RATE || 1; u.onend = next; u.onerror = () => { if (done) done(); }; speechSynthesis.speak(u); };
+  next();
+}
+function startMic(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { MSG = t("micno"); return paint(); }
+  if (RECON && REC) { try { REC.stop(); } catch (e) { /* ignore */ } return; }
+  REC = new SR(); REC.lang = LCODE[FR]; REC.interimResults = false; REC.continuous = false;
+  REC.onresult = e => { const tx = Array.from(e.results).map(r => r[0].transcript).join(" "); const el = $("#src"); if (el) { el.value = (el.value + " " + tx).trim(); SRC = el.value; lsSet("src", SRC); cnt(); } };
+  REC.onend = () => { RECON = false; const b = $("#mic"); if (b) { b.classList.remove("on"); b.textContent = "🎤 " + t("mic"); } };
+  REC.onerror = () => { RECON = false; };
+  try { REC.start(); RECON = true; const b = $("#mic"); if (b) { b.classList.add("on"); b.textContent = "⏹ " + t("micstop"); } } catch (e) { RECON = false; }
+}
+const cnt = () => { const e = $("#cnt"), s = $("#src"); if (e && s) e.textContent = s.value.length + " / 3000"; };
+const lopts = sel => ["en", "sw", "fr"].map(c => `<option value="${c}" ${c === sel ? "selected" : ""}>${esc(lname(c))}</option>`).join("");
+function trHtml(){
+  const SRok = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  return `<div class="card"><div class="lr"><div><label for="lf">${esc(t("from"))}</label><select id="lf">${lopts(FR)}</select></div><button class="sw" id="swp" type="button" aria-label="${esc(t("swap"))}">⇄</button><div><label for="lt">${esc(t("to"))}</label><select id="lt">${lopts(TO)}</select></div></div>
+   <textarea id="src" class="ta" maxlength="3000" placeholder="${esc(t("ph"))}">${esc(SRC)}</textarea><div class="cnt" id="cnt"></div>
+   <div class="row">${SRok ? `<button class="btn alt" id="mic" type="button">🎤 ${esc(t("mic"))}</button>` : ""}<button class="btn" id="go" type="button" ${BUSY ? "disabled" : ""}>🔁 ${esc(t("go"))}</button><button class="btn alt" id="clr" type="button">${esc(t("clr"))}</button></div>
+   ${SRC.length > 420 ? `<p class="small mut">${esc(t("long"))}</p>` : ""}<div class="err" id="msg">${esc(MSG)}</div>
+   <div id="rs">${OUT ? `<div class="res" id="out">${esc(OUT)}</div><div class="row"><button class="btn" id="lis" type="button">🔊 ${esc(t("listen"))}</button><button class="btn alt" id="stp" type="button">⏹ ${esc(t("stop"))}</button><button class="btn alt" id="cp" type="button">📋 ${esc(t("copy"))}</button></div>
+   <div class="row"><button class="btn alt sm" id="lsr" type="button">🔊 ${esc(t("lsrc"))}</button><button class="btn alt sm" id="wa" type="button">💬 ${esc(t("wa"))}</button></div><p class="small mut">${esc(t("via"))} ${esc(OUTVIA === "dev" ? t("dev") : t("online"))}</p>` : ""}</div></div>`;
+}
+function trBind(){
+  cnt(); const s = $("#src"); s.oninput = () => { SRC = s.value; lsSet("src", SRC); cnt(); };
+  $("#lf").onchange = e => { FR = e.target.value; lsSet("from", FR); if (FR === TO) { TO = ["en", "sw", "fr"].find(c => c !== FR); lsSet("to", TO); } OUT = ""; MSG = ""; render(); };
+  $("#lt").onchange = e => { TO = e.target.value; lsSet("to", TO); if (FR === TO) { FR = ["en", "sw", "fr"].find(c => c !== TO); lsSet("from", FR); } OUT = ""; MSG = ""; render(); };
+  $("#swp").onclick = () => { const x = FR; FR = TO; TO = x; lsSet("from", FR); lsSet("to", TO); if (OUT) { SRC = OUT; lsSet("src", SRC); OUT = ""; } MSG = ""; render(); };
+  $("#go").onclick = doTranslate; $("#clr").onclick = () => { SRC = ""; lsSet("src", ""); OUT = ""; MSG = ""; stopSpeak(); render(); };
+  const m = $("#mic"); if (m) m.onclick = startMic;
+  bindOut();
+}
+function bindOut(){
+  const l = $("#lis"); if (!l) return;
+  l.onclick = () => { MSG = ""; const e = $("#msg"); if (e) e.textContent = ""; speak(OUT, TO); };
+  $("#stp").onclick = stopSpeak;
+  $("#cp").onclick = async () => { await copyText(OUT); toast(t("copied")); };
+  $("#lsr").onclick = () => { MSG = ""; speak(SRC, FR); };
+  $("#wa").onclick = () => { window.open("https://wa.me/?text=" + encodeURIComponent(OUT), "_blank"); };
+}
+function paint(){ const e = $("#msg"); if (e) e.textContent = MSG; const go = $("#go"); if (go) go.disabled = BUSY; const rs = $("#rs"); if (rs) { rs.innerHTML = OUT ? `<div class="res" id="out">${esc(OUT)}</div><div class="row"><button class="btn" id="lis" type="button">🔊 ${esc(t("listen"))}</button><button class="btn alt" id="stp" type="button">⏹ ${esc(t("stop"))}</button><button class="btn alt" id="cp" type="button">📋 ${esc(t("copy"))}</button></div><div class="row"><button class="btn alt sm" id="lsr" type="button">🔊 ${esc(t("lsrc"))}</button><button class="btn alt sm" id="wa" type="button">💬 ${esc(t("wa"))}</button></div><p class="small mut">${esc(t("via"))} ${esc(OUTVIA === "dev" ? t("dev") : t("online"))}</p>` : ""; bindOut(); } }
+function hsHtml(){
+  if (!HIST.length) return `<div class="note">${esc(t("hnone"))}</div>`;
+  return HIST.map((h, i) => `<div class="hi"><div class="small mut">${esc(lname(h.f))} → ${esc(lname(h.to))}</div><div class="s">${esc(h.s.slice(0, 160))}${h.s.length > 160 ? "…" : ""}</div><div class="o">${esc(h.o.slice(0, 200))}${h.o.length > 200 ? "…" : ""}</div><div class="row"><button class="btn alt sm" data-u="${i}" type="button">${esc(t("use"))}</button><button class="btn alt sm" data-d="${i}" type="button">${esc(t("del"))}</button></div></div>`).join("") + `<div class="row"><button class="btn alt" id="hc" type="button">${esc(t("hclr"))}</button></div>`;
+}
+function hsBind(){
+  $$("[data-u]").forEach(b => b.onclick = () => { const h = HIST[+b.dataset.u]; FR = h.f; TO = h.to; SRC = h.s; OUT = h.o; OUTVIA = "online"; lsSet("from", FR); lsSet("to", TO); lsSet("src", SRC); TAB = "tr"; lsSet("tab", TAB); render(); });
+  $$("[data-d]").forEach(b => b.onclick = () => { HIST.splice(+b.dataset.d, 1); lsSet("hist", HIST); render(); });
+  const c = $("#hc"); if (c) c.onclick = () => { HIST = []; lsSet("hist", HIST); render(); };
+}
+function hpHtml(){
+  const vs = ["en", "sw", "fr"].map(c => { const l = voicesFor(c); return `<label for="v_${c}">${esc(t("vt"))}: ${esc(lname(c))}</label>` + (l.length ? `<select id="v_${c}" data-v="${c}"><option value="">${esc(t("vauto"))}</option>${l.map(v => `<option value="${esc(v.voiceURI)}" ${VSEL[c] === v.voiceURI ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}</select>` : `<div class="note">${esc(t("nov").replaceAll("{l}", lname(c)))}<br>${esc(t("howv").replaceAll("{l}", lname(c)))}</div>`); }).join("");
+  const u = usedToday(), pct = Math.min(100, Math.round(u / (/^\S+@\S+\.\S+$/.test(MAIL) ? 500 : 50)));
+  return `<div class="card"><h2>🔊 ${esc(t("vt"))}</h2>${vs}<label for="rt">${esc(t("vspeed"))}: <span id="rv">${(+RATE).toFixed(1)}×</span></label><input id="rt" type="range" min="0.6" max="1.4" step="0.1" value="${RATE}"><div class="row">${["en", "sw", "fr"].map(c => `<button class="btn alt sm" data-test="${c}" type="button">▶ ${esc(lname(c))}</button>`).join("")}</div><div class="err" id="vm"></div></div>
+   <div class="card"><h2>${esc(t("lim"))}</h2><p class="small mut">${esc(t("limt"))}</p><div class="pw"><i style="width:${pct}%"></i></div><p class="small mut">${esc(t("used"))}: ${u}</p><label for="ml">${esc(t("em"))}</label><input id="ml" type="email" autocomplete="email" value="${esc(MAIL)}"><div class="row"><button class="btn alt sm" id="mls" type="button">${esc(t("sv"))}</button></div></div>
+   <div class="card"><h2>${esc(t("about"))}</h2><ul style="padding-left:18px;margin:6px 0">${["a1", "a2", "a3", "a4", "a5"].map(k => `<li class="small">${esc(t(k))}</li>`).join("")}</ul></div>`;
+}
+function hpBind(){
+  $$("[data-v]").forEach(s => s.onchange = () => { VSEL[s.dataset.v] = s.value; lsSet("vsel", VSEL); });
+  $("#rt").oninput = e => { RATE = +e.target.value; lsSet("rate", RATE); $("#rv").textContent = RATE.toFixed(1) + "×"; };
+  $$("[data-test]").forEach(b => b.onclick = () => { const c = b.dataset.test; if (!pickVoice(c)) { $("#vm").textContent = t("nov").replaceAll("{l}", lname(c)); return; } $("#vm").textContent = ""; speak(t("vhello")[c], c); });
+  $("#mls").onclick = () => { MAIL = $("#ml").value.trim(); lsSet("mail", MAIL); toast(t("saved")); render(); };
+}
+function render(){
+  const tabs = [["tr", "🔁", t("tr")], ["hs", "🕘", t("hs")], ["hp", "🔊", t("hp")]];
+  const body = TAB === "tr" ? trHtml() : TAB === "hs" ? hsHtml() : hpHtml();
+  $("#app").innerHTML = `<p class="mut" style="margin:0 0 8px">${esc(t("tag"))}</p><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>${body}`;
+  $$("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; lsSet("tab", TAB); stopSpeak(); render(); });
+  if (TAB === "tr") trBind(); else if (TAB === "hs") hsBind(); else hpBind();
+}
+
+paintChrome(); render(); extras();
+</script>
+<script src="../gate.js"></script>
+</body>
+</html>
