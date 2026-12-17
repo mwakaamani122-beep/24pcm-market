@@ -184,9 +184,13 @@ async function loadVoices(){
 }
 async function getBank(v){
   if (BANKS[v.id] && BANKS[v.id].stamp === v.updatedAt) return BANKS[v.id].bank;
-  const r = await fetch(DBASE + "voicePacks/" + encodeURIComponent(v.id) + "/chunks?pageSize=20", { cache: "no-store" }); if (!r.ok) throw new Error("chunks " + r.status);
-  const j = await r.json(), syl = {}; (j.documents || []).forEach(d => { const o = fsVal({ mapValue: { fields: d.fields || {} } }); Object.assign(syl, o.syl || {}); });
-  const bank = await PV.decodeBank(syl); BANKS[v.id] = { stamp: v.updatedAt, bank }; return bank;
+  const syl = {}, ext = {}; let tok = "";
+  for (let pg = 0; pg < 6; pg++) {
+    const r = await fetch(DBASE + "voicePacks/" + encodeURIComponent(v.id) + "/chunks?pageSize=100" + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""), { cache: "no-store" }); if (!r.ok) throw new Error("chunks " + r.status);
+    const j = await r.json(); (j.documents || []).forEach(d => { const o = fsVal({ mapValue: { fields: d.fields || {} } }); Object.assign(syl, o.syl || {}); Object.assign(ext, o.ext || {}); });
+    tok = j.nextPageToken || ""; if (!tok) break;
+  }
+  const bank = await PV.decodeBank(syl, ext); BANKS[v.id] = { stamp: v.updatedAt, bank }; return bank;
 }
 function tuneOf(v){ const u = lsGet("tune", {}); return Object.assign({}, PV.TUNE_DEFAULT, (v && v.tune) || {}, u[v ? v.id : ""] || {}); }
 function setTune(id, patch){ const u = lsGet("tune", {}); u[id] = Object.assign({}, u[id] || {}, patch); lsSet("tune", u); }
