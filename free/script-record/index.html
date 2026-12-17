@@ -189,12 +189,12 @@ TT = {
 Object.assign(TT.en, { vo: "My voice", vtag: "Record your voice once. Customers can then pick it and hear any Swahili text read in your voice.",
  vn: "Voice name", vnph: "e.g. Amani, warm male voice", vd: "Describe your voice (optional)", vdph: "e.g. Kenyan Swahili, calm, clear", vcon: "I agree that customers can use my recorded voice to read their texts.", vpub: "Published for customers", vsave: "Save details", vsaved: "Saved", vmiss: "Record all the main sounds first (sections 1 to 4).", vnocon: "Tick the permission box first.", vprog: "recorded", vsec: "Sections", vopen: "Open", vdone: "Section complete", 
  vsay: "Say it clearly and calmly, about half a second, as if inside a word. Keep the same voice and speed for every sound.", vrec: "Record", vlisten: "Listening…", vstop: "Stop", vagain: "Record again", vnone: "I did not hear anything. Try again closer to the microphone.", vsvs: "Save this section online", vsvd: "Section saved online", vunsaved: "Not saved online yet", vnext: "Next sound", vprev: "Previous sound", vplay: "Play",
- vtest: "Test my voice", vtxt: "Type Swahili text", vsp: "Speak it", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sounds not recorded yet, so some words were skipped or approximated:", vwait: "Working…", vload: "Loading your voice…", vback: "← Back to sections",
+ vtest: "Test my voice", tspd: "Speed", tpit: "Pitch", tflow: "Smoothness (blend sounds together)", ttone: "Expression (rise and fall like speech)", tpau: "Pauses", tsave: "Save as this voice's default", tsaved: "Saved. Customers will hear the voice with these settings.", treset: "Reset",  vtxt: "Type Swahili text", vsp: "Speak it", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sounds not recorded yet, so some words were skipped or approximated:", vwait: "Working…", vload: "Loading your voice…", vback: "← Back to sections",
  fw: "Customer free words per day", fwh: "Customers can make this many words of audio free each day. After that they need a pass.", fwsv: "Save free words" });
 Object.assign(TT.sw, { vo: "Sauti yangu", vtag: "Rekodi sauti yako mara moja. Wateja wataichagua na kusikia maandishi yoyote ya Kiswahili yakisomwa kwa sauti yako.",
  vn: "Jina la sauti", vnph: "mf. Amani, sauti ya kiume tulivu", vd: "Elezea sauti yako (si lazima)", vdph: "mf. Kiswahili cha Kenya, tulivu, wazi", vcon: "Nakubali wateja watumie sauti yangu iliyorekodiwa kusoma maandishi yao.", vpub: "Imechapishwa kwa wateja", vsave: "Hifadhi maelezo", vsaved: "Imehifadhiwa", vmiss: "Rekodi sauti zote kuu kwanza (sehemu 1 hadi 4).", vnocon: "Weka tiki kwenye kisanduku cha ruhusa kwanza.", vprog: "imerekodiwa", vsec: "Sehemu", vopen: "Fungua", vdone: "Sehemu imekamilika",
  vsay: "Sema kwa uwazi na utulivu, takriban nusu sekunde, kana kwamba uko ndani ya neno. Tumia sauti na kasi ile ile kwa kila sauti.", vrec: "Rekodi", vlisten: "Inasikiliza…", vstop: "Simamisha", vagain: "Rekodi tena", vnone: "Sikusikia kitu. Jaribu tena ukiwa karibu na kipaza sauti.", vsvs: "Hifadhi sehemu hii mtandaoni", vsvd: "Sehemu imehifadhiwa mtandaoni", vunsaved: "Bado haijahifadhiwa mtandaoni", vnext: "Sauti inayofuata", vprev: "Sauti iliyopita", vplay: "Cheza",
- vtest: "Jaribu sauti yangu", vtxt: "Andika maandishi ya Kiswahili", vsp: "Isome", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sauti ambazo bado hazijarekodiwa, kwa hiyo baadhi ya maneno yaliruka au yalikadiriwa:", vwait: "Inafanya kazi…", vload: "Inapakia sauti yako…", vback: "← Rudi kwenye sehemu",
+ vtest: "Jaribu sauti yangu", tspd: "Kasi", tpit: "Mwinuko", tflow: "Mshikamano (kuunganisha sauti)", ttone: "Hisia (kupanda na kushuka kama kuongea)", tpau: "Vituo", tsave: "Hifadhi kama mpangilio wa sauti hii", tsaved: "Imehifadhiwa. Wateja watasikia sauti kwa mipangilio hii.", treset: "Rudisha",  vtxt: "Andika maandishi ya Kiswahili", vsp: "Isome", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sauti ambazo bado hazijarekodiwa, kwa hiyo baadhi ya maneno yaliruka au yalikadiriwa:", vwait: "Inafanya kazi…", vload: "Inapakia sauti yako…", vback: "← Rudi kwenye sehemu",
  fw: "Maneno ya bure ya mteja kwa siku", fwh: "Wateja wanaweza kutengeneza maneno haya ya sauti bure kila siku. Baadaye wanahitaji pasi.", fwsv: "Hifadhi maneno ya bure" });
 const FBV = "10.12.2", CFG = { apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y", authDomain: "pcm-control-panel.firebaseapp.com", projectId: "pcm-control-panel", storageBucket: "pcm-control-panel.firebasestorage.app", messagingSenderId: "770132424364", appId: "1:770132424364:web:ea7f471a4eddc672cb5109" };
 const ADMIN = "mwakaamani122@gmail.com", MAXREC = 60, MAXB64 = 700000;
@@ -463,6 +463,13 @@ async function saveSection(sec){
   await f.setDoc(f.doc(db, "voicePacks", pidOf(), "chunks", sec.id), { owner: ME, syl, updatedAt: Date.now() });
   delete VUNSAVED[sec.id]; await saveVP({});
 }
+const TUNES = [["speed", "tspd", .6, 1.5, .05], ["pitch", "tpit", -6, 6, 1], ["flow", "tflow", 0, 1, .05], ["tone", "ttone", 0, 1, .05], ["pause", "tpau", .4, 2, .1]];
+function tuneNow(){ return Object.assign({}, PV.TUNE_DEFAULT, (VP && VP.tune) || {}, lsGet("vtune", {})); }
+function tuneHtml(){
+  const u = tuneNow();
+  return `<div style="margin:8px 0">${TUNES.map(([k, lab, mn, mx, st]) => `<label for="tn_${k}">${esc(t(lab))}: <b id="tv_${k}">${+(+u[k]).toFixed(2)}</b></label><input id="tn_${k}" data-tn="${k}" type="range" min="${mn}" max="${mx}" step="${st}" value="${u[k]}" style="width:100%">`).join("")}
+   <div class="row"><button class="btn alt sm" id="tnr" type="button">${esc(t("treset"))}</button><button class="btn alt sm" id="tns" type="button">${esc(t("tsave"))}</button></div></div>`;
+}
 function voHtml(){
   if (!VP) return `<p class="mut">${esc(t("vload"))}</p>`;
   const secs = PV.sections(), tot = PV.ALLITEMS().length, have = PV.ALLITEMS().filter(k => VTAKES[PV.key(k)]).length;
@@ -473,7 +480,7 @@ function voHtml(){
    <div class="err" id="vmsg">${esc(VMSG)}</div><div class="row"><button class="btn" id="vsv" type="button">${esc(t("vsave"))}</button></div></div>
   <h2>${esc(t("vsec"))} <span class="chip">${have}/${tot} ${esc(t("vprog"))}</span></h2>
   ${secs.map((sec, i) => { const dn = secDone(sec), full = dn === sec.items.length; return `<div class="ln" data-vsec="${sec.id}"><span class="dot ${full ? "ok" : ""}">${full ? "✓" : i + 1}</span><span class="tx"><b>${esc(sec.title[LANG] || sec.title.en)}</b><br><span class="small mut">${dn}/${sec.items.length} ${esc(t("vprog"))}${VUNSAVED[sec.id] ? " · " + esc(t("vunsaved")) : ""}</span></span></div>`; }).join("")}
-  <div class="card"><h2>${esc(t("vtest"))}</h2><label for="vtx">${esc(t("vtxt"))}</label><textarea id="vtx" style="min-height:90px">${esc(lsGet("vtest", t("vdef")))}</textarea><div class="row"><button class="btn" id="vgo" type="button" ${VBUSY ? "disabled" : ""}>🔊 ${esc(t("vsp"))}</button></div>
+  <div class="card"><h2>${esc(t("vtest"))}</h2><label for="vtx">${esc(t("vtxt"))}</label><textarea id="vtx" style="min-height:90px">${esc(lsGet("vtest", t("vdef")))}</textarea>${tuneHtml()}<div class="row"><button class="btn" id="vgo" type="button" ${VBUSY ? "disabled" : ""}>🔊 ${esc(t("vsp"))}</button></div>
    <div class="err" id="vtm"></div><div id="vout">${VOUT ? `<audio controls src="${VOUT}"></audio>` : ""}</div>${VMISSING ? `<div class="note">${esc(t("vmissing"))} ${esc(Object.keys(VMISSING).join(", "))}</div>` : ""}</div>`;
 }
 function voBind(){
@@ -486,13 +493,16 @@ function voBind(){
     try { await saveVP({ name: $("#vnm").value.trim().slice(0, 60) || ME.split("@")[0], desc: $("#vds").value.trim().slice(0, 120), consent, published: pub }); VMSG = t("vsaved"); render(); } catch (e) { VMSG = t("sfail"); render(); }
   };
   $$("[data-vsec]").forEach(r => r.onclick = () => { VSEC = PV.sections().find(x => x.id === r.dataset.vsec); VIDX = Math.max(0, VSEC.items.findIndex(k => !VTAKES[PV.key(k)])); VMSG = ""; render(); });
+  $$("[data-tn]").forEach(i => i.oninput = () => { const u = lsGet("vtune", {}); u[i.dataset.tn] = +i.value; lsSet("vtune", u); $("#tv_" + i.dataset.tn).textContent = +(+i.value).toFixed(2); });
+  $("#tnr").onclick = () => { lsSet("vtest", $("#vtx").value); lsSet("vtune", {}); render(); };
+  $("#tns").onclick = async () => { try { await saveVP({ tune: tuneNow() }); lsSet("vtune", {}); $("#vtm").textContent = t("tsaved"); } catch (e) { $("#vtm").textContent = t("sfail"); } };
   $("#vgo").onclick = async () => {
     const text = $("#vtx").value; lsSet("vtest", text); VBUSY = true; $("#vtm").textContent = t("vwait"); $("#vgo").disabled = true;
     try {
       const bank = {}, ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: PV.SR });
       for (const k of Object.keys(VTAKES)) { try { bank[k] = await PV.decodeEntry(ctx, VTAKES[k]); } catch (e) { /* skip */ } }
       try { ctx.close(); } catch (e) { /* ignore */ }
-      const r = PV.render(PV.tokens(text), bank, {}); if (VOUT) URL.revokeObjectURL(VOUT); VOUT = URL.createObjectURL(PV.wav(r.data, r.sr)); VMISSING = Object.keys(r.missing).length ? r.missing : null; VBUSY = false; render();
+      const r = await PV.renderAsync(PV.tokens(text), bank, tuneNow()); if (VOUT) URL.revokeObjectURL(VOUT); VOUT = URL.createObjectURL(PV.wav(r.data, r.sr)); VMISSING = Object.keys(r.missing).length ? r.missing : null; VBUSY = false; render();
       const a = document.querySelector("#vout audio"); if (a) a.play().catch(() => {});
     } catch (e) { VBUSY = false; $("#vtm").textContent = t("lfail"); const g = $("#vgo"); if (g) g.disabled = false; }
   };
