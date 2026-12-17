@@ -66,55 +66,140 @@
     const re = /([a-z']+)|([.!?…]+)|([,;:\u2014\u2013-])|(\n+)/g; let m;
     while ((m = re.exec(norm))) {
       if (m[1]) { const w = m[1].replace(/^'+|'+$/g, ""); if (!w) continue; const sy = syllabify(w); out.push({ w, syl: sy }); }
-      else if (m[2]) out.push({ gap: 520 });
+      else if (m[2]) out.push({ gap: 520, q: /\?/.test(m[2]) });
       else if (m[3]) out.push({ gap: 260 });
       else if (m[4]) out.push({ gap: 700 });
     }
     return out;
   }
-  // ---------- render ----------
+  // ---------- render (natural flow) ----------
   const SR = 24000;
+  const TUNE_DEFAULT = { speed: 1, pitch: 0, flow: .7, tone: .6, pause: 1 };
   function fallbackParts(k){
     const m = k.match(/^(.+?)(w|y)?([aeiou])$/);
     if (!m) return null;
-    const on = m[1] + (m[2] || ""), vo = m[3];
-    if (GLIDES[m[1]] || m[2]) { return [(m[1].length > 1 && !GLIDE_ON.includes(m[1]) ? m[1] : m[1].slice(0, 1)) + "u", vo]; }
+    if (GLIDES[m[1]] || m[2]) { return [(m[1].length > 1 && !GLIDE_ON.includes(m[1]) ? m[1] : m[1].slice(0, 1)) + "u", m[3]]; }
     return null;
   }
-  function render(toks, bank, opts){
-    opts = opts || {};
-    const wordGap = Math.round(SR * (opts.wordGap == null ? .09 : opts.wordGap)), gapScale = opts.gapScale == null ? 1 : opts.gapScale, xf = Math.round(SR * .006);
-    const chunks = [], missing = {}; let total = 0;
-    const push = a => { chunks.push(a); total += a.length; };
-    const silence = ms => new Float32Array(Math.round(SR * ms / 1000 * gapScale));
-    let first = true;
-    for (const t of toks) {
-      if (t.gap) { push(silence(t.gap)); first = true; continue; }
-      if (!first) push(new Float32Array(wordGap)); first = false;
-      const sy = t.syl, pen = sy.length - 2;
-      let parts = [];
-      sy.forEach((k, idx) => {
-        const kk = key(k); let b = bank[kk];
-        if (b) parts.push({ d: b, st: idx === pen });
-        else { const f = fallbackParts(k); if (f && bank[key(f[0])] && bank[key(f[1])]) { parts.push({ d: bank[key(f[0])], st: false }); parts.push({ d: bank[key(f[1])], st: idx === pen }); } else missing[k] = (missing[k] || 0) + 1; }
-      });
-      if (!parts.length) continue;
-      let len = 0; parts.forEach((p, i) => len += p.d.length - (i ? xf : 0));
-      const w = new Float32Array(Math.max(len, 1)); let o = 0;
-      parts.forEach((p, i) => {
-        const g = p.st ? 1.12 : 1, d = p.d, last = i === parts.length - 1, st = i ? o - xf : 0;
-        for (let j = 0; j < d.length; j++) {
-          let a = d[j] * g;
-          if (i && j < xf) a *= j / xf;
-          if (!last && j >= d.length - xf) a *= (d.length - 1 - j) / xf;
-          const idx = st + j; if (idx >= 0 && idx < w.length) w[idx] += a;
+  // pitch of a recorded sound (Hz), 0 when it has no clear voice (s, sh, f ...)
+  const F0C = new WeakMap();
+  function f0Of(d){
+    if (F0C.has(d)) return F0C.get(d);
+    let res = 0;
+    const W = 720, minL = Math.round(SR / 400), maxL = Math.round(SR / 70);
+    if (d.length > W + maxL + 10) {
+      let best = -1, bi = 0;
+      for (let i = 0; i + W + maxL < d.length; i += 240) { let e = 0; for (let j = 0; j < W; j += 2) e += d[i + j] * d[i + j]; if (e > best) { best = e; bi = i; } }
+      if (best > 1e-4) {
+        let e0 = 0; for (let j = 0; j < W; j++) e0 += d[bi + j] * d[bi + j];
+        let bc = 0, bl = 0;
+        for (let L = minL; L <= maxL; L++) {
+          let c = 0, e1 = 0; for (let j = 0; j < W; j += 2) { c += d[bi + j] * d[bi + j + L]; e1 += d[bi + j + L] * d[bi + j + L]; }
+          const nc = c / Math.sqrt((e0 / 2) * e1 + 1e-9); if (nc > bc) { bc = nc; bl = L; }
         }
-        o = st + d.length;
-      });
-      push(w);
+        if (bc > .5 && bl) res = SR / bl;
+      }
     }
-    const all = new Float32Array(total); let p = 0; chunks.forEach(c => { all.set(c, p); p += c.length; });
-    let pk = 0; for (let i = 0; i < all.length; i++) { const a = Math.abs(all[i]); if (a > pk) pk = a; } if (pk > 0) { const g = .89 / pk; for (let i = 0; i < all.length; i++) all[i] *= g; }
+    F0C.set(d, res); return res;
+  }
+  const MEDC = new WeakMap();
+  function medianF0(bank){
+    if (MEDC.has(bank)) return MEDC.get(bank);
+    const a = []; for (const k in bank) { const f = f0Of(bank[k]); if (f > 0) a.push(f); }
+    a.sort((x, y) => x - y); const m = a.length ? a[Math.floor(a.length / 2)] : 0; MEDC.set(bank, m); return m;
+  }
+  function resample(x, r){ // r > 1 = higher pitch and shorter
+    if (Math.abs(r - 1) < .004) return x;
+    const n = Math.max(2, Math.floor((x.length - 1) / r)), o = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const p = i * r, k = Math.floor(p), f = p - k; o[i] = x[k] * (1 - f) + (x[k + 1] === undefined ? x[k] : x[k + 1]) * f; }
+    return o;
+  }
+  function stretch(x, target, per){ // change length without changing pitch (WSOLA)
+    const L = Math.max(8, Math.round(target)), s = L / x.length;
+    if (Math.abs(s - 1) < .03) return x;
+    const N = 576, H = N >> 1;
+    if (x.length < N * 2) { const o = new Float32Array(L); for (let i = 0; i < L; i++) o[i] = x[Math.min(x.length - 1, Math.floor(i / s))]; return o; }
+    const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
+    const out = new Float32Array(L + N), D = Math.max(24, Math.min(200, Math.round((per || 160) * .6))); let prev = 0;
+    for (let k = 0; k * H < L; k++) {
+      const op = k * H; let ip = Math.round(op / s);
+      if (k > 0) {
+        const nat = prev + H; let bc = -1e9, bp = ip;
+        const lo = Math.max(0, ip - D), hi = Math.min(x.length - N, ip + D);
+        for (let c = lo; c <= hi; c += 2) { let sum = 0; for (let j = 0; j < N; j += 5) { const a0 = x[nat + j]; if (a0 !== undefined) sum += a0 * x[c + j]; } if (sum > bc) { bc = sum; bp = c; } }
+        ip = bp;
+      }
+      ip = Math.max(0, Math.min(x.length - N, ip));
+      for (let j = 0; j < N; j++) out[op + j] += x[ip + j] * win[j];
+      prev = ip;
+    }
+    return out.subarray(0, L);
+  }
+  function lastSign(a){ return a; }
+  function tokensFor(toks){
+    // group words into phrases, remember how each phrase ends
+    const phr = []; let cur = [];
+    toks.forEach(t => { if (t.gap) { phr.push({ words: cur, gap: t.gap, q: !!t.q }); cur = []; } else cur.push(t); });
+    phr.push({ words: cur, gap: 0, q: false });
+    return phr;
+  }
+  async function renderAsync(toks, bank, opts){
+    const o = Object.assign({}, TUNE_DEFAULT, opts || {});
+    const speed = Math.max(.5, Math.min(1.6, +o.speed || 1)), pst = Math.max(-8, Math.min(8, +o.pitch || 0)), flow = Math.max(0, Math.min(1, o.flow)), tone = Math.max(0, Math.min(1, o.tone)), pause = Math.max(.2, Math.min(2.5, +o.pause || 1));
+    const med = medianF0(bank), tgt0 = med * Math.pow(2, pst / 12), missing = {};
+    const xfBase = Math.round(SR * (.012 + flow * .034)), wGap = Math.round(SR * Math.max(0, .075 * pause * (1 - flow * .75)));
+    let acc = new Float32Array(SR * 4), n = 0, cnt = 0;
+    const ensure = add => { if (n + add + 4000 > acc.length) { const b = new Float32Array(Math.max(acc.length * 2, n + add + 4000)); b.set(acc.subarray(0, n)); acc = b; } };
+    const addSil = ms => { const L = Math.round(SR * ms / 1000); ensure(L); n += L; };
+    function join(w, xf){
+      ensure(w.length + xf); xf = Math.min(xf, n, w.length >> 1);
+      if (xf < 8 || n === 0) { for (let i = 0; i < w.length; i++) acc[n + i] += w[i]; n += w.length; return; }
+      // line the waves up (small search) so voiced parts do not clash
+      let bo = 0, bc = -1e9; const st = n - xf;
+      for (let off = -40; off <= 40; off += 2) { let c = 0, m = Math.min(xf, w.length - Math.max(0, -off)); for (let j = 0; j < m; j += 3) { const a = acc[st + off + j]; if (a !== undefined) c += a * w[j]; } if (c > bc) { bc = c; bo = off; } }
+      const base = Math.max(0, st + bo);
+      for (let i = 0; i < w.length; i++) {
+        let g = 1; if (i < xf) g = Math.sin(.5 * Math.PI * i / xf);
+        const idx = base + i;
+        if (i < xf) { const fo = Math.cos(.5 * Math.PI * i / xf); acc[idx] = acc[idx] * fo + w[i] * g; } else acc[idx] += w[i];
+      }
+      n = Math.max(n, base + w.length);
+    }
+    const phr = tokensFor(toks);
+    for (let pi = 0; pi < phr.length; pi++) {
+      const ph = phr[pi], syls = [];
+      ph.words.forEach((wd, wi) => { wd.syl.forEach((k, idx) => syls.push({ k, wi, last: idx === wd.syl.length - 1, wl: wd.syl.length, idx, pen: idx === wd.syl.length - 2 || (wd.syl.length === 1) })); });
+      const tot = syls.length; let wordStart = true, lastW = -1, sc = 0;
+      for (const sy of syls) {
+        const kk = key(sy.k); let parts = [];
+        const b = bank[kk];
+        if (b) parts.push({ d: b, sy });
+        else { const f = fallbackParts(sy.k); if (f && bank[key(f[0])] && bank[key(f[1])]) { parts.push({ d: bank[key(f[0])], sy: Object.assign({}, sy, { pen: false }) }); parts.push({ d: bank[key(f[1])], sy }); } else { missing[sy.k] = (missing[sy.k] || 0) + 1; continue; } }
+        const isNewWord = sy.wi !== lastW; lastW = sy.wi;
+        if (isNewWord && n > 0 && sc > 0) { if (wGap > 40) addSil(wGap / SR * 1000); }
+        for (const p of parts) {
+          const prog = tot > 1 ? sc / (tot - 1) : 0;
+          // melody: falls gently over the phrase, small lift on the stressed syllable, drops at the end of a word
+          let st = tone * (2.2 - 4.2 * prog + (p.sy.pen ? 1.3 : 0) - (p.sy.last && p.sy.wl > 1 ? .8 : 0));
+          if (sc === tot - 1 || (p.sy.last && sc >= tot - 1)) st += tone * (ph.q ? 3.5 : -2.2);
+          const f = f0Of(p.d); let r = 1;
+          if (f > 0 && tgt0 > 0) r = Math.max(.74, Math.min(1.34, tgt0 * Math.pow(2, st / 12) / f)); else r = Math.pow(2, (pst + st * .6) / 12);
+          let dur = .86 / speed * (p.sy.pen ? 1.14 : p.sy.last ? .95 : .9);
+          if (sc === tot - 1) dur *= 1.12;
+          dur = Math.max(.4, dur);
+          let w = resample(p.d, r); w = stretch(w, p.d.length * dur, f > 0 ? SR / (f * r) : 160);
+          const gain = (p.sy.pen ? 1.1 : 1) * (sc === tot - 1 ? .92 : 1);
+          if (gain !== 1) { const c = new Float32Array(w.length); for (let i = 0; i < w.length; i++) c[i] = w[i] * gain; w = c; }
+          const wasGap = isNewWord && wGap > 40 && sc > 0;
+          join(w, wasGap ? 0 : (isNewWord ? Math.round(xfBase * .6) : xfBase));
+          sc++; if (++cnt % 25 === 0) await new Promise(res => setTimeout(res, 0));
+        }
+      }
+      if (ph.gap) addSil(ph.gap * pause);
+    }
+    const all = acc.slice(0, n); let pk = 0; for (let i = 0; i < all.length; i++) { const a = Math.abs(all[i]); if (a > pk) pk = a; }
+    if (pk > 0) { const g = .89 / pk; for (let i = 0; i < all.length; i++) all[i] *= g; }
+    const fi = Math.min(all.length, 240); for (let i = 0; i < fi; i++) { all[i] *= i / fi; all[all.length - 1 - i] *= i / fi; }
     return { data: all, sr: SR, missing };
   }
   function wav(f32, sr){
@@ -149,5 +234,5 @@
     try { ctx.close(); } catch (e) { /* ignore */ }
     return bank;
   }
-  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, render, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
+  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, renderAsync, TUNE_DEFAULT, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
 })();
