@@ -67,6 +67,9 @@ footer a{color:var(--acc);font-weight:700}
 .ta2{min-height:150px;font-size:17px}
 .lim{border:1.5px solid var(--bad);border-radius:14px;padding:12px;margin:10px 0}
 audio{width:100%;margin:8px 0}
+.tn{margin:10px 0;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px}
+.tn summary{font-weight:700;cursor:pointer}
+.tn input[type=range]{width:100%}
 
 </style>
 </head>
@@ -153,11 +156,11 @@ async function extras(){
 window.GATE_SOFT = true;
 TT = {
  en: { tag: "Paste Swahili text and hear it read aloud in a real person's voice. Free words every day.", pick: "Choose a voice", none: "No voices are published yet. Please come back soon.", loadv: "Loading voices…", lfail: "Could not load. Check your internet.", retry: "Try again",
-  sample: "Hear sample", txt: "Your Swahili text", ph: "Paste or type Swahili text here", words: "words", free: "Free words left today", pass: "Pass active until", make: "Make audio", working: "Making your audio…", loadvoice: "Loading this voice…",
+  sample: "Hear sample", spd: "Speed", pit: "Voice pitch", rst: "Reset", vset: "Voice settings", lowp: "Lower", highp: "Higher", slowp: "Slower", fastp: "Faster", txt: "Your Swahili text", ph: "Paste or type Swahili text here", words: "words", free: "Free words left today", pass: "Pass active until", make: "Make audio", working: "Making your audio…", loadvoice: "Loading this voice…",
   selv: "Choose a voice first.", empty: "Type some text first.", over: "This text is longer than your free words for today.", have: "Your text has", left: "You have", leftw: "free words left. Shorten the text, come back tomorrow, or get a pass for more.", plans: "Get a pass", day: "1 day", week: "1 week", month: "1 month", code: "Already have a code?", unlock: "Unlock", checking: "Checking…", nf: "We could not find that code.", rv: "This code was cancelled.", ex: "This pass has ended.", wrong: "That code is for another app.", net: "Could not check. Check your internet.", ok: "Pass active. Thank you!",
   dl: "Download WAV", missing: "Some sounds were not recorded by this voice, so a few words may sound wrong:", note: "This reads Swahili. English words will not sound right.", about: "About these voices", a1: "Each voice is a real person who recorded their own voice for this app, and agreed to let you use it.", a2: "The audio is built from short recorded sounds, so it sounds a little choppy. It is a real human voice, not an AI voice.", a3: "Numbers are read out in Swahili words. Please check important texts before you publish them.", a4: "WAV files can be turned into MP3 with any free converter.", by: "Voice by" },
  sw: { tag: "Bandika maandishi ya Kiswahili na uyasikie yakisomwa kwa sauti ya mtu halisi. Maneno ya bure kila siku.", pick: "Chagua sauti", none: "Hakuna sauti zilizochapishwa bado. Tafadhali rudi hivi karibuni.", loadv: "Inapakia sauti…", lfail: "Imeshindwa kupakia. Angalia intaneti.", retry: "Jaribu tena",
-  sample: "Sikiliza mfano", txt: "Maandishi yako ya Kiswahili", ph: "Bandika au andika maandishi ya Kiswahili hapa", words: "maneno", free: "Maneno ya bure yaliyobaki leo", pass: "Pasi inatumika hadi", make: "Tengeneza sauti", working: "Inatengeneza sauti yako…", loadvoice: "Inapakia sauti hii…",
+  sample: "Sikiliza mfano", spd: "Kasi", pit: "Mwinuko wa sauti", rst: "Rudisha", vset: "Mipangilio ya sauti", lowp: "Chini", highp: "Juu", slowp: "Polepole", fastp: "Haraka", txt: "Maandishi yako ya Kiswahili", ph: "Bandika au andika maandishi ya Kiswahili hapa", words: "maneno", free: "Maneno ya bure yaliyobaki leo", pass: "Pasi inatumika hadi", make: "Tengeneza sauti", working: "Inatengeneza sauti yako…", loadvoice: "Inapakia sauti hii…",
   selv: "Chagua sauti kwanza.", empty: "Andika maandishi kwanza.", over: "Maandishi haya ni marefu kuliko maneno yako ya bure ya leo.", have: "Maandishi yako yana", left: "Una", leftw: "maneno ya bure yaliyobaki. Fupisha maandishi, rudi kesho, au chukua pasi upate zaidi.", plans: "Chukua pasi", day: "Siku 1", week: "Wiki 1", month: "Mwezi 1", code: "Una nambari tayari?", unlock: "Fungua", checking: "Inakagua…", nf: "Hatukuipata nambari hiyo.", rv: "Nambari hii ilifutwa.", ex: "Pasi hii imeisha.", wrong: "Nambari hiyo ni ya programu nyingine.", net: "Imeshindwa kukagua. Angalia intaneti.", ok: "Pasi imewashwa. Asante!",
   dl: "Pakua WAV", missing: "Sauti hii haikurekodi baadhi ya sauti, kwa hiyo maneno machache yanaweza kusikika vibaya:", note: "Hii inasoma Kiswahili. Maneno ya Kiingereza hayatasikika vizuri.", about: "Kuhusu sauti hizi", a1: "Kila sauti ni mtu halisi aliyerekodi sauti yake kwa ajili ya programu hii, na akakubali utumie.", a2: "Sauti hujengwa kwa sauti fupi zilizorekodiwa, kwa hiyo husikika kidogo kama zimekatwakatwa. Ni sauti ya binadamu halisi, si sauti ya AI.", a3: "Namba husomwa kwa maneno ya Kiswahili. Tafadhali kagua maandishi muhimu kabla ya kuyachapisha.", a4: "Faili za WAV zinaweza kubadilishwa kuwa MP3 kwa kibadilishaji chochote cha bure.", by: "Sauti ya" }
 };
@@ -185,8 +188,10 @@ async function getBank(v){
   const j = await r.json(), syl = {}; (j.documents || []).forEach(d => { const o = fsVal({ mapValue: { fields: d.fields || {} } }); Object.assign(syl, o.syl || {}); });
   const bank = await PV.decodeBank(syl); BANKS[v.id] = { stamp: v.updatedAt, bank }; return bank;
 }
+function tuneOf(v){ const u = lsGet("tune", {}); return Object.assign({}, PV.TUNE_DEFAULT, (v && v.tune) || {}, u[v ? v.id : ""] || {}); }
+function setTune(id, patch){ const u = lsGet("tune", {}); u[id] = Object.assign({}, u[id] || {}, patch); lsSet("tune", u); }
 async function say(v, text){
-  const bank = await getBank(v); return PV.render(PV.tokens(text), bank, {});
+  const bank = await getBank(v); return PV.renderAsync(PV.tokens(text), bank, tuneOf(v));
 }
 async function playSample(id){
   const v = VOICES.find(x => x.id === id); if (!v || BUSY) return; BUSY = "s" + id; MSG = t("loadvoice"); paint();
@@ -217,6 +222,19 @@ function bindLim(){
     const r = await PCMGate.fetchCode(code); if (r.ok) { lsSet("pass", { code, end: r.end }); LIMIT = null; MSG = ""; toast(t("ok")); render(); } else m.textContent = r.net ? t("net") : t(r.bad);
   };
 }
+function tunerHtml(){
+  const v = (VOICES || []).find(x => x.id === SEL); if (!v) return ""; const u = tuneOf(v);
+  return `<details class="tn"><summary>⚙ ${esc(t("vset"))}</summary>
+   <label for="tsp">${esc(t("spd"))}: <b id="tspv">${(+u.speed).toFixed(2)}×</b></label><input id="tsp" type="range" min="0.7" max="1.3" step="0.05" value="${u.speed}"><div class="small mut row" style="justify-content:space-between"><span>${esc(t("slowp"))}</span><span>${esc(t("fastp"))}</span></div>
+   <label for="tpt">${esc(t("pit"))}: <b id="tptv">${(+u.pitch > 0 ? "+" : "") + (+u.pitch)}</b></label><input id="tpt" type="range" min="-4" max="4" step="1" value="${u.pitch}"><div class="small mut row" style="justify-content:space-between"><span>${esc(t("lowp"))}</span><span>${esc(t("highp"))}</span></div>
+   <div class="row"><button class="btn alt sm" id="trs" type="button">${esc(t("rst"))}</button></div></details>`;
+}
+function bindTune(){
+  const v = (VOICES || []).find(x => x.id === SEL); if (!v || !$("#tsp")) return;
+  $("#tsp").oninput = e => { setTune(v.id, { speed: +e.target.value }); $("#tspv").textContent = (+e.target.value).toFixed(2) + "×"; };
+  $("#tpt").oninput = e => { setTune(v.id, { pitch: +e.target.value }); $("#tptv").textContent = (+e.target.value > 0 ? "+" : "") + (+e.target.value); };
+  $("#trs").onclick = () => { const u = lsGet("tune", {}); delete u[v.id]; lsSet("tune", u); render(); const d = $("details.tn"); if (d) d.open = true; };
+}
 function paint(){
   const m = $("#msg"); if (m) m.textContent = MSG; const mk = $("#mk"); if (mk) mk.disabled = !!BUSY; const l = $("#lim"); if (l) { l.innerHTML = limHtml(); bindLim(); }
 }
@@ -229,6 +247,7 @@ function render(){
   $("#app").innerHTML = `<p class="mut" style="margin:0 0 8px">${esc(t("tag"))}</p>
    <div class="card"><h2>${esc(t("pick"))}</h2>${vs}</div>
    <div class="card"><label for="tx">${esc(t("txt"))}</label><textarea id="tx" class="ta2" maxlength="6000" placeholder="${esc(t("ph"))}">${esc(TEXT)}</textarea>
+    ${tunerHtml()}
     <div class="small mut" id="wc"></div><div class="small mut">${pe ? esc(t("pass")) + " " + new Date(pe).toLocaleDateString() : esc(t("free")) + ": <b>" + left + "</b>"}</div><div class="small mut">${esc(t("note"))}</div>
     <div class="err" id="msg">${esc(MSG)}</div><div id="lim">${limHtml()}</div><div class="row"><button class="btn recbtn" id="mk" type="button" ${BUSY ? "disabled" : ""}>🎧 ${esc(t("make"))}</button></div>
     <div id="ao">${OUT ? `<audio controls src="${OUT}"></audio><a class="btn" download="${OUTNAME}" href="${OUT}">⬇ ${esc(t("dl"))}</a>${MISSING ? `<div class="note" style="margin-top:8px">${esc(t("missing"))} ${esc(MISSING.join(", "))}</div>` : ""}` : ""}</div></div>
@@ -236,7 +255,7 @@ function render(){
   const tx = $("#tx"), wc = () => { $("#wc").textContent = wordsOf(tx.value) + " " + t("words"); }; wc(); tx.oninput = () => { TEXT = tx.value; lsSet("text", TEXT); wc(); };
   $$("[data-v]").forEach(c => c.onclick = e => { if (e.target.closest("[data-s]")) return; SEL = c.dataset.v; lsSet("voice", SEL); render(); });
   $$("[data-s]").forEach(b => b.onclick = e => { e.stopPropagation(); playSample(b.dataset.s); });
-  $("#mk").onclick = makeAudio; const rt = $("#rt"); if (rt) rt.onclick = loadVoices; bindLim();
+  bindTune(); $("#mk").onclick = makeAudio; const rt = $("#rt"); if (rt) rt.onclick = loadVoices; bindLim();
 }
 loadVoices();
 
