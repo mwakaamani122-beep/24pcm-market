@@ -74,7 +74,11 @@
   }
   // ---------- render (natural flow) ----------
   const SR = 24000;
-  const TUNE_DEFAULT = { speed: 1, pitch: 0, flow: .7, tone: .6, pause: 1 };
+  const TUNE_DEFAULT = { speed: 1, pitch: 0, flow: .7, tone: .25, pause: 1, stress: .5 };
+  function extKey(text){
+    const w = (normalize(String(text || "")).toLowerCase().match(/[a-z']+/g) || []).map(x => x.replace(/^'+|'+$/g, "")).filter(Boolean);
+    return w.join(" ");
+  }
   function fallbackParts(k){
     const m = k.match(/^(.+?)(w|y)?([aeiou])$/);
     if (!m) return null;
@@ -92,11 +96,13 @@
       for (let i = 0; i + W + maxL < d.length; i += 240) { let e = 0; for (let j = 0; j < W; j += 2) e += d[i + j] * d[i + j]; if (e > best) { best = e; bi = i; } }
       if (best > 1e-4) {
         let e0 = 0; for (let j = 0; j < W; j++) e0 += d[bi + j] * d[bi + j];
-        let bc = 0, bl = 0;
+        const nc = new Float32Array(maxL + 2); let bc = 0;
         for (let L = minL; L <= maxL; L++) {
           let c = 0, e1 = 0; for (let j = 0; j < W; j += 2) { c += d[bi + j] * d[bi + j + L]; e1 += d[bi + j + L] * d[bi + j + L]; }
-          const nc = c / Math.sqrt((e0 / 2) * e1 + 1e-9); if (nc > bc) { bc = nc; bl = L; }
+          nc[L] = c / Math.sqrt((e0 / 2) * e1 + 1e-9); if (nc[L] > bc) bc = nc[L];
         }
+        let bl = 0;
+        for (let L = minL + 1; L < maxL; L++) if (nc[L] >= bc * .9 && nc[L] >= nc[L - 1] && nc[L] >= nc[L + 1]) { bl = L; break; }
         if (bc > .5 && bl) res = SR / bl;
       }
     }
@@ -105,7 +111,7 @@
   const MEDC = new WeakMap();
   function medianF0(bank){
     if (MEDC.has(bank)) return MEDC.get(bank);
-    const a = []; for (const k in bank) { const f = f0Of(bank[k]); if (f > 0) a.push(f); }
+    const a = []; for (const k in bank) { if (k[0] === "~") continue; const f = f0Of(bank[k]); if (f > 0) a.push(f); }
     a.sort((x, y) => x - y); const m = a.length ? a[Math.floor(a.length / 2)] : 0; MEDC.set(bank, m); return m;
   }
   function resample(x, r){ // r > 1 = higher pitch and shorter
@@ -165,30 +171,46 @@
       }
       n = Math.max(n, base + w.length);
     }
-    const phr = tokensFor(toks);
+    const phr = tokensFor(toks), K = o.stress == null ? .5 : Math.max(0, Math.min(1, o.stress));
     for (let pi = 0; pi < phr.length; pi++) {
-      const ph = phr[pi], syls = [];
-      ph.words.forEach((wd, wi) => { wd.syl.forEach((k, idx) => syls.push({ k, wi, last: idx === wd.syl.length - 1, wl: wd.syl.length, idx, pen: idx === wd.syl.length - 2 || (wd.syl.length === 1) })); });
-      const tot = syls.length; let wordStart = true, lastW = -1, sc = 0;
-      for (const sy of syls) {
+      const ph = phr[pi], units = [];
+      for (let wi = 0; wi < ph.words.length;) {
+        let used = 0;
+        for (let L = Math.min(8, ph.words.length - wi); L >= 1; L--) {
+          const ek = "~" + ph.words.slice(wi, wi + L).map(x => x.w).join(" ");
+          if (bank[ek]) { units.push({ clip: bank[ek], wi }); used = L; break; }
+        }
+        if (used) { wi += used; continue; }
+        const wd = ph.words[wi]; wd.syl.forEach((k, idx) => units.push({ k, wi, last: idx === wd.syl.length - 1, wl: wd.syl.length, pen: idx === wd.syl.length - 2 || wd.syl.length === 1 }));
+        wi++;
+      }
+      const tot = units.length; let lastW = -1, sc = 0;
+      for (const sy of units) {
+        const isNewWord = sy.wi !== lastW; lastW = sy.wi;
+        if (sy.clip) {
+          if (isNewWord && n > 0 && sc > 0 && wGap > 40) addSil(wGap / SR * 1000);
+          let w = stretch(sy.clip, sy.clip.length * .96 / speed, 160);
+          if (Math.abs(pst) > .01) w = resample(w, Math.pow(2, pst / 12));
+          join(w, (isNewWord && wGap > 40 && sc > 0) ? 0 : Math.round(xfBase * .6)); sc++; continue;
+        }
         const kk = key(sy.k); let parts = [];
         const b = bank[kk];
         if (b) parts.push({ d: b, sy });
         else { const f = fallbackParts(sy.k); if (f && bank[key(f[0])] && bank[key(f[1])]) { parts.push({ d: bank[key(f[0])], sy: Object.assign({}, sy, { pen: false }) }); parts.push({ d: bank[key(f[1])], sy }); } else { missing[sy.k] = (missing[sy.k] || 0) + 1; continue; } }
-        const isNewWord = sy.wi !== lastW; lastW = sy.wi;
         if (isNewWord && n > 0 && sc > 0) { if (wGap > 40) addSil(wGap / SR * 1000); }
         for (const p of parts) {
           const prog = tot > 1 ? sc / (tot - 1) : 0;
-          // melody: falls gently over the phrase, small lift on the stressed syllable, drops at the end of a word
-          let st = tone * (2.2 - 4.2 * prog + (p.sy.pen ? 1.3 : 0) - (p.sy.last && p.sy.wl > 1 ? .8 : 0));
-          if (sc === tot - 1 || (p.sy.last && sc >= tot - 1)) st += tone * (ph.q ? 3.5 : -2.2);
+          // gentle melody: falls over the phrase, small lift on the stressed syllable, small drop at the end
+          let st = tone * (1.6 - 3 * prog + (p.sy.pen ? .9 : 0) - (p.sy.last && p.sy.wl > 1 ? .6 : 0));
+          if (sc === tot - 1) st += tone * (ph.q ? 3 : -1.8);
           const f = f0Of(p.d); let r = 1;
-          if (f > 0 && tgt0 > 0) r = Math.max(.74, Math.min(1.34, tgt0 * Math.pow(2, st / 12) / f)); else r = Math.pow(2, (pst + st * .6) / 12);
-          let dur = .86 / speed * (p.sy.pen ? 1.14 : p.sy.last ? .95 : .9);
-          if (sc === tot - 1) dur *= 1.12;
-          dur = Math.max(.4, dur);
+          if (f > 0 && med > 0) { r = Math.max(.87, Math.min(1.15, med * Math.pow(2, st / 12) / f)); if (Math.abs(r - 1) < .025) r = 1; r *= Math.pow(2, pst / 12); }
+          else r = Math.pow(2, (pst + st * .5) / 12);
+          let dur = .9 / speed * (p.sy.pen ? 1 + .16 * K : p.sy.last ? .97 : 1 - .1 * K);
+          if (sc === tot - 1) dur *= 1.1;
+          dur = Math.max(.45, dur);
           let w = resample(p.d, r); w = stretch(w, p.d.length * dur, f > 0 ? SR / (f * r) : 160);
-          const gain = (p.sy.pen ? 1.1 : 1) * (sc === tot - 1 ? .92 : 1);
+          const gain = (p.sy.pen ? 1 + .2 * K : 1) * (sc === tot - 1 ? .92 : 1);
           if (gain !== 1) { const c = new Float32Array(w.length); for (let i = 0; i < w.length; i++) c[i] = w[i] * gain; w = c; }
           const wasGap = isNewWord && wGap > 40 && sc > 0;
           join(w, wasGap ? 0 : (isNewWord ? Math.round(xfBase * .6) : xfBase));
@@ -223,16 +245,36 @@
   }
   function cut(buf, info){
     const d = buf.getChannelData(0), sr = buf.sampleRate, s = Math.round(info.s * sr), e = Math.min(d.length, Math.round(info.e * sr)), n = Math.max(1, e - s), o = new Float32Array(n), f = Math.round(sr * .004);
-    for (let i = 0; i < n; i++) { let a = d[s + i] * info.g; if (i < f) a *= i / f; if (n - 1 - i < f) a *= (n - 1 - i) / f; o[i] = a; }
+    // 1. noise floor = quietest 20 ms of the whole recording
+    let floor = 1e9; const W = Math.round(sr * .02), Hh = Math.round(sr * .01);
+    for (let i = 0; i + W <= d.length; i += Hh) { let sum = 0; for (let j = 0; j < W; j += 2) sum += d[i + j] * d[i + j]; const r = Math.sqrt(sum / (W / 2)); if (r < floor) floor = r; }
+    if (!isFinite(floor) || floor > 1) floor = 0;
+    // 2. high-pass 85 Hz (removes rumble, hum, wind)
+    const w0 = 2 * Math.PI * 85 / sr, cs = Math.cos(w0), al = Math.sin(w0) / 1.4142, a0 = 1 + al, b0 = (1 + cs) / 2 / a0, b1 = -(1 + cs) / a0, b2 = b0, a1 = -2 * cs / a0, a2 = (1 - al) / a0;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    const from = Math.max(0, s - Math.round(sr * .05));
+    for (let i = from; i < s; i++) { const x = d[i], y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; }
+    for (let i = 0; i < n; i++) { const x = d[s + i], y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; o[i] = y * info.g; }
+    // 3. soft noise gate: quiet parts close to the noise floor are turned down (not cut)
+    if (floor > 0.0008) {
+      const fr = Math.round(sr * .005), thr = floor * info.g * 2.6; let gprev = 1;
+      for (let k = 0; k * fr < n; k++) {
+        const a = Math.max(0, k * fr - fr), b = Math.min(n, k * fr + 2 * fr); let sum = 0; for (let j = a; j < b; j++) sum += o[j] * o[j];
+        const env = Math.sqrt(sum / Math.max(1, b - a)), tg = env >= thr ? 1 : Math.max(.22, env / thr), gn = gprev + (tg - gprev) * (tg > gprev ? .6 : .15);
+        for (let j = k * fr; j < Math.min(n, (k + 1) * fr); j++) o[j] *= gprev + (gn - gprev) * ((j - k * fr) / fr); gprev = gn;
+      }
+    }
+    for (let i = 0; i < n; i++) { let a = o[i]; if (i < f) a *= i / f; if (n - 1 - i < f) a *= (n - 1 - i) / f; o[i] = a; }
     return o;
   }
   function b64ToBuf(b){ const bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a.buffer; }
   async function decodeEntry(ctx, en){ const buf = await ctx.decodeAudioData(b64ToBuf(en.d)); return cut(buf, en); }
-  async function decodeBank(syl){
+  async function decodeBank(syl, ext){
     const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR }), bank = {};
-    for (const k of Object.keys(syl)) { try { bank[k] = await decodeEntry(ctx, syl[k]); } catch (e) { /* skip */ } }
+    for (const k of Object.keys(syl || {})) { try { bank[k] = await decodeEntry(ctx, syl[k]); } catch (e) { /* skip */ } }
+    for (const k of Object.keys(ext || {})) { try { bank["~" + k] = await decodeEntry(ctx, ext[k]); } catch (e) { /* skip */ } }
     try { ctx.close(); } catch (e) { /* ignore */ }
     return bank;
   }
-  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, renderAsync, TUNE_DEFAULT, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
+  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, renderAsync, TUNE_DEFAULT, extKey, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
 })();
