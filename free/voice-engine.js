@@ -248,6 +248,36 @@
     const a = []; for (const k in bank) { if (k[0] === "~") continue; const f = f0Of(bank[k]); if (f > 0) a.push(f); }
     a.sort((x, y) => x - y); const m = a.length ? a[Math.floor(a.length / 2)] : 0; MEDC.set(bank, m); return m;
   }
+
+  // ---------- learning how the artist speaks (pitch curve of a whole recorded sentence) ----------
+  function f0Frame(d, bi){
+    const W = 720, minL = Math.round(SR / 400), maxL = Math.round(SR / 70); if (bi + W + maxL >= d.length) return 0;
+    let e0 = 0; for (let j = 0; j < W; j++) e0 += d[bi + j] * d[bi + j];
+    if (e0 / W < 4e-5) return 0;
+    const nc = new Float32Array(maxL + 2); let bc = 0;
+    for (let L = minL; L <= maxL; L++) { let c = 0, e1 = 0; for (let j = 0; j < W; j += 2) { c += d[bi + j] * d[bi + j + L]; e1 += d[bi + j + L] * d[bi + j + L]; } nc[L] = c / Math.sqrt((e0 / 2) * e1 + 1e-9); if (nc[L] > bc) bc = nc[L]; }
+    if (bc < .55) return 0;
+    for (let L = minL + 1; L < maxL; L++) if (nc[L] >= bc * .9 && nc[L] >= nc[L - 1] && nc[L] >= nc[L + 1]) return SR / L;
+    return 0;
+  }
+  const medOf = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
+  function styleFeatures(d, nsyl){
+    const fr = []; for (let i = 0; i + 720 < d.length; i += 240) { const f = f0Frame(d, i); if (f > 0) fr.push(f); }
+    if (fr.length < 14) return null;
+    const m = medOf(fr), st = fr.map(f => 12 * Math.log2(f / m)), n = st.length, seg = (a, b) => medOf(st.slice(Math.floor(n * a), Math.max(Math.floor(n * a) + 1, Math.floor(n * b))));
+    const mid = seg(.3, .7); let sd = 0; st.forEach(x => { sd += x * x; }); sd = Math.sqrt(sd / n);
+    return { med: m, end: seg(.85, 1) - mid, start: seg(0, .18) - mid, range: sd, rate: nsyl / (d.length / SR) };
+  }
+  // many lines -> one table per sentence type (needs a few lines of each type to be trusted)
+  function learnStyle(rows){
+    const ok = rows.filter(r => r && r.f), gm = medOf(ok.map(r => r.f.med)), gr = medOf(ok.map(r => r.f.rate)), gs = medOf(ok.map(r => r.f.range)), by = {};
+    ok.forEach(r => { (by[r.key] = by[r.key] || []).push(r.f); });
+    const out = {};
+    Object.keys(by).forEach(k => { const a = by[k], av = fn => a.reduce((s, x) => s + fn(x), 0) / a.length;
+      out[k] = { n: a.length, base: +(12 * Math.log2(medOf(a.map(x => x.med)) / gm)).toFixed(2), end: +av(x => x.end).toFixed(2), start: +av(x => x.start).toFixed(2), rr: +Math.max(.6, Math.min(1.8, av(x => x.range) / (gs || 1))).toFixed(2), sp: +Math.max(.8, Math.min(1.25, av(x => x.rate) / (gr || 1))).toFixed(2) }; });
+    return out;
+  }
+  function styleKey(m){ if (!m) return ""; if (m.mood && m.mood !== "neutral") return m.mood; return m.type === "question" ? "question-" + m.kind : m.type; }
   function resample(x, r){ // r > 1 = higher pitch and shorter
     if (Math.abs(r - 1) < .004) return x;
     const n = Math.max(2, Math.floor((x.length - 1) / r)), o = new Float32Array(n);
@@ -283,7 +313,7 @@
     if (cur.length) phr.push({ words: cur, gap: 0, q: false, end: true, m: cur[0].m || null });
     return phr;
   }
-  function profile(m){
+  function profile(m, style){
     const P = { base: 0, range: 1, speed: 1, gain: 1, end: -1.8, start: 0, pause: 1 };
     if (!m) return P;
     if (m.type === "question") { if (m.kind === "wh") { P.end = -.4; P.start = 1.4; P.range = 1.1; } else { P.end = 3.4; P.range = 1.1; } if (m.polite) { P.end *= .7; P.speed = .96; P.gain = .96; } }
@@ -294,6 +324,10 @@
     if (m.mood === "surprise") { P.base += 1.5; P.range *= 1.4; P.start += 1.5; P.gain *= 1.04; if (m.type !== "question" || m.kind !== "wh") P.end = Math.max(P.end, 2.2); }
     else if (m.mood === "sad") { P.base -= 1.4; P.range *= .5; P.speed *= .88; P.gain *= .9; P.end = -2.6; P.pause *= 1.3; }
     else if (m.mood === "happy") { P.base += 1; P.range *= 1.3; P.speed *= 1.04; P.gain *= 1.04; P.end = Math.max(P.end, .3); }
+    const learn = S => { if (!S || S.n < 3) return; const w = S.n / (S.n + 4), K = 1 / .6;
+      P.base = P.base * (1 - w) + S.base * K * w; P.end = P.end * (1 - w) + Math.max(-6, Math.min(6, S.end)) * K * w; P.start = P.start * (1 - w) + Math.max(-3, Math.min(5, S.start)) * K * w;
+      P.range = P.range * (1 - w) + S.rr * w; P.speed = P.speed * (1 - w) + S.sp * w; };
+    if (style) { const base = m.type === "question" ? "question-" + m.kind : m.type; learn(style[base]); if (m.mood && m.mood !== "neutral") learn(style[m.mood]); }
     if (m.trail) { P.end = -.6; P.pause *= 1.25; }
     return P;
   }
@@ -321,7 +355,7 @@
     }
     const phr = tokensFor(toks), K = o.stress == null ? .5 : Math.max(0, Math.min(1, o.stress));
     for (let pi = 0; pi < phr.length; pi++) {
-      const ph = phr[pi], units = [], P = profile(ph.m), firstClause = pi === 0 || phr[pi - 1].end;
+      const ph = phr[pi], units = [], P = profile(ph.m, o.style), firstClause = pi === 0 || phr[pi - 1].end;
       const lastWi = ph.words.length - 1;
       for (let wi = 0; wi < ph.words.length;) {
         let used = 0;
@@ -435,5 +469,5 @@
     try { ctx.close(); } catch (e) { /* ignore */ }
     return bank;
   }
-  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, describe, classify, renderAsync, TUNE_DEFAULT, extKey, clipId, neededKeys, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
+  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, describe, classify, renderAsync, TUNE_DEFAULT, extKey, clipId, neededKeys, styleFeatures, learnStyle, styleKey, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
 })();
