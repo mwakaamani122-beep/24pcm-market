@@ -203,6 +203,15 @@
   // ---------- render (natural flow) ----------
   const SR = 24000;
   const TUNE_DEFAULT = { speed: 1, pitch: 0, flow: .7, tone: .25, pause: 1, stress: .5, feel: .6 };
+  // document id for a recorded clip: the key itself, so two different keys can never clash
+  function clipId(k){ return "x_" + String(k).replace(/ /g, "_").replace(/'/g, "-"); }
+  // every phrase of the text that could be a recorded clip (used to download only the clips that are needed)
+  function neededKeys(text, have){
+    const out = {}, tk = tokens(String(text || "")); let cur = [];
+    const flush = () => { for (let i = 0; i < cur.length; i++) for (let L = 1; L <= 16 && i + L <= cur.length; L++) { const k = cur.slice(i, i + L).join(" "); if (have(k)) out[k] = 1; } cur = []; };
+    tk.forEach(x => { if (x.gap) flush(); else if (x.w) cur.push(x.w); }); flush();
+    return Object.keys(out);
+  }
   function extKey(text){ return tokens(String(text || "")).filter(x => x.w).map(x => x.w).join(" "); }
   function fallbackParts(k){
     const m = k.match(/^(.+?)(w|y)?([aeiou])$/);
@@ -316,7 +325,7 @@
       const lastWi = ph.words.length - 1;
       for (let wi = 0; wi < ph.words.length;) {
         let used = 0;
-        for (let L = Math.min(8, ph.words.length - wi); L >= 1; L--) {
+        for (let L = Math.min(16, ph.words.length - wi); L >= 1; L--) {
           const ek = "~" + ph.words.slice(wi, wi + L).map(x => x.w).join(" ");
           if (bank[ek]) { units.push({ clip: bank[ek], wi }); used = L; break; }
         }
@@ -426,5 +435,5 @@
     try { ctx.close(); } catch (e) { /* ignore */ }
     return bank;
   }
-  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, describe, classify, renderAsync, TUNE_DEFAULT, extKey, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
+  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, describe, classify, renderAsync, TUNE_DEFAULT, extKey, clipId, neededKeys, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
 })();
