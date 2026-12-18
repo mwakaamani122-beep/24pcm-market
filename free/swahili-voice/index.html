@@ -184,18 +184,33 @@ async function loadVoices(){
 }
 async function getBank(v){
   if (BANKS[v.id] && BANKS[v.id].stamp === v.updatedAt) return BANKS[v.id].bank;
-  const syl = {}, ext = {}; let tok = "";
-  for (let pg = 0; pg < 6; pg++) {
-    const r = await fetch(DBASE + "voicePacks/" + encodeURIComponent(v.id) + "/chunks?pageSize=100" + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""), { cache: "no-store" }); if (!r.ok) throw new Error("chunks " + r.status);
-    const j = await r.json(); (j.documents || []).forEach(d => { const o = fsVal({ mapValue: { fields: d.fields || {} } }); Object.assign(syl, o.syl || {}); Object.assign(ext, o.ext || {}); });
-    tok = j.nextPageToken || ""; if (!tok) break;
+  const syl = {}, ext = {}, base = DBASE + "voicePacks/" + encodeURIComponent(v.id) + "/chunks";
+  const eat = d => { const o = fsVal({ mapValue: { fields: d.fields || {} } }); Object.assign(syl, o.syl || {}); Object.assign(ext, o.ext || {}); };
+  if (Array.isArray(v.xk)) { // new packs: the 6 sound chunks now, recorded words and phrases only when the text needs them
+    const rs = await Promise.all(["s1", "s2", "s3", "s4", "s5", "s6"].map(i => fetch(base + "/" + i, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)));
+    rs.forEach(d => { if (d) eat(d); });
+  } else { let tok = ""; // older packs: read everything
+    for (let pg = 0; pg < 6; pg++) {
+      const r = await fetch(base + "?pageSize=100" + (tok ? "&pageToken=" + encodeURIComponent(tok) : ""), { cache: "no-store" }); if (!r.ok) throw new Error("chunks " + r.status);
+      const j = await r.json(); (j.documents || []).forEach(eat); tok = j.nextPageToken || ""; if (!tok) break;
+    }
   }
-  const bank = await PV.decodeBank(syl, ext); BANKS[v.id] = { stamp: v.updatedAt, bank }; return bank;
+  const bank = await PV.decodeBank(syl, ext); BANKS[v.id] = { stamp: v.updatedAt, bank, ctx: null, have: {} }; return bank;
+}
+async function loadClips(v, bank, text){
+  if (!Array.isArray(v.xk)) return; const st = BANKS[v.id], xs = new Set(v.xk);
+  const need = PV.neededKeys(text, k => xs.has(k) && !st.have[k]); if (!need.length) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: PV.SR }), base = DBASE + "voicePacks/" + encodeURIComponent(v.id) + "/chunks/";
+  try {
+    for (let i = 0; i < need.length; i += 6) await Promise.all(need.slice(i, i + 6).map(async k => {
+      try { const r = await fetch(base + PV.clipId(k), { cache: "no-store" }); if (!r.ok) return; const o = fsVal({ mapValue: { fields: (await r.json()).fields || {} } }), en = (o.ext || {})[k]; if (en) { bank["~" + k] = await PV.decodeEntry(ctx, en); st.have[k] = 1; } } catch (e) { /* skip */ }
+    }));
+  } finally { try { ctx.close(); } catch (e) { /* ignore */ } }
 }
 function tuneOf(v){ const u = lsGet("tune", {}); return Object.assign({}, PV.TUNE_DEFAULT, (v && v.tune) || {}, u[v ? v.id : ""] || {}); }
 function setTune(id, patch){ const u = lsGet("tune", {}); u[id] = Object.assign({}, u[id] || {}, patch); lsSet("tune", u); }
 async function say(v, text){
-  const bank = await getBank(v); return PV.renderAsync(PV.tokens(text), bank, tuneOf(v));
+  const bank = await getBank(v); await loadClips(v, bank, text); return PV.renderAsync(PV.tokens(text), bank, tuneOf(v));
 }
 async function playSample(id){
   const v = VOICES.find(x => x.id === id); if (!v || BUSY) return; BUSY = "s" + id; MSG = t("loadvoice"); paint();
