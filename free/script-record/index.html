@@ -92,6 +92,7 @@ audio{width:100%;margin:8px 0}
 </footer>
 <div id="toast"></div>
 <script src="../voice-engine.js"></script>
+<script src="../swahili-lib.js"></script>
 <script>
 const APP_NAME = "Script & Record", KEY = "srx", PWA = { icon: "🎙️", bg: "#3b1f4a", short: "Script Record" };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -189,12 +190,18 @@ TT = {
 Object.assign(TT.en, { vo: "My voice", vtag: "Record your voice once. Customers can then pick it and hear any Swahili text read in your voice.",
  vn: "Voice name", vnph: "e.g. Amani, warm male voice", vd: "Describe your voice (optional)", vdph: "e.g. Kenyan Swahili, calm, clear", vcon: "I agree that customers can use my recorded voice to read their texts.", vpub: "Published for customers", vsave: "Save details", vsaved: "Saved", vmiss: "Record all the main sounds first (sections 1 to 4).", vnocon: "Tick the permission box first.", vprog: "recorded", vsec: "Sections", vopen: "Open", vdone: "Section complete", 
  vsay: "Say it clearly and calmly, about half a second, as if inside a word. Keep the same voice and speed for every sound.", vrec: "Record", vlisten: "Listening…", vstop: "Stop", vagain: "Record again", vnone: "I did not hear anything. Try again closer to the microphone.", vsvs: "Save this section online", vsvd: "Section saved online", vunsaved: "Not saved online yet", vnext: "Next sound", vprev: "Previous sound", vplay: "Play",
- xtitle: "Extra words, phrases and numbers", xtag: "A recorded word or phrase is used instead of joining syllables, so it sounds fully natural. Record the words your customers use most, and numbers like mia mbili, elfu moja.", xin: "Word, phrase or number", xph: "e.g. habari za asubuhi, 250, shilingi", xread: "Will be read as", xrec: "Record", xagain: "Record again", xlisten: "Listening… speak now", xsave: "Save this recording", xsaved: "Saved online.", xlist: "Saved recordings", xnone: "Nothing saved yet.", xtips: "Tips: record in a quiet room, phone near your mouth, say it the way you would speak to a friend. It stops by itself when you finish.", xquick: "Quick picks", xopen: "Extra words, phrases and numbers", xempty: "Type the word or phrase first.", xdel: "Delete", xnum: "Numbers are saved as words, so 250 is saved as", xlong: "Too long. Keep each one to about 8 seconds.", tstress: "Stress (strong second-last syllable)", pnat: "Natural", pclr: "Clear", psmo: "Smooth", pfast: "Fast", ptip: "Quick settings", vtest: "Test my voice", tspd: "Speed", tpit: "Pitch", tflow: "Smoothness (blend sounds together)", ttone: "Expression (rise and fall like speech)", tpau: "Pauses", tsave: "Save as this voice's default", tsaved: "Saved. Customers will hear the voice with these settings.", treset: "Reset",  vtxt: "Type Swahili text", vsp: "Speak it", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sounds not recorded yet, so some words were skipped or approximated:", vwait: "Working…", vload: "Loading your voice…", vback: "← Back to sections",
+ xtitle: "Extra words, phrases and numbers", xtag: "A recorded word or phrase is used instead of joining syllables, so it sounds fully natural. Record the words your customers use most, and numbers like mia mbili, elfu moja.", xin: "Word, phrase or number", xph: "e.g. habari za asubuhi, 250, shilingi", xread: "Will be read as", xrec: "Record", xagain: "Record again", xlisten: "Listening… speak now", xsave: "Save this recording", xsaved: "Saved online.", xlist: "Saved recordings", xnone: "Nothing saved yet.", xtips: "Tips: record in a quiet room, phone near your mouth, say it the way you would speak to a friend. It stops by itself when you finish.", xquick: "Quick picks", xopen: "Extra words, phrases and numbers", xempty: "Type the word or phrase first.", xdel: "Delete", xnum: "Numbers are saved as words, so 250 is saved as", xlong: "Too long. Keep each one to about 8 seconds.", tstress: "Stress (strong second-last syllable)", pnat: "Natural", pclr: "Clear", psmo: "Smooth", pfast: "Fast", ptip: "Quick settings", lb: "Library", lbtag: "Ready-made Swahili content to read and record. Tap a category, add a batch to your scripts, then record it with the same recording screen you already use.", lbcat: "Categories", lbadd: "Add to my scripts", lbadded: "Added ✓", lball: "Add all batches", lbent: "entries", lbbat: "batches", lbprev: "Preview", lbback: "⬅ Library", lbdone: "Added. Open it from the Scripts tab.", lbtip: "How to say it", lbbusy: "Adding…", lbwait: "Open the Scripts tab once first so your scripts load, then come back.", lbhow: "These are recording texts, not AI training. Your recordings are saved the same way as every other script.",
+ sty_word: "Word", sty_letter: "Letter", sty_drill: "Pronunciation drill", sty_number: "Number", sty_statement: "Statement", "sty_question-wh": "Question (who, what, where, when, why)", "sty_question-yn": "Question (yes or no)", sty_exclamation: "Exclamation", sty_command: "Command", sty_request: "Polite request", sty_greeting: "Greeting", m_surprise: "surprise", m_sad: "sad", m_happy: "happy", m_neutral: "",
+ tip_word: "Say it clearly, once.", tip_letter: "Say the letter clearly, then the example word.", tip_drill: "Same speed and loudness for every syllable.", tip_number: "Say the number calmly, as you would to a customer.", tip_statement: "Calm and natural. Let your voice fall a little at the end.", "tip_question-wh": "Start a little higher on the question word. End falling or flat, not rising.", "tip_question-yn": "Let your voice rise at the end, as if waiting for yes or no.", tip_exclamation: "Strong and energetic, with a lifted voice.", tip_command: "Firm, short and direct. Do not shout.", tip_request: "Soft and polite, slightly slower.", tip_greeting: "Warm and friendly, smiling.", tip_surprise: "Higher and quicker, as if surprised.", tip_sad: "Slower and softer, lower voice.", tip_happy: "Bright and smiling, a little faster.",
+ tfeel: "Sentence feeling (questions, exclamations, moods)", chk: "How the app will read this", chkn: "Type text to see how it is understood.", tcol: "Test sentences", tnext: "Next test sentence", tgrp: "Group", temph: "Emphasis",  vtest: "Test my voice", tspd: "Speed", tpit: "Pitch", tflow: "Smoothness (blend sounds together)", ttone: "Expression (rise and fall like speech)", tpau: "Pauses", tsave: "Save as this voice's default", tsaved: "Saved. Customers will hear the voice with these settings.", treset: "Reset",  vtxt: "Type Swahili text", vsp: "Speak it", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sounds not recorded yet, so some words were skipped or approximated:", vwait: "Working…", vload: "Loading your voice…", vback: "← Back to sections",
  fw: "Customer free words per day", fwh: "Customers can make this many words of audio free each day. After that they need a pass.", fwsv: "Save free words" });
 Object.assign(TT.sw, { vo: "Sauti yangu", vtag: "Rekodi sauti yako mara moja. Wateja wataichagua na kusikia maandishi yoyote ya Kiswahili yakisomwa kwa sauti yako.",
  vn: "Jina la sauti", vnph: "mf. Amani, sauti ya kiume tulivu", vd: "Elezea sauti yako (si lazima)", vdph: "mf. Kiswahili cha Kenya, tulivu, wazi", vcon: "Nakubali wateja watumie sauti yangu iliyorekodiwa kusoma maandishi yao.", vpub: "Imechapishwa kwa wateja", vsave: "Hifadhi maelezo", vsaved: "Imehifadhiwa", vmiss: "Rekodi sauti zote kuu kwanza (sehemu 1 hadi 4).", vnocon: "Weka tiki kwenye kisanduku cha ruhusa kwanza.", vprog: "imerekodiwa", vsec: "Sehemu", vopen: "Fungua", vdone: "Sehemu imekamilika",
  vsay: "Sema kwa uwazi na utulivu, takriban nusu sekunde, kana kwamba uko ndani ya neno. Tumia sauti na kasi ile ile kwa kila sauti.", vrec: "Rekodi", vlisten: "Inasikiliza…", vstop: "Simamisha", vagain: "Rekodi tena", vnone: "Sikusikia kitu. Jaribu tena ukiwa karibu na kipaza sauti.", vsvs: "Hifadhi sehemu hii mtandaoni", vsvd: "Sehemu imehifadhiwa mtandaoni", vunsaved: "Bado haijahifadhiwa mtandaoni", vnext: "Sauti inayofuata", vprev: "Sauti iliyopita", vplay: "Cheza",
- xtitle: "Maneno, vifungu na namba za ziada", xtag: "Neno au kifungu kilichorekodiwa hutumika badala ya kuunganisha silabi, kwa hiyo hisikika asilia kabisa. Rekodi maneno ambayo wateja wako hutumia sana, na namba kama mia mbili, elfu moja.", xin: "Neno, kifungu au namba", xph: "mf. habari za asubuhi, 250, shilingi", xread: "Itasomwa kama", xrec: "Rekodi", xagain: "Rekodi tena", xlisten: "Inasikiliza… sema sasa", xsave: "Hifadhi rekodi hii", xsaved: "Imehifadhiwa.", xlist: "Rekodi zilizohifadhiwa", xnone: "Hakuna kilichohifadhiwa bado.", xtips: "Vidokezo: rekodi kwenye chumba tulivu, simu karibu na mdomo, sema kama unavyoongea na rafiki. Inasimama yenyewe ukimaliza.", xquick: "Chagua haraka", xopen: "Maneno, vifungu na namba za ziada", xempty: "Andika neno au kifungu kwanza.", xdel: "Futa", xnum: "Namba huhifadhiwa kama maneno, kwa hiyo 250 huhifadhiwa kama", xlong: "Ni ndefu mno. Kila moja iwe takriban sekunde 8.", tstress: "Mkazo (silabi ya pili kutoka mwisho)", pnat: "Asilia", pclr: "Wazi", psmo: "Laini", pfast: "Haraka", ptip: "Mipangilio ya haraka", vtest: "Jaribu sauti yangu", tspd: "Kasi", tpit: "Mwinuko", tflow: "Mshikamano (kuunganisha sauti)", ttone: "Hisia (kupanda na kushuka kama kuongea)", tpau: "Vituo", tsave: "Hifadhi kama mpangilio wa sauti hii", tsaved: "Imehifadhiwa. Wateja watasikia sauti kwa mipangilio hii.", treset: "Rudisha",  vtxt: "Andika maandishi ya Kiswahili", vsp: "Isome", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sauti ambazo bado hazijarekodiwa, kwa hiyo baadhi ya maneno yaliruka au yalikadiriwa:", vwait: "Inafanya kazi…", vload: "Inapakia sauti yako…", vback: "← Rudi kwenye sehemu",
+ xtitle: "Maneno, vifungu na namba za ziada", xtag: "Neno au kifungu kilichorekodiwa hutumika badala ya kuunganisha silabi, kwa hiyo hisikika asilia kabisa. Rekodi maneno ambayo wateja wako hutumia sana, na namba kama mia mbili, elfu moja.", xin: "Neno, kifungu au namba", xph: "mf. habari za asubuhi, 250, shilingi", xread: "Itasomwa kama", xrec: "Rekodi", xagain: "Rekodi tena", xlisten: "Inasikiliza… sema sasa", xsave: "Hifadhi rekodi hii", xsaved: "Imehifadhiwa.", xlist: "Rekodi zilizohifadhiwa", xnone: "Hakuna kilichohifadhiwa bado.", xtips: "Vidokezo: rekodi kwenye chumba tulivu, simu karibu na mdomo, sema kama unavyoongea na rafiki. Inasimama yenyewe ukimaliza.", xquick: "Chagua haraka", xopen: "Maneno, vifungu na namba za ziada", xempty: "Andika neno au kifungu kwanza.", xdel: "Futa", xnum: "Namba huhifadhiwa kama maneno, kwa hiyo 250 huhifadhiwa kama", xlong: "Ni ndefu mno. Kila moja iwe takriban sekunde 8.", tstress: "Mkazo (silabi ya pili kutoka mwisho)", pnat: "Asilia", pclr: "Wazi", psmo: "Laini", pfast: "Haraka", ptip: "Mipangilio ya haraka", lb: "Maktaba", lbtag: "Maudhui ya Kiswahili tayari ya kusoma na kurekodi. Gusa kundi, ongeza sehemu kwenye maandishi yako, kisha rekodi kwa skrini ile ile ya kurekodi.", lbcat: "Makundi", lbadd: "Ongeza kwenye maandishi yangu", lbadded: "Imeongezwa ✓", lball: "Ongeza sehemu zote", lbent: "vipengele", lbbat: "sehemu", lbprev: "Hakiki", lbback: "⬅ Maktaba", lbdone: "Imeongezwa. Ifungue kupitia kichupo cha Maandishi.", lbtip: "Jinsi ya kusema", lbbusy: "Inaongeza…", lbwait: "Fungua kichupo cha Maandishi kwanza ili maandishi yako yapakie, kisha rudi.", lbhow: "Haya ni maandishi ya kurekodi, si mafunzo ya AI. Rekodi zako huhifadhiwa kama maandishi mengine yoyote.",
+ sty_word: "Neno", sty_letter: "Herufi", sty_drill: "Zoezi la matamshi", sty_number: "Namba", sty_statement: "Taarifa", "sty_question-wh": "Swali (nani, nini, wapi, lini, kwa nini)", "sty_question-yn": "Swali (ndiyo au hapana)", sty_exclamation: "Mshangao", sty_command: "Amri", sty_request: "Ombi la heshima", sty_greeting: "Salamu", m_surprise: "mshangao", m_sad: "huzuni", m_happy: "furaha", m_neutral: "",
+ tip_word: "Sema kwa uwazi, mara moja.", tip_letter: "Sema herufi kwa uwazi, kisha neno la mfano.", tip_drill: "Kasi na sauti ile ile kwa kila silabi.", tip_number: "Sema namba kwa utulivu, kama unavyomwambia mteja.", tip_statement: "Tulivu na asilia. Sauti ishuke kidogo mwishoni.", "tip_question-wh": "Anza juu kidogo kwenye neno la swali. Maliza ukishuka au sawa, si kupanda.", "tip_question-yn": "Sauti ipande mwishoni, kama unasubiri ndiyo au hapana.", tip_exclamation: "Nguvu na hamasa, sauti iliyoinuka.", tip_command: "Imara, fupi na moja kwa moja. Usipige kelele.", tip_request: "Laini na ya heshima, polepole kidogo.", tip_greeting: "Ya ukarimu na urafiki, ukitabasamu.", tip_surprise: "Juu na haraka, kama umeshangaa.", tip_sad: "Polepole na laini, sauti ya chini.", tip_happy: "Changamfu na tabasamu, haraka kidogo.",
+ tfeel: "Hisia za sentensi (maswali, mshangao, hali)", chk: "Jinsi programu itakavyosoma hii", chkn: "Andika maandishi uone yanavyoeleweka.", tcol: "Sentensi za majaribio", tnext: "Sentensi ya majaribio inayofuata", tgrp: "Kundi", temph: "Msisitizo",  vtest: "Jaribu sauti yangu", tspd: "Kasi", tpit: "Mwinuko", tflow: "Mshikamano (kuunganisha sauti)", ttone: "Hisia (kupanda na kushuka kama kuongea)", tpau: "Vituo", tsave: "Hifadhi kama mpangilio wa sauti hii", tsaved: "Imehifadhiwa. Wateja watasikia sauti kwa mipangilio hii.", treset: "Rudisha",  vtxt: "Andika maandishi ya Kiswahili", vsp: "Isome", vdef: "Habari, karibu. Hii ni sauti yangu, na ninasoma maneno yako. Bei ni shilingi mia tano.", vmissing: "Sauti ambazo bado hazijarekodiwa, kwa hiyo baadhi ya maneno yaliruka au yalikadiriwa:", vwait: "Inafanya kazi…", vload: "Inapakia sauti yako…", vback: "← Rudi kwenye sehemu",
  fw: "Maneno ya bure ya mteja kwa siku", fwh: "Wateja wanaweza kutengeneza maneno haya ya sauti bure kila siku. Baadaye wanahitaji pasi.", fwsv: "Hifadhi maneno ya bure" });
 const FBV = "10.12.2", CFG = { apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y", authDomain: "pcm-control-panel.firebaseapp.com", projectId: "pcm-control-panel", storageBucket: "pcm-control-panel.firebasestorage.app", messagingSenderId: "770132424364", appId: "1:770132424364:web:ea7f471a4eddc672cb5109" };
 const ADMIN = "mwakaamani122@gmail.com", MAXREC = 60, MAXB64 = 700000;
@@ -313,7 +320,7 @@ function recHtml(){
   const ln = SC.lines[CUR], st = status(ln), n = SC.lines.length, done = SC.lines.filter(l => status(l) === "ok").length;
   return `<div class="who"><button class="btn alt sm" id="bk" type="button">${esc(t("back"))}</button><span class="chip">${done}/${n} ${esc(t("rec"))}</span></div>
   <h2 style="margin-top:10px">${esc(SC.title)}</h2>
-  <div class="card"><div class="small mut">${esc(t("line"))} ${CUR + 1} ${esc(t("of"))} ${n}</div><div class="big-line">${esc(ln.t)}</div>${ln.n ? `<div class="note2">🗣 ${esc(ln.n)}</div>` : ""}
+  <div class="card"><div class="small mut">${esc(t("line"))} ${CUR + 1} ${esc(t("of"))} ${n}</div><div class="big-line">${esc(ln.t)}</div>${ln.en ? `<div class="small mut" style="text-align:center">${esc(ln.en)}</div>` : ""}${ln.st ? `<div class="note2">🎭 ${esc(styLabel(ln.st))} · ${esc(styTip(ln.st))}</div>` : ""}${ln.n ? `<div class="note2">🗣 ${esc(ln.n)}</div>` : ""}
    ${st === "warn" ? `<div class="note" style="margin-top:8px">⚠ ${esc(t("changed"))}</div>` : ""}
    <div class="meter" id="mt"><i></i></div><div class="tm" id="tm">${RECING ? "0.0 s" : st ? ((SC.rec[ln.id].d || 0).toFixed(1) + " s") : "–"}</div>
    <div id="rb"></div><div class="err" id="msg">${esc(MSG)}</div></div>
@@ -356,7 +363,7 @@ function editBind(){
   $$("[data-rm]").forEach(b => b.onclick = () => { pull(); if (SC._edit.length > 1) SC._edit.splice(+b.dataset.rm, 1); render(); });
   $("#ecn").onclick = () => { delete SC._edit; MSG = ""; render(); };
   $("#esv").onclick = async () => {
-    pull(); const lines = SC._edit.map(l => ({ id: l.id, t: l.t.trim(), n: (l.n || "").trim() })).filter(l => l.t);
+    pull(); const lines = SC._edit.map(l => { const o = { id: l.id, t: l.t.trim(), n: (l.n || "").trim() }; if (l.en) o.en = l.en; if (l.st) o.st = l.st; if (l.c) o.c = l.c; return o; }).filter(l => l.t);
     if (!lines.length) { MSG = t("e2"); return render(); } if (lines.length > 200) { MSG = t("e3"); return render(); }
     const keep = new Set(lines.map(l => l.id)), rec = {}; Object.keys(SC.rec || {}).forEach(k => { if (keep.has(k)) rec[k] = SC.rec[k]; });
     try { const { f, db } = FB; for (const k of Object.keys(SC.rec || {})) if (!keep.has(k)) { try { await f.deleteDoc(f.doc(db, "voiceTakes", SC.id + "_" + k)); } catch (e) { /* ignore */ } }
@@ -464,8 +471,55 @@ async function saveSection(sec){
   await f.setDoc(f.doc(db, "voicePacks", pidOf(), "chunks", sec.id), { owner: ME, syl, updatedAt: Date.now() });
   delete VUNSAVED[sec.id]; await saveVP({});
 }
-const TUNES = [["speed", "tspd", .6, 1.5, .05], ["pitch", "tpit", -6, 6, 1], ["flow", "tflow", 0, 1, .05], ["tone", "ttone", 0, 1, .05], ["pause", "tpau", .4, 2, .1], ["stress", "tstress", 0, 1, .05]];
-const PRESETS = [["pnat", { speed: 1, pitch: 0, flow: .7, tone: .25, pause: 1, stress: .5 }], ["pclr", { speed: .9, pitch: 0, flow: .5, tone: .15, pause: 1.2, stress: .6 }], ["psmo", { speed: 1, pitch: 0, flow: .95, tone: .2, pause: 1, stress: .4 }], ["pfast", { speed: 1.2, pitch: 0, flow: .8, tone: .2, pause: .7, stress: .4 }]];
+
+// ---------- Swahili library (ready-made recording content) ----------
+const SW = window.SWLIB || { cats: [], tests: [] }, BATCH = 30;
+let LBC = null, LBMSG = "", LBBUSY = false;
+const styBase = x => String(x || "").split("+")[0].replace(/^greeting-.*/, "greeting"), styMood = x => String(x || "").split("+")[1] || "";
+function styLabel(x){ const b = styBase(x), m = styMood(x); return t("sty_" + b) + (m ? " · " + t("m_" + m) : ""); }
+function styTip(x){ const m = styMood(x); return m ? t("tip_" + m) : t("tip_" + styBase(x)); }
+const catName = c => c[LANG] || c.en;
+const lbTitle = (c, b, B) => "📚 " + catName(c) + " " + b + "/" + B;
+function lbHtml(){
+  if (!SW.cats.length) return `<p class="mut">${esc(t("lfail"))}</p>`;
+  const have = new Set((LIST || []).map(x => x.title));
+  if (!LBC) return `<p class="mut" style="margin:0 0 8px">${esc(t("lbtag"))}</p><p class="small mut">${esc(t("lbhow"))}</p><h2>${esc(t("lbcat"))} <span class="chip">${SW.cats.length}</span></h2>` + SW.cats.map((c, i) => {
+    const B = Math.ceil(c.items.length / BATCH); let d = 0; for (let b = 1; b <= B; b++) if (have.has(lbTitle(c, b, B))) d++;
+    return `<div class="ln" data-lbc="${c.id}"><span class="dot ${d === B ? "ok" : ""}">${d === B ? "✓" : i + 1}</span><span class="tx"><b>${esc(catName(c))}</b><br><span class="small mut">${c.items.length} ${esc(t("lbent"))} · ${B} ${esc(t("lbbat"))} · ${d}/${B} ${esc(t("lbadded").replace(" ✓", "").toLowerCase())}</span></span></div>`;
+  }).join("");
+  const c = SW.cats.find(x => x.id === LBC), B = Math.ceil(c.items.length / BATCH);
+  let rows = "";
+  for (let b = 1; b <= B; b++) { const a = (b - 1) * BATCH, z = Math.min(c.items.length, b * BATCH), ok = have.has(lbTitle(c, b, B));
+    rows += `<div class="card"><b>${esc(lbTitle(c, b, B))}</b><div class="small mut">${a + 1} – ${z} · ${z - a} ${esc(t("lbent"))}</div>
+     <details><summary class="small">${esc(t("lbprev"))}</summary>${c.items.slice(a, z).map(it => `<div class="small" style="padding:3px 0;border-bottom:1px solid var(--line)"><b>${esc(it.t)}</b>${it.e ? `<br><span class="mut">${esc(it.e)}</span>` : ""}<br><span class="mut">🎭 ${esc(styLabel(it.s))}</span></div>`).join("")}</details>
+     <div class="row"><button class="btn ${ok ? "alt" : ""}" data-lba="${b}" type="button" ${ok || LBBUSY ? "disabled" : ""}>${ok ? esc(t("lbadded")) : esc(t("lbadd"))}</button></div></div>`; }
+  return `<div class="who"><button class="btn alt sm" id="lbk" type="button">${esc(t("lbback"))}</button></div><h2 style="margin-top:10px">${esc(catName(c))}</h2><p class="small mut">${c.items.length} ${esc(t("lbent"))} · ${B} ${esc(t("lbbat"))}</p>
+   <div class="err" id="lbm">${esc(LBMSG)}</div><div class="row"><button class="btn" id="lball" type="button" ${LBBUSY ? "disabled" : ""}>${esc(t("lball"))}</button></div>${rows}`;
+}
+async function addLibBatch(c, b){
+  const B = Math.ceil(c.items.length / BATCH), a = (b - 1) * BATCH, items = c.items.slice(a, Math.min(c.items.length, b * BATCH));
+  const lines = items.map(it => { const o = { id: it.i, t: it.t, n: it.n || "", st: it.s, c: c.id }; if (it.e) o.en = it.e; return o; });
+  const id = "s" + Date.now().toString(36) + rid(), doc = { owner: ME, title: lbTitle(c, b, B), lines, rec: {}, createdAt: Date.now(), updatedAt: Date.now() };
+  await FB.f.setDoc(FB.f.doc(FB.db, "voiceScripts", id), doc); LIST = (LIST || []).concat([Object.assign({ id }, doc)]);
+}
+function lbBind(){
+  if (LIST === null) { loadList(); return; }
+  $$("[data-lbc]").forEach(r => r.onclick = () => { LBC = r.dataset.lbc; LBMSG = ""; render(); window.scrollTo(0, 0); });
+  const bk = $("#lbk"); if (bk) bk.onclick = () => { LBC = null; LBMSG = ""; render(); };
+  const c = LBC ? SW.cats.find(x => x.id === LBC) : null; if (!c) return;
+  $$("[data-lba]").forEach(b => b.onclick = async () => { LBBUSY = true; LBMSG = t("lbbusy"); render(); try { await addLibBatch(c, +b.dataset.lba); LBMSG = t("lbdone"); } catch (e) { LBMSG = t("sfail"); } LBBUSY = false; render(); });
+  const al = $("#lball"); if (al) al.onclick = async () => {
+    LBBUSY = true; LBMSG = t("lbbusy"); render(); const have = new Set((LIST || []).map(x => x.title)), B = Math.ceil(c.items.length / BATCH);
+    try { for (let b = 1; b <= B; b++) if (!have.has(lbTitle(c, b, B))) await addLibBatch(c, b); LBMSG = t("lbdone"); } catch (e) { LBMSG = t("sfail"); } LBBUSY = false; render();
+  };
+}
+function chkHtml(text){
+  const d = PV.describe(text || ""); if (!d.length) return esc(t("chkn"));
+  return `<b>${esc(t("chk"))}</b>` + d.map(x => { const b = x.type === "question" ? "question-" + x.kind : x.type; return `<div class="small">• ${esc(x.text)} → <b>${esc(styLabel(b + (x.mood !== "neutral" ? "+" + x.mood : "")))}</b>${x.emphasis.length ? " · " + esc(t("temph")) + ": " + esc(x.emphasis.join(", ")) : ""}</div>`; }).join("");
+}
+const TGROUPS = Array.from(new Set(SW.tests.map(x => x.g))); let TGI = 0, TCI = {};
+const TUNES = [["speed", "tspd", .6, 1.5, .05], ["pitch", "tpit", -6, 6, 1], ["flow", "tflow", 0, 1, .05], ["tone", "ttone", 0, 1, .05], ["pause", "tpau", .4, 2, .1], ["stress", "tstress", 0, 1, .05], ["feel", "tfeel", 0, 1.2, .05]];
+const PRESETS = [["pnat", { speed: 1, pitch: 0, flow: .7, tone: .25, pause: 1, stress: .5, feel: .6 }], ["pclr", { speed: .9, pitch: 0, flow: .5, tone: .15, pause: 1.2, stress: .6, feel: .5 }], ["psmo", { speed: 1, pitch: 0, flow: .95, tone: .2, pause: 1, stress: .4, feel: .6 }], ["pfast", { speed: 1.2, pitch: 0, flow: .8, tone: .2, pause: .7, stress: .4, feel: .5 }]];
 function tuneNow(){ return Object.assign({}, PV.TUNE_DEFAULT, (VP && VP.tune) || {}, lsGet("vtune", {})); }
 function tuneHtml(){
   const u = tuneNow();
@@ -483,7 +537,8 @@ function voHtml(){
   <h2>${esc(t("vsec"))} <span class="chip">${have}/${tot} ${esc(t("vprog"))}</span></h2>
   ${secs.map((sec, i) => { const dn = secDone(sec), full = dn === sec.items.length; return `<div class="ln" data-vsec="${sec.id}"><span class="dot ${full ? "ok" : ""}">${full ? "✓" : i + 1}</span><span class="tx"><b>${esc(sec.title[LANG] || sec.title.en)}</b><br><span class="small mut">${dn}/${sec.items.length} ${esc(t("vprog"))}${VUNSAVED[sec.id] ? " · " + esc(t("vunsaved")) : ""}</span></span></div>`; }).join("")}
   <div class="ln" data-vx="1"><span class="dot ok">➕</span><span class="tx"><b>${esc(t("xopen"))}</b><br><span class="small mut">${Object.keys(VEXT).length} ${esc(t("xlist").toLowerCase())}</span></span></div>
-  <div class="card"><h2>${esc(t("vtest"))}</h2><label for="vtx">${esc(t("vtxt"))}</label><textarea id="vtx" style="min-height:90px">${esc(lsGet("vtest", t("vdef")))}</textarea>${tuneHtml()}<div class="row"><button class="btn" id="vgo" type="button" ${VBUSY ? "disabled" : ""}>🔊 ${esc(t("vsp"))}</button></div>
+  <div class="card"><h2>${esc(t("vtest"))}</h2><label for="vtx">${esc(t("vtxt"))}</label><textarea id="vtx" style="min-height:90px">${esc(lsGet("vtest", t("vdef")))}</textarea><div class="note2" id="chk" style="margin-top:6px">${chkHtml(lsGet("vtest", t("vdef")))}</div>
+   <div class="small mut" style="margin-top:8px">${esc(t("tcol"))}</div><div class="row"><select id="tcg" style="flex:1 1 150px">${TGROUPS.map((g, i) => `<option value="${i}" ${i === TGI ? "selected" : ""}>${esc(g)}</option>`).join("")}</select><button class="btn alt sm" id="tcn" type="button">${esc(t("tnext"))}</button></div>${tuneHtml()}<div class="row"><button class="btn" id="vgo" type="button" ${VBUSY ? "disabled" : ""}>🔊 ${esc(t("vsp"))}</button></div>
    <div class="err" id="vtm"></div><div id="vout">${VOUT ? `<audio controls src="${VOUT}"></audio>` : ""}</div>${VMISSING ? `<div class="note">${esc(t("vmissing"))} ${esc(Object.keys(VMISSING).join(", "))}</div>` : ""}</div>`;
 }
 function voBind(){
@@ -501,6 +556,9 @@ function voBind(){
   $$("[data-pre]").forEach(b => b.onclick = () => { lsSet("vtest", $("#vtx").value); lsSet("vtune", Object.assign({}, PRESETS[+b.dataset.pre][1])); render(); });
   $("#tnr").onclick = () => { lsSet("vtest", $("#vtx").value); lsSet("vtune", {}); render(); };
   $("#tns").onclick = async () => { try { await saveVP({ tune: tuneNow() }); lsSet("vtune", {}); $("#vtm").textContent = t("tsaved"); } catch (e) { $("#vtm").textContent = t("sfail"); } };
+  const vtx = $("#vtx"); vtx.oninput = () => { lsSet("vtest", vtx.value); $("#chk").innerHTML = chkHtml(vtx.value); };
+  $("#tcg").onchange = e => { TGI = +e.target.value; };
+  $("#tcn").onclick = () => { const g = TGROUPS[TGI], arr = SW.tests.filter(x => x.g === g); if (!arr.length) return; const i = (TCI[g] || 0) % arr.length; TCI[g] = i + 1; vtx.value = arr[i].t; lsSet("vtest", arr[i].t); $("#chk").innerHTML = chkHtml(arr[i].t); };
   $("#vgo").onclick = async () => {
     const text = $("#vtx").value; lsSet("vtest", text); VBUSY = true; $("#vtm").textContent = t("vwait"); $("#vgo").disabled = true;
     try {
@@ -642,9 +700,9 @@ function render(){
   else if (SC && SC._exp) body = expHtml();
   else if (SC) body = recHtml();
   else {
-    const tabs = [["sc", "🎙", t("sc")], ["vo", "🗣", t("vo")]].concat(ROLE === "admin" ? [["ar", "👥", t("ar")]] : []).concat([["hp", "ℹ️", t("hp")]]);
+    const tabs = [["sc", "🎙", t("sc")], ["lb", "📚", t("lb")], ["vo", "🗣", t("vo")]].concat(ROLE === "admin" ? [["ar", "👥", t("ar")]] : []).concat([["hp", "ℹ️", t("hp")]]);
     if (TAB === "ar" && ROLE !== "admin") TAB = "sc";
-    body = `<div class="who"><span class="small mut">${esc(t("signed"))} ${esc(ME)}</span><button class="btn alt sm" id="so" type="button">${esc(t("signout"))}</button></div><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>` + (TAB === "sc" ? listHtml() : TAB === "vo" ? voHtml() : TAB === "ar" ? arHtml() : hpHtml());
+    body = `<div class="who"><span class="small mut">${esc(t("signed"))} ${esc(ME)}</span><button class="btn alt sm" id="so" type="button">${esc(t("signout"))}</button></div><div class="tabs">${tabs.map(([k, i, l]) => `<button class="tab ${TAB === k ? "on" : ""}" data-tab="${k}" type="button">${i} ${esc(l)}</button>`).join("")}</div>` + (TAB === "sc" ? listHtml() : TAB === "lb" ? lbHtml() : TAB === "vo" ? voHtml() : TAB === "ar" ? arHtml() : hpHtml());
   }
   $("#app").innerHTML = (STATE === "in" && !SC ? "" : "") + body;
   const gi = $("#gi"); if (gi) gi.onclick = signIn; const so = $("#so"); if (so) so.onclick = doSignOut;
@@ -653,6 +711,7 @@ function render(){
   if (VXV) return xBind();
   if (VSEC) return secBind();
   if (SC && SC._edit) return editBind(); if (SC && SC._exp) return expBind(); if (SC) return recBind();
+  if (TAB === "lb") return lbBind();
   if (TAB === "vo") return voBind();
   if (TAB === "sc") { listBind(); if (LIST === null) loadList(); } else if (TAB === "ar") { arBind(); if (ARTISTS === null) loadArtists(); }
 }
