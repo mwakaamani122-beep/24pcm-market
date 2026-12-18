@@ -35,8 +35,52 @@
     if (r) parts.push(under1000(r));
     return parts.join(" na ");
   }
+  // ---------- Swahili text rules: lexicon, times, dates, money, maths ----------
+  const MONTHS = ["Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"];
+  const LEXRAW = {
+    // places and names that need a Swahili reading
+    "dar": "dari", "es": "esi", "eldoret": "eldoreti", "kakamega": "kakamega", "nyeri": "nyeri",
+    // borrowed words written in English spelling
+    "computer": "kompyuta", "laptop": "laptopu", "internet": "intaneti", "wifi": "waifai", "wi": "wai", "fi": "fai", "whatsapp": "wotsapu", "facebook": "feisibuku", "instagram": "instagramu",
+    "tiktok": "tiktoki", "youtube": "yutyubu", "google": "gugo", "gmail": "jimeli", "email": "imeli", "online": "onlaini", "offline": "oflaini", "phone": "foni", "smartphone": "simafoni",
+    "tv": "tivii", "sms": "esiemesi", "usb": "yuesibii", "atm": "eitiemu", "pin": "pini", "password": "pasiwedi", "mpesa": "emupesa", "airtel": "eatel", "safaricom": "safarikomu",
+    "ok": "okei", "okay": "okei", "hello": "halo", "hi": "hai", "bye": "bai", "sorry": "sori", "boss": "bosi", "team": "timu", "manager": "meneja", "office": "ofisi", "bank": "benki",
+    "app": "apu", "link": "linki", "video": "video", "photo": "foto", "selfie": "selfi", "like": "laiki", "share": "sheya", "post": "posti", "chat": "chati", "download": "daunlodi", "upload": "aploudi",
+    "monday": "jumatatu", "tuesday": "jumanne", "wednesday": "jumatano", "thursday": "alhamisi", "friday": "ijumaa", "saturday": "jumamosi", "sunday": "jumapili",
+    "january": "januari", "february": "februari", "march": "machi", "april": "aprili", "may": "mei", "june": "juni", "july": "julai", "august": "agosti", "september": "septemba", "october": "oktoba", "november": "novemba", "december": "desemba",
+    "kes": "shilingi", "ksh": "shilingi", "dollar": "dola", "dollars": "dola", "usd": "dola", "eur": "yuro", "euro": "yuro", "pounds": "pauni", "pound": "pauni", "bw": "bwana", "dkt": "daktari", "mh": "mheshimiwa", "prof": "profesa"
+  };
+  const LEX = Object.freeze(LEXRAW);
+  function pad2(n){ return n < 10 ? "0" + n : "" + n; }
+  function swHourWords(h24){ const sh = ((h24 + 5) % 12) + 1; return "saa " + numWords(sh); }
+  function dayPart(h24){ if (h24 >= 5 && h24 < 6) return " alfajiri"; if (h24 >= 6 && h24 < 12) return " asubuhi"; if (h24 >= 12 && h24 < 15) return " mchana"; if (h24 >= 15 && h24 < 18) return " alasiri"; if (h24 >= 18 && h24 < 19) return " jioni"; return " usiku"; }
+  function timeWords(h, m, ap){
+    let h24 = h; if (ap) { ap = ap.toLowerCase(); if (ap === "pm" && h < 12) h24 = h + 12; if (ap === "am" && h === 12) h24 = 0; }
+    if (h24 > 23 || m > 59) return null;
+    const part = (ap || h24 >= 13 || h24 === 0) ? dayPart(h24) : "";
+    if (m === 0) return " " + swHourWords(h24) + part + " ";
+    if (m === 30) return " " + swHourWords(h24) + " na nusu" + part + " ";
+    if (m === 15) return " " + swHourWords(h24) + " na robo" + part + " ";
+    if (m === 45) return " " + swHourWords((h24 + 1) % 24) + " kasoro robo" + part + " ";
+    if (m < 30) return " " + swHourWords(h24) + " na dakika " + numWords(m) + part + " ";
+    return " " + swHourWords((h24 + 1) % 24) + " kasoro dakika " + numWords(60 - m) + part + " ";
+  }
+  function digitsWords(d){ return " " + d.replace(/\D/g, "").split("").map(x => U[+x]).join(" ") + " "; }
   function normalize(text){
     let s = String(text || "").replace(/[’‘`´]/g, "'").replace(/\r/g, "");
+    // phone numbers read digit by digit
+    s = s.replace(/(\+254|\b0)[\s-]?(\d{3})[\s-]?(\d{3})[\s-]?(\d{3})\b/g, (m, a, b, c, d) => digitsWords((a === "0" ? "0" : "0") + b + c + d));
+    // times 3:30, 15:45, 7:30 am
+    s = s.replace(/\b(?:saa\s+)?(\d{1,2}):(\d{2})\s*(am|pm|AM|PM)?/gi, (m, h, mi, ap) => timeWords(+h, +mi, ap) || m);
+    // dates 17/12/2026
+    s = s.replace(/\b(?:tarehe\s+)?(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/gi, (m, d, mo, y) => (+mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31) ? " tarehe " + numWords(+d) + " " + MONTHS[+mo - 1].toLowerCase() + ", mwaka " + numWords(+y) + " " : m);
+    // money
+    s = s.replace(/\b(kes|ksh|sh)\.?\s*(\d[\d,]*)\s?\/[=-]/gi, "$1 $2").replace(/(\d[\d,]*)\s?\/[=-]/g, " shilingi $1 ").replace(/\$\s?(\d[\d,.]*)/g, " dola $1 ").replace(/€\s?(\d[\d,.]*)/g, " yuro $1 ").replace(/£\s?(\d[\d,.]*)/g, " pauni $1 ");
+    // fractions and maths
+    s = s.replace(/\b1\/2\b/g, " nusu ").replace(/\b1\/4\b/g, " robo ").replace(/\b3\/4\b/g, " robo tatu ");
+    s = s.replace(/(\d)\s*[×x*]\s*(\d)/g, "$1 mara $2").replace(/(\d)\s*÷\s*(\d)/g, "$1 gawanya kwa $2").replace(/(\d)\s+\/\s+(\d)/g, "$1 gawanya kwa $2");
+    s = s.replace(/(\d)\s*\+\s*(\d)/g, "$1 jumlisha $2").replace(/(\d)\s+[-\u2013]\s+(\d)/g, "$1 toa $2").replace(/(\d)\s*=\s*(\d)/g, "$1 ni $2");
+    s = s.replace(/(^|[\s(])-(\d)/g, "$1 hasi $2");
     s = s.replace(/(\d)[,\u00a0 ](?=\d{3}(\D|$))/g, "$1");
     s = s.replace(/(\d+)\.(\d+)/g, (m, a, b) => numWords(+a) + " nukta " + b.split("").map(d => U[+d]).join(" "));
     s = s.replace(/\d+/g, m => " " + numWords(+m) + " ");
@@ -61,24 +105,105 @@
     }
     return out;
   }
-  function tokens(text){
-    const norm = normalize(text), out = [];
-    const re = /([a-z']+)|([.!?…]+)|([,;:\u2014\u2013-])|(\n+)/g; let m;
-    while ((m = re.exec(norm))) {
-      if (m[1]) { const w = m[1].replace(/^'+|'+$/g, ""); if (!w) continue; const sy = syllabify(w); out.push({ w, syl: sy }); }
-      else if (m[2]) out.push({ gap: 520, q: /\?/.test(m[2]) });
-      else if (m[3]) out.push({ gap: 260 });
-      else if (m[4]) out.push({ gap: 700 });
+  // ---------- understanding sentences ----------
+  const SET = s => { const o = Object.create(null); s.split(/\s+/).forEach(w => { if (w) o[w] = 1; }); return o; };
+  const WH = SET("nani nini wapi lini vipi gani lipi yupi upi kipi zipi ngapi mbona kwanini");
+  const KNOWV = SET("unajua mnajua anajua wanajua unafahamu mnafahamu ujue sijui");
+  const POLITE = SET("tafadhali naomba ningependa tungependa nakuomba tunaomba nisamehe nisaidie tusaidie ungependa");
+  const GREET = SET("habari hujambo hamjambo hajambo shikamoo marahaba salamu salaam karibu karibuni kwaheri hodi mambo poa halo hai tutaonana asante lala usiku safari alamsiki");
+  const IMPER = SET("njoo nenda kaa simama fungua funga sikiliza angalia tazama soma andika sema subiri toka ingia chukua leta weka pika kimbia acha ondoka rudi shika tulia keti amka lala kula kunywa ondoa peleka nipe nipatie nipigie twende haya kamata fanya jaribu anza maliza endelea pita panda shuka kuja nyamaza tembea ruka cheza imba lipa wahi tafuta onyesha eleza jibu uliza taja hesabu ongeza toa gawanya");
+  const GREETQ = SET("habari hujambo hamjambo hajambo mambo vipi poa salamu salaam shikamoo");
+  const SURP = SET("kumbe lo ala jamani aisee ajabu haiwezekani ah oh wow ewe yaani hakika");
+  const SADW = SET("nimekumisi ninakumisi kumisi huzuni huzunika nimehuzunika nimekumiss ninakumiss kumiss nimekukosa nakukosa ninakukosa amefariki marehemu rambirambi machozi nalia analia nililia inasikitisha nasikitika nimesikitika nimeumia tumempoteza kifo msiba mateso hasara");
+  const HAPW = SET("hongera furaha nimefurahi nafurahi tunafurahi ninafurahi ushindi tumeshinda nimeshinda baraka sherehe harusi shangwe vifijo nashukuru tunashukuru mafanikio tumefanikiwa tabasamu");
+  const CLITIC = SET("na ya wa la za cha vya kwa pa ni si au");
+  const TAGW = { sad: "sad", huzuni: "sad", happy: "happy", furaha: "happy", surprise: "surprise", mshangao: "surprise", calm: "calm", tulivu: "calm" };
+  function classify(words, term, tag, raw){
+    const m = { type: "statement", kind: null, mood: "neutral", polite: false, trail: false };
+    const n = words.length, f = words[0] || "", has = (set) => words.some(w => set[w]);
+    const wl = words.join(" ");
+    m.polite = has(POLITE) || /\bunaweza\b|\bungeweza\b/.test(wl);
+    const q = /\?/.test(term);
+    let isQ = q;
+    if (!q && !term && n <= 7 && n >= 1) { if (f === "je" || WH[f] || /\bkwa nini$/.test(wl) || WH[words[n - 1]]) isQ = true; }
+    if (!q && term && f === "je" && !/[.!]/.test(term)) isQ = true;
+    if (isQ && GREETQ[f] && n <= 4) { m.type = "greeting"; m.kind = "yn"; m.q = true; }
+    else if (isQ) {
+      m.type = "question";
+      let whAt = -1; words.forEach((w, i) => { if (whAt < 0 && (WH[w] || (w === "nini" && words[i - 1] === "kwa"))) whAt = i; });
+      if (f === "je") m.kind = "yn";
+      else if (/(\bsivyo|\bsiyo|\bau|\beh|\bama hapana)$/.test(wl)) m.kind = "yn";
+      else if (whAt >= 0) { const prev = words.slice(Math.max(0, whAt - 2), whAt); m.kind = prev.some(w => KNOWV[w]) ? "yn" : "wh"; }
+      else m.kind = "yn";
+    } else if (n <= 7 && (GREET[f] || (f === "usiku" && words[1] === "mwema") || (f === "lala" && words[1] === "salama"))) m.type = "greeting";
+    else if (has(POLITE)) m.type = "request";
+    else if (IMPER[f] || /^usi[a-z]{3,}/.test(f)) m.type = "command";
+    else if (/!/.test(term)) m.type = "exclamation";
+    if (/\.\.\.|…/.test(term)) m.trail = true;
+    if (/!/.test(term) && m.type === "greeting") m.excl = true;
+    // feelings
+    if (SURP[f] || /\bmungu wangu\b/.test(wl)) m.mood = "surprise";
+    else if (has(SADW) || /\bpole sana\b|\bkwa bahati mbaya\b|\bsiwezi tena\b|\bmoyo wangu unauma\b|\bkata tamaa\b/.test(wl)) m.mood = "sad";
+    else if (has(HAPW) || /\basante sana\b|\bsafi sana\b|\bheri ya\b|\bmwaka mpya\b/.test(wl)) m.mood = "happy";
+    if (tag) m.mood = tag === "calm" ? "neutral" : tag;
+    return m;
+  }
+  const BRK = "\u2039", BRK2 = "\u203a";
+  function splitSentences(text){
+    let s = String(text || "").replace(/\r/g, "").replace(/[’‘`´]/g, "'").replace(/["“”«»]/g, " ");
+    s = s.replace(/(\d)\.(?=\d)/g, "$1\u0001").replace(/\b(Bw|Bi|Dkt|Mh|Prof|Dk|Mst)\./g, "$1\u0002");
+    const out = [], re = /([^.!?\u2026\n]+)([.!?\u2026]+|\n+|$)/g; let m;
+    while ((m = re.exec(s))) {
+      let body = m[1].replace(/\u0001/g, ".").replace(/\u0002/g, ""), term = m[2] || "";
+      if (!body.trim()) { if (!m[0]) re.lastIndex++; continue; }
+      if (/^\n/.test(term)) term = "";
+      out.push({ body, term });
+      if (m[0] === "") re.lastIndex++;
     }
     return out;
   }
+  function prepBody(body){
+    let tag = null;
+    body = body.replace(/\[([a-z]+)\]/gi, (mm, t) => { const k = TAGW[t.toLowerCase()]; if (k) { tag = k; return " "; } return " "; });
+    body = body.replace(/\*([^*]+)\*/g, (mm, w) => " " + BRK + w + BRK2 + " ");
+    const letters = body.replace(/[^A-Za-z]/g, ""), up = letters.replace(/[^A-Z]/g, "");
+    if (letters.length > 8 && up.length / letters.length < .6) body = body.replace(/\b[A-Z]{2,}\b/g, w => LEX[w.toLowerCase()] ? w : BRK + w + BRK2);
+    return { body, tag };
+  }
+  function tokens(text){
+    const out = [], sents = splitSentences(text);
+    sents.forEach((sn, si) => {
+      const pb = prepBody(sn.body), norm = normalize(pb.body), words = [];
+      const re = /([a-z']+)|([\u2039\u203a])|([,;:\u2014\u2013-])|(\n+)/g; let m, em = false; const items = [];
+      while ((m = re.exec(norm))) {
+        if (m[1]) { const w = m[1].replace(/^'+|'+$/g, ""); if (!w) continue; let rep = LEX[w]; if (!rep && /miss/.test(w)) rep = w.replace(/miss/g, "misi");
+          (rep ? rep.split(" ") : [w]).forEach(x => { words.push(x); items.push({ w: x, syl: syllabify(x), em }); }); }
+        else if (m[2]) em = m[2] === BRK;
+        else if (m[3]) items.push({ gap: m[3] === ":" || m[3] === ";" ? 300 : 260, comma: true });
+        else if (m[4]) items.push({ gap: 400, comma: true });
+      }
+      if (!words.length) return;
+      const meta = classify(words, sn.term, pb.tag, sn.body);
+      // join function words to the word that follows them
+      for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.w) { it.m = meta; const nx = items[i + 1]; if (CLITIC[it.w] && nx && nx.w && !it.em) it.cl = true; } else if (it.gap) it.m = meta; }
+      // do not leave a pause at the very end of the sentence from a trailing comma
+      while (items.length && items[items.length - 1].gap) items.pop();
+      items.forEach(x => out.push(x));
+      const t = sn.term, gap = /\u2026|\.\.\./.test(t) ? 700 : /\?/.test(t) ? 560 : /!/.test(t) ? 480 : t ? 520 : 650;
+      out.push({ gap, end: true, q: /\?/.test(t), m: meta });
+    });
+    return out;
+  }
+  function describe(text){
+    return splitSentences(text).map(sn => {
+      const t = tokens(sn.body + sn.term), w = t.filter(x => x.w), m = w.length ? w[0].m : null;
+      return m ? { text: sn.body.trim() + sn.term, type: m.type, kind: m.kind, mood: m.mood, polite: m.polite, emphasis: w.filter(x => x.em).map(x => x.w) } : null;
+    }).filter(Boolean);
+  }
   // ---------- render (natural flow) ----------
   const SR = 24000;
-  const TUNE_DEFAULT = { speed: 1, pitch: 0, flow: .7, tone: .25, pause: 1, stress: .5 };
-  function extKey(text){
-    const w = (normalize(String(text || "")).toLowerCase().match(/[a-z']+/g) || []).map(x => x.replace(/^'+|'+$/g, "")).filter(Boolean);
-    return w.join(" ");
-  }
+  const TUNE_DEFAULT = { speed: 1, pitch: 0, flow: .7, tone: .25, pause: 1, stress: .5, feel: .6 };
+  function extKey(text){ return tokens(String(text || "")).filter(x => x.w).map(x => x.w).join(" "); }
   function fallbackParts(k){
     const m = k.match(/^(.+?)(w|y)?([aeiou])$/);
     if (!m) return null;
@@ -143,15 +268,29 @@
   }
   function lastSign(a){ return a; }
   function tokensFor(toks){
-    // group words into phrases, remember how each phrase ends
+    // group words into clauses; remember how each clause ends and what the sentence is
     const phr = []; let cur = [];
-    toks.forEach(t => { if (t.gap) { phr.push({ words: cur, gap: t.gap, q: !!t.q }); cur = []; } else cur.push(t); });
-    phr.push({ words: cur, gap: 0, q: false });
+    toks.forEach(t => { if (t.gap) { const m = t.m || (cur[0] && cur[0].m) || null; phr.push({ words: cur, gap: t.gap, q: !!t.q, end: !!t.end, m }); cur = []; } else cur.push(t); });
+    if (cur.length) phr.push({ words: cur, gap: 0, q: false, end: true, m: cur[0].m || null });
     return phr;
+  }
+  function profile(m){
+    const P = { base: 0, range: 1, speed: 1, gain: 1, end: -1.8, start: 0, pause: 1 };
+    if (!m) return P;
+    if (m.type === "question") { if (m.kind === "wh") { P.end = -.4; P.start = 1.4; P.range = 1.1; } else { P.end = 3.4; P.range = 1.1; } if (m.polite) { P.end *= .7; P.speed = .96; P.gain = .96; } }
+    else if (m.type === "exclamation") { P.base = .8; P.range = 1.5; P.gain = 1.08; P.speed = 1.05; P.end = -1; }
+    else if (m.type === "command") { P.range = .8; P.gain = 1.06; P.speed = 1.03; P.end = -2.4; P.pause = .85; }
+    else if (m.type === "request") { P.base = .3; P.range = .9; P.gain = .95; P.speed = .96; P.end = .8; }
+    else if (m.type === "greeting") { P.base = .8; P.range = 1.2; P.end = m.q ? 1.6 : .4; P.speed = .98; }
+    if (m.mood === "surprise") { P.base += 1.5; P.range *= 1.4; P.start += 1.5; P.gain *= 1.04; if (m.type !== "question" || m.kind !== "wh") P.end = Math.max(P.end, 2.2); }
+    else if (m.mood === "sad") { P.base -= 1.4; P.range *= .5; P.speed *= .88; P.gain *= .9; P.end = -2.6; P.pause *= 1.3; }
+    else if (m.mood === "happy") { P.base += 1; P.range *= 1.3; P.speed *= 1.04; P.gain *= 1.04; P.end = Math.max(P.end, .3); }
+    if (m.trail) { P.end = -.6; P.pause *= 1.25; }
+    return P;
   }
   async function renderAsync(toks, bank, opts){
     const o = Object.assign({}, TUNE_DEFAULT, opts || {});
-    const speed = Math.max(.5, Math.min(1.6, +o.speed || 1)), pst = Math.max(-8, Math.min(8, +o.pitch || 0)), flow = Math.max(0, Math.min(1, o.flow)), tone = Math.max(0, Math.min(1, o.tone)), pause = Math.max(.2, Math.min(2.5, +o.pause || 1));
+    const feel = Math.max(0, Math.min(1.5, +o.feel == null || isNaN(+o.feel) ? .6 : +o.feel)), speed = Math.max(.5, Math.min(1.6, +o.speed || 1)), pst = Math.max(-8, Math.min(8, +o.pitch || 0)), flow = Math.max(0, Math.min(1, o.flow)), tone = Math.max(0, Math.min(1, o.tone)), pause = Math.max(.2, Math.min(2.5, +o.pause || 1));
     const med = medianF0(bank), tgt0 = med * Math.pow(2, pst / 12), missing = {};
     const xfBase = Math.round(SR * (.012 + flow * .034)), wGap = Math.round(SR * Math.max(0, .075 * pause * (1 - flow * .75)));
     let acc = new Float32Array(SR * 4), n = 0, cnt = 0;
@@ -173,7 +312,8 @@
     }
     const phr = tokensFor(toks), K = o.stress == null ? .5 : Math.max(0, Math.min(1, o.stress));
     for (let pi = 0; pi < phr.length; pi++) {
-      const ph = phr[pi], units = [];
+      const ph = phr[pi], units = [], P = profile(ph.m), firstClause = pi === 0 || phr[pi - 1].end;
+      const lastWi = ph.words.length - 1;
       for (let wi = 0; wi < ph.words.length;) {
         let used = 0;
         for (let L = Math.min(8, ph.words.length - wi); L >= 1; L--) {
@@ -181,7 +321,8 @@
           if (bank[ek]) { units.push({ clip: bank[ek], wi }); used = L; break; }
         }
         if (used) { wi += used; continue; }
-        const wd = ph.words[wi]; wd.syl.forEach((k, idx) => units.push({ k, wi, last: idx === wd.syl.length - 1, wl: wd.syl.length, pen: idx === wd.syl.length - 2 || wd.syl.length === 1 }));
+        const wd = ph.words[wi], ns = wd.syl.length;
+        wd.syl.forEach((k, idx) => units.push({ k, wi, last: idx === ns - 1, wl: ns, fromEnd: ns - 1 - idx, pen: !wd.cl && (idx === ns - 2 || ns === 1), em: !!wd.em, cl: !!wd.cl, finalWord: wi === lastWi, firstWord: wi === 0, prevCl: wi > 0 && !!ph.words[wi - 1].cl }));
         wi++;
       }
       const tot = units.length; let lastW = -1, sc = 0;
@@ -189,7 +330,7 @@
         const isNewWord = sy.wi !== lastW; lastW = sy.wi;
         if (sy.clip) {
           if (isNewWord && n > 0 && sc > 0 && wGap > 40) addSil(wGap / SR * 1000);
-          let w = stretch(sy.clip, sy.clip.length * .96 / speed, 160);
+          let w = stretch(sy.clip, sy.clip.length * .96 / (speed * P.speed), 160);
           if (Math.abs(pst) > .01) w = resample(w, Math.pow(2, pst / 12));
           join(w, (isNewWord && wGap > 40 && sc > 0) ? 0 : Math.round(xfBase * .6)); sc++; continue;
         }
@@ -197,27 +338,36 @@
         const b = bank[kk];
         if (b) parts.push({ d: b, sy });
         else { const f = fallbackParts(sy.k); if (f && bank[key(f[0])] && bank[key(f[1])]) { parts.push({ d: bank[key(f[0])], sy: Object.assign({}, sy, { pen: false }) }); parts.push({ d: bank[key(f[1])], sy }); } else { missing[sy.k] = (missing[sy.k] || 0) + 1; continue; } }
-        if (isNewWord && n > 0 && sc > 0) { if (wGap > 40) addSil(wGap / SR * 1000); }
+        const attach = sy.prevCl || (isNewWord && false);
+        if (isNewWord && n > 0 && sc > 0) {
+          if (sy.em && feel > 0) addSil(60);
+          else if (wGap > 40 && !attach) addSil(wGap / SR * 1000);
+        }
         for (const p of parts) {
           const prog = tot > 1 ? sc / (tot - 1) : 0;
-          // gentle melody: falls over the phrase, small lift on the stressed syllable, small drop at the end
-          let st = tone * (1.6 - 3 * prog + (p.sy.pen ? .9 : 0) - (p.sy.last && p.sy.wl > 1 ? .6 : 0));
-          if (sc === tot - 1) st += tone * (ph.q ? 3 : -1.8);
+          // melody: gentle fall over the clause + feeling of the sentence (question, exclamation, mood ...)
+          let st = tone * P.range * (1.6 - 3 * prog + (p.sy.pen ? .9 : 0) - (p.sy.last && p.sy.wl > 1 ? .6 : 0)) + feel * P.base;
+          if (firstClause && p.sy.firstWord) st += feel * P.start;
+          if (ph.end && p.sy.finalWord) st += feel * P.end * (p.sy.fromEnd === 0 ? 1 : p.sy.fromEnd === 1 ? .5 : .2);
+          else if (!ph.end && p.sy.finalWord && p.sy.fromEnd === 0) st += .4 * feel;
+          if (p.sy.em) st += Math.max(feel, .4) * (p.sy.pen ? 2.6 : 1.3);
           const f = f0Of(p.d); let r = 1;
-          if (f > 0 && med > 0) { r = Math.max(.87, Math.min(1.15, med * Math.pow(2, st / 12) / f)); if (Math.abs(r - 1) < .025) r = 1; r *= Math.pow(2, pst / 12); }
+          if (f > 0 && med > 0) { r = Math.max(.85, Math.min(1.28, med * Math.pow(2, st / 12) / f)); if (Math.abs(r - 1) < .025) r = 1; r *= Math.pow(2, pst / 12); }
           else r = Math.pow(2, (pst + st * .5) / 12);
-          let dur = .9 / speed * (p.sy.pen ? 1 + .16 * K : p.sy.last ? .97 : 1 - .1 * K);
-          if (sc === tot - 1) dur *= 1.1;
-          dur = Math.max(.45, dur);
+          let dur = .9 / (speed * P.speed) * (p.sy.pen ? 1 + .16 * K : p.sy.last ? .97 : 1 - .1 * K);
+          if (p.sy.cl) dur *= .85;
+          if (p.sy.em) dur *= 1.15;
+          if (ph.end && p.sy.finalWord && p.sy.last) dur *= 1.1;
+          dur = Math.max(.42, dur);
           let w = resample(p.d, r); w = stretch(w, p.d.length * dur, f > 0 ? SR / (f * r) : 160);
-          const gain = (p.sy.pen ? 1 + .2 * K : 1) * (sc === tot - 1 ? .92 : 1);
-          if (gain !== 1) { const c = new Float32Array(w.length); for (let i = 0; i < w.length; i++) c[i] = w[i] * gain; w = c; }
-          const wasGap = isNewWord && wGap > 40 && sc > 0;
-          join(w, wasGap ? 0 : (isNewWord ? Math.round(xfBase * .6) : xfBase));
+          const gain = (p.sy.pen ? 1 + .2 * K : 1) * (p.sy.cl ? .94 : 1) * (p.sy.em ? 1.12 : 1) * (ph.end && p.sy.finalWord && p.sy.last ? .93 : 1) * (1 + (P.gain - 1) * Math.max(.5, feel / .6));
+          if (Math.abs(gain - 1) > .005) { const c = new Float32Array(w.length); for (let i = 0; i < w.length; i++) c[i] = w[i] * gain; w = c; }
+          const wasGap = isNewWord && wGap > 40 && sc > 0 && !attach;
+          join(w, wasGap ? 0 : (isNewWord ? Math.round(xfBase * (attach ? .9 : .6)) : xfBase));
           sc++; if (++cnt % 25 === 0) await new Promise(res => setTimeout(res, 0));
         }
       }
-      if (ph.gap) addSil(ph.gap * pause);
+      if (ph.gap) addSil(ph.gap * pause * (ph.end ? P.pause : 1));
     }
     const all = acc.slice(0, n); let pk = 0; for (let i = 0; i < all.length; i++) { const a = Math.abs(all[i]); if (a > pk) pk = a; }
     if (pk > 0) { const g = .89 / pk; for (let i = 0; i < all.length; i++) all[i] *= g; }
@@ -276,5 +426,5 @@
     try { ctx.close(); } catch (e) { /* ignore */ }
     return bank;
   }
-  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, renderAsync, TUNE_DEFAULT, extKey, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
+  window.PCMVoice = { SR, sections, ALLITEMS, CORE, key, unkey, numWords, normalize, syllabify, tokens, describe, classify, renderAsync, TUNE_DEFAULT, extKey, wav, trimInfo, cut, decodeEntry, decodeBank, b64ToBuf };
 })();
