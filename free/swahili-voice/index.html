@@ -207,7 +207,7 @@ async function loadClips(v, bank, text){
     }));
   } finally { try { ctx.close(); } catch (e) { /* ignore */ } }
 }
-function tuneOf(v){ const u = lsGet("tune", {}); return Object.assign({}, PV.TUNE_DEFAULT, (v && v.tune) || {}, u[v ? v.id : ""] || {}); }
+function tuneOf(v){ const u = lsGet("tune", {}); return Object.assign({}, PV.TUNE_DEFAULT, (v && v.tune) || {}, u[v ? v.id : ""] || {}, { style: (v && v.style) || null }); }
 function setTune(id, patch){ const u = lsGet("tune", {}); u[id] = Object.assign({}, u[id] || {}, patch); lsSet("tune", u); }
 async function say(v, text){
   const bank = await getBank(v); await loadClips(v, bank, text); return PV.renderAsync(PV.tokens(text), bank, tuneOf(v));
