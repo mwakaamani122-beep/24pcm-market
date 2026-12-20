@@ -90,7 +90,7 @@
   // ---------- text -> tokens ----------
   const ONSETS = ["ng'", "ch", "sh", "th", "dh", "gh", "kh", "ny", "mb", "nd", "ng", "nj", "nz", "mv"].concat(GLIDE_ON).sort((a, b) => b.length - a.length);
   function syllabify(word){
-    const w = word, out = []; let i = 0;
+    const w = word, out = []; out.ep = []; let i = 0;
     while (i < w.length) {
       const c = w[i];
       if (V.includes(c)) { out.push(c); i++; continue; }
@@ -100,7 +100,7 @@
       const nx = w[i + 1];
       if (nx && V.includes(nx)) { out.push(c + nx); i += 2; continue; }
       if (c === "m" || c === "n") { out.push(c); i++; continue; }
-      if (/[a-z]/.test(c)) { out.push(c + "u"); i++; continue; }
+      if (/[a-z]/.test(c)) { out.ep.push(out.length); out.push(c + "u"); i++; continue; }
       i++;
     }
     return out;
@@ -373,7 +373,7 @@
         }
         if (used) { wi += used; continue; }
         const wd = ph.words[wi], ns = wd.syl.length;
-        wd.syl.forEach((k, idx) => units.push({ k, wi, last: idx === ns - 1, wl: ns, fromEnd: ns - 1 - idx, pen: !wd.cl && (idx === ns - 2 || ns === 1), em: !!wd.em, cl: !!wd.cl, finalWord: wi === lastWi, firstWord: wi === 0, prevCl: wi > 0 && !!ph.words[wi - 1].cl }));
+        wd.syl.forEach((k, idx) => units.push({ k, wi, ep: !!(wd.syl.ep && wd.syl.ep.indexOf(idx) >= 0), last: idx === ns - 1, wl: ns, fromEnd: ns - 1 - idx, pen: !wd.cl && (idx === ns - 2 || ns === 1), em: !!wd.em, cl: !!wd.cl, finalWord: wi === lastWi, firstWord: wi === 0, prevCl: wi > 0 && !!ph.words[wi - 1].cl }));
         wi++;
       }
       const tot = units.length; let lastW = -1, sc = 0;
@@ -410,11 +410,13 @@
           if (p.sy.em) dur *= 1.15;
           if (ph.end && p.sy.finalWord && p.sy.last) dur *= 1.1;
           dur = Math.max(.42, dur);
-          let w = resample(p.d, r); w = stretch(w, p.d.length * dur, f > 0 ? SR / (f * r) : 160);
-          const gain = (p.sy.pen ? 1 + .2 * K : 1) * (p.sy.cl ? .94 : 1) * (p.sy.em ? 1.12 : 1) * (ph.end && p.sy.finalWord && p.sy.last ? .93 : 1) * (1 + (P.gain - 1) * Math.max(.5, feel / .6));
+          let src = p.d; if (p.sy.ep) { src = src.subarray(0, Math.max(400, Math.floor(src.length * .55))); dur *= .55; }
+          let w = resample(src, r); w = stretch(w, src.length * dur, f > 0 ? SR / (f * r) : 160);
+          if (p.sy.ep) { const fo = Math.min(w.length >> 1, 700); for (let q = 0; q < fo; q++) w[w.length - 1 - q] *= q / fo; }
+          const gain = (p.sy.ep ? .85 : 1) * (p.sy.pen ? 1 + .2 * K : 1) * (p.sy.cl ? .94 : 1) * (p.sy.em ? 1.12 : 1) * (ph.end && p.sy.finalWord && p.sy.last ? .93 : 1) * (1 + (P.gain - 1) * Math.max(.5, feel / .6));
           if (Math.abs(gain - 1) > .005) { const c = new Float32Array(w.length); for (let i = 0; i < w.length; i++) c[i] = w[i] * gain; w = c; }
           const wasGap = isNewWord && wGap > 40 && sc > 0 && !attach;
-          join(w, wasGap ? 0 : (isNewWord ? Math.round(xfBase * (attach ? .9 : .6)) : xfBase));
+          join(w, wasGap ? 0 : (isNewWord ? Math.round(xfBase * (attach ? .9 : .6)) : Math.round(xfBase * (p.sy.ep ? 1.3 : 1))));
           sc++; if (++cnt % 25 === 0) await new Promise(res => setTimeout(res, 0));
         }
       }
