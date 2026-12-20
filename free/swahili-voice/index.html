@@ -171,12 +171,11 @@ TT = {
 };
 const PV = window.PCMVoice, DBASE = FS_URL.replace(/apps\/$/, ""), AID = "free:" + SLUG;
 const PRESETS = {
-  pre: { speed: .95, pitch: 0, flow: .6, tone: .4, pause: 1.2, stress: .9, feel: 1.1 },
-  rep: { speed: 1, pitch: 0, flow: .8, tone: .1, pause: 1.1, stress: .3, feel: .3 },
-  sto: { speed: .97, pitch: 0, flow: .75, tone: .3, pause: 1.15, stress: .5, feel: .8 },
-  exc: { speed: 1.1, pitch: 1, flow: .65, tone: .4, pause: .8, stress: .8, feel: 1.3 },
-  slo: { speed: .85, pitch: 0, flow: .65, tone: .15, pause: 1.3, stress: .5, feel: .5 }
-};
+  pre: { speed: .95, pitch: 0, flow: .85, tone: .3, pause: 1.2, stress: .6, feel: .9 },
+  rep: { speed: 1, pitch: 0, flow: .9, tone: .1, pause: 1.1, stress: .3, feel: .3 },
+  sto: { speed: .97, pitch: 0, flow: .85, tone: .25, pause: 1.15, stress: .4, feel: .7 },
+  exc: { speed: 1.08, pitch: 0, flow: .8, tone: .3, pause: .8, stress: .6, feel: 1.1 },
+  slo: { speed: .85, pitch: 0, flow: .85, tone: .15, pause: 1.3, stress: .4, feel: .5 } };
 let CANCEL = false;
 let VOICES = null, SEL = lsGet("voice", ""), BANKS = {}, FREEW = 150, TEXT = lsGet("text", ""), BUSY = "", MSG = "", OUT = "", OUTNAME = "", MISSING = null, LIMIT = null, LOADING = false;
 const today = () => todayIso();
