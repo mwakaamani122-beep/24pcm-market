@@ -202,7 +202,7 @@
   }
   // ---------- render (natural flow) ----------
   const SR = 24000;
-  const TUNE_DEFAULT = { speed: 1, pitch: 0, flow: .7, tone: .25, pause: 1, stress: .5, feel: .6 };
+  const TUNE_DEFAULT = { speed: 1, pitch: 0, flow: .85, tone: .25, pause: 1, stress: .5, feel: .6 };
   // document id for a recorded clip: the key itself, so two different keys can never clash
   function clipId(k){ return "x_" + String(k).replace(/ /g, "_").replace(/'/g, "-"); }
   // every phrase of the text that could be a recorded clip (used to download only the clips that are needed)
@@ -223,6 +223,12 @@
   const F0C = new WeakMap();
   function f0Of(d){
     if (F0C.has(d)) return F0C.get(d);
+    const a = [], nf = Math.min(6, Math.floor((d.length - 1200) / 360) + 1);
+    if (nf > 0) { const stp = nf > 1 ? (d.length - 1200) / (nf - 1) : 0; for (let i = 0; i < nf; i++) { const f = f0Frame(d, Math.round(i * stp)); if (f > 0) a.push(f); } }
+    if (a.length) { a.sort((x, y) => x - y); const m = a[a.length >> 1]; F0C.set(d, m); return m; }
+    return f0Old(d);
+  }
+  function f0Old(d){
     let res = 0;
     const W = 720, minL = Math.round(SR / 400), maxL = Math.round(SR / 70);
     if (d.length > W + maxL + 10) {
@@ -242,6 +248,7 @@
     }
     F0C.set(d, res); return res;
   }
+  function f0Fix(f, med){ if (f > 0 && med > 0) { while (f > med * 1.55) f /= 2; while (f < med / 1.55) f *= 2; } return f; }
   const MEDC = new WeakMap();
   function medianF0(bank){
     if (MEDC.has(bank)) return MEDC.get(bank);
@@ -329,13 +336,14 @@
       P.range = P.range * (1 - w) + S.rr * w; P.speed = P.speed * (1 - w) + S.sp * w; };
     if (style) { const base = m.type === "question" ? "question-" + m.kind : m.type; learn(style[base]); if (m.mood && m.mood !== "neutral") learn(style[m.mood]); }
     if (m.trail) { P.end = -.6; P.pause *= 1.25; }
+    P.base = Math.max(-1.5, Math.min(1.5, P.base)); P.start = Math.max(-2, Math.min(2.5, P.start)); P.end = Math.max(-3, Math.min(3.8, P.end)); P.range = Math.max(.5, Math.min(1.5, P.range));
     return P;
   }
   async function renderAsync(toks, bank, opts){
     const o = Object.assign({}, TUNE_DEFAULT, opts || {});
     const feel = Math.max(0, Math.min(1.5, +o.feel == null || isNaN(+o.feel) ? .6 : +o.feel)), speed = Math.max(.5, Math.min(1.6, +o.speed || 1)), pst = Math.max(-8, Math.min(8, +o.pitch || 0)), flow = Math.max(0, Math.min(1, o.flow)), tone = Math.max(0, Math.min(1, o.tone)), pause = Math.max(.2, Math.min(2.5, +o.pause || 1));
     const med = medianF0(bank), tgt0 = med * Math.pow(2, pst / 12), missing = {};
-    const xfBase = Math.round(SR * (.012 + flow * .034)), wGap = Math.round(SR * Math.max(0, .075 * pause * (1 - flow * .75)));
+    const xfBase = Math.round(SR * (.02 + flow * .05)), wGap = Math.round(SR * Math.max(0, .075 * pause * (1 - flow * .75)));
     let acc = new Float32Array(SR * 4), n = 0, cnt = 0;
     const ensure = add => { if (n + add + 4000 > acc.length) { const b = new Float32Array(Math.max(acc.length * 2, n + add + 4000)); b.set(acc.subarray(0, n)); acc = b; } };
     const addSil = ms => { const L = Math.round(SR * ms / 1000); ensure(L); n += L; };
@@ -374,7 +382,7 @@
         if (sy.clip) {
           if (isNewWord && n > 0 && sc > 0 && wGap > 40) addSil(wGap / SR * 1000);
           let w = stretch(sy.clip, sy.clip.length * .96 / (speed * P.speed), 160);
-          if (Math.abs(pst) > .01) w = resample(w, Math.pow(2, pst / 12));
+          { const cf = f0Fix(f0Of(sy.clip), med); let cr = cf > 0 && med > 0 ? Math.max(.88, Math.min(1.14, med / cf)) : 1; if (Math.abs(cr - 1) < .03) cr = 1; cr *= Math.pow(2, pst / 12); if (Math.abs(cr - 1) > .004) w = resample(w, cr); }
           join(w, (isNewWord && wGap > 40 && sc > 0) ? 0 : Math.round(xfBase * .6)); sc++; continue;
         }
         const kk = key(sy.k); let parts = [];
@@ -389,15 +397,15 @@
         for (const p of parts) {
           const prog = tot > 1 ? sc / (tot - 1) : 0;
           // melody: gentle fall over the clause + feeling of the sentence (question, exclamation, mood ...)
-          let st = tone * P.range * (1.6 - 3 * prog + (p.sy.pen ? .9 : 0) - (p.sy.last && p.sy.wl > 1 ? .6 : 0)) + feel * P.base;
+          let st = tone * P.range * (1 - 2 * prog) + feel * P.base;
           if (firstClause && p.sy.firstWord) st += feel * P.start;
-          if (ph.end && p.sy.finalWord) st += feel * P.end * (p.sy.fromEnd === 0 ? 1 : p.sy.fromEnd === 1 ? .5 : .2);
+          if (ph.end && p.sy.finalWord) st += feel * P.end * (p.sy.fromEnd === 0 ? 1 : p.sy.fromEnd === 1 ? .6 : p.sy.fromEnd === 2 ? .3 : .12);
           else if (!ph.end && p.sy.finalWord && p.sy.fromEnd === 0) st += .4 * feel;
-          if (p.sy.em) st += Math.max(feel, .4) * (p.sy.pen ? 2.6 : 1.3);
+          if (p.sy.em) st += Math.max(feel, .4) * (p.sy.pen ? 1.5 : .8);
           const f = f0Of(p.d); let r = 1;
-          if (f > 0 && med > 0) { r = Math.max(.85, Math.min(1.28, med * Math.pow(2, st / 12) / f)); if (Math.abs(r - 1) < .025) r = 1; r *= Math.pow(2, pst / 12); }
+          const fx = f0Fix(f, med); if (fx > 0 && med > 0) { r = Math.max(.72, Math.min(1.4, med * Math.pow(2, st / 12) / fx)); r *= Math.pow(2, pst / 12); }
           else r = Math.pow(2, (pst + st * .5) / 12);
-          let dur = .9 / (speed * P.speed) * (p.sy.pen ? 1 + .16 * K : p.sy.last ? .97 : 1 - .1 * K);
+          let dur = .9 / (speed * P.speed) * (p.sy.pen ? 1 + .08 * K : 1 - .03 * K);
           if (p.sy.cl) dur *= .85;
           if (p.sy.em) dur *= 1.15;
           if (ph.end && p.sy.finalWord && p.sy.last) dur *= 1.1;
