@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8a4b08">
+<title>Egg Business</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#14213d;--mut:#5b6478;--line:#e2e6ef;--acc:#b45309;--acc2:#d97706;--on:#fff;--soft:#fdf1dc;--bad:#c0392b;--ok:#1e8e3e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#171e2e;--ink:#eef1f8;--mut:#a3adc2;--line:#2a3350;--soft:#2e1f0a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;min-height:100vh}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 16px;background:var(--acc);color:var(--on)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{font-size:26px;line-height:1}
+h1{font-size:18px;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:var(--on);border-radius:999px;padding:6px 12px;font:700 13px system-ui;cursor:pointer}
+main{max-width:640px;margin:0 auto;padding:14px 16px 90px}
+h2{font-size:18px;margin:4px 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+textarea{resize:vertical;min-height:96px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 15px system-ui;background:var(--acc);color:var(--on);cursor:pointer;text-decoration:none;min-height:44px}
+.btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:7px 12px;min-height:36px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.row>*{flex:1 1 auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 14px system-ui;cursor:pointer;white-space:nowrap}
+.tab.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font:700 12px system-ui;background:var(--soft);border:1px solid var(--line)}
+.badge-ok{background:#e3f6e8;color:#14692c;border-color:#b6e2c2}
+.badge-warn{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.badge-ok{background:#12301d;color:#8fe0a8;border-color:#245a37}.badge-warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.note{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.err{color:var(--bad);font-weight:700;font-size:14px;min-height:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+footer{max-width:640px;margin:0 auto;padding:6px 16px 28px;text-align:center;color:var(--mut);font-size:13px}
+footer a{color:var(--acc);font-weight:700}
+.ad,.sup{border-color:var(--acc)}
+.ad img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto}
+.adb{display:flex;gap:12px;align-items:center;margin:8px 0}
+.adb .em{font-size:38px;line-height:1;flex:0 0 auto}
+.adh{display:flex;justify-content:space-between;align-items:center}
+.adx{border:0;background:none;color:var(--mut);font-size:20px;cursor:pointer;padding:0 4px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;border:0;background:none;color:var(--mut);padding:8px 2px 7px;font:700 11px system-ui;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:54px}
+.nav button i{font-style:normal;font-size:21px;line-height:1}
+.nav button.on{color:var(--acc)}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.kpi div{background:var(--soft);border-radius:12px;padding:8px;text-align:center}
+.kpi b{display:block;font-size:17px}
+.kpi span{font-size:11px;color:var(--mut);font-weight:700}
+.big2{font-size:34px;font-weight:800;line-height:1.1}
+.bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.bar.low i{background:var(--bad)}
+.warn{background:#fff3cd;color:#664d03;border:1px solid #ffda6a;border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+@media (prefers-color-scheme:dark){.warn{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+.big-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.big-btns button{border:0;border-radius:16px;background:var(--acc);color:#fff;padding:14px 4px;font:800 14px system-ui;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:72px}
+.big-btns button i{font-style:normal;font-size:26px}
+.ent{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.ent:last-child{border-bottom:0}
+.ent .ic{font-size:22px;flex:0 0 auto}
+.ent .tx{flex:1;min-width:0}
+.ent .tx b{display:block;font-size:15px}
+.ent .tx span{font-size:12px;color:var(--mut)}
+.ent .am{font-weight:800;white-space:nowrap}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.stp{display:flex;align-items:center;gap:8px}
+.stp button{width:48px;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:24px;font-weight:800;color:var(--ink);cursor:pointer}
+.stp input{text-align:center;font-size:22px;font-weight:800;height:48px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chips button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:700 14px system-ui;cursor:pointer;min-height:38px}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tot{background:var(--soft);border-radius:14px;padding:10px 14px;margin:10px 0;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.tot b{font-size:24px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lim{border:1.5px solid var(--bad);border-radius:14px;padding:12px;margin:10px 0}
+.sync{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;padding:8px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);margin:0 0 8px}
+.sync.bad{background:#fff3cd;color:#664d03;border-color:#ffda6a}
+@media (prefers-color-scheme:dark){.sync.bad{background:#3a2f0a;color:#ffd978;border-color:#6b5513}}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+#modal .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px 24px}
+.pers{display:grid;gap:10px;margin:12px 0}
+.pers button{text-align:left;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:16px;padding:14px;font:inherit;cursor:pointer;display:flex;gap:12px;align-items:center}
+.pers button.on{border-color:var(--acc);background:var(--soft)}
+.pers i{font-style:normal;font-size:32px}
+.pers b{display:block;font-size:17px}
+details.dd{margin:8px 0}details.dd summary{cursor:pointer;font-weight:700;color:var(--mut);font-size:14px}
+svg.ch{width:100%;height:auto;display:block}
+.rp td:last-child,.rp th:last-child{text-align:right}
+.hl td{font-weight:800;font-size:16px}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">🥚</span><h1 id="ttl">Egg Business</h1></div><button class="hb" id="lg" type="button">SW</button></header>
+<main id="app"></main>
+<div id="extras" style="max-width:640px;margin:0 auto;padding:0 16px"></div>
+<footer>
+  <div id="foot"></div>
+  <div style="margin-top:6px"><button class="btn alt sm" id="inst" style="display:none" type="button"></button> <button class="btn alt sm" id="shr" type="button"></button></div>
+</footer>
+<div id="toast"></div>
+<script>
+const APP_NAME = "Egg Business", KEY = "egg", PWA = { icon: "🥚", bg: "#8a4b08", short: "Egg Business" };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(KEY + "_" + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(KEY + "_" + k, JSON.stringify(v)); } catch (e) { /* storage blocked */ } };
+let LANG = lsGet("lang", "sw");
+const COMMON = {
+  en: { more: "More free apps at 24PCM Market", by: "Free app by Developer 24PCM", install: "Install on this phone", share: "Share this app", copied: "Copied", installhint: "In Chrome tap the menu (three dots), then Install app or Add to Home screen", suggest: "Suggest a feature", spon: "Sponsored", supt: "This app is free. Can you help?", supm: "If it helps you, you can support the developer with KES 1 or 2. Send money to the number below. Sending up to KES 100 is free for you on M-PESA.", cpn: "Copy number", sent: "I sent it, thank you", later: "Not now", never: "Do not ask again", thanks: "Thank you so much! 🙏" },
+  sw: { more: "Programu zaidi za bure kwenye 24PCM Market", by: "Programu ya bure ya Developer 24PCM", install: "Weka kwenye simu hii", share: "Shiriki programu hii", copied: "Imenakiliwa", installhint: "Kwenye Chrome gusa menyu (nukta tatu), kisha Install app au Add to Home screen", suggest: "Pendekeza kipengele", spon: "Tangazo", supt: "Programu hii ni ya bure. Unaweza kusaidia?", supm: "Ikikusaidia, unaweza kumsaidia msanidi kwa KES 1 au 2. Tuma pesa kwa namba iliyo hapa chini. Kutuma hadi KES 100 ni bure kwako kwenye M-PESA.", cpn: "Nakili namba", sent: "Nimetuma, asante", later: "Si sasa", never: "Usiulize tena", thanks: "Asante sana! 🙏" }
+};
+let TT = {};
+const t = k => ((TT[LANG] || {})[k]) ?? ((COMMON[LANG] || {})[k]) ?? ((TT.en || {})[k]) ?? ((COMMON.en || {})[k]) ?? k;
+function toast(m){ const x = $("#toast"); x.textContent = m; x.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => x.classList.remove("on"), 2200); }
+async function copyText(s){ try { await navigator.clipboard.writeText(s); } catch (e) { const a = document.createElement("textarea"); a.value = s; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } a.remove(); } toast(t("copied")); }
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const MARKET = (() => { try { return new URL("../../market.html", location.href).href; } catch (e) { return "#"; } })();
+let DEFER = null;
+function paintChrome(){
+  document.documentElement.lang = LANG;
+  $("#lg").textContent = LANG === "en" ? "SW" : "EN";
+  $("#foot").innerHTML = esc(t("by")) + ' · <a href="' + MARKET + '">' + esc(t("more")) + '</a> · <a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=' + encodeURIComponent("Hello 24PCM, " + t("suggest") + ": " + APP_NAME) + '">' + esc(t("suggest")) + '</a>';
+  $("#shr").textContent = "📤 " + t("share");
+  const ib = $("#inst"); ib.textContent = "📲 " + t("install"); ib.style.display = standalone() ? "none" : "";
+}
+$("#lg").onclick = () => { LANG = LANG === "en" ? "sw" : "en"; lsSet("lang", LANG); paintChrome(); if (typeof render === "function") render(); };
+$("#shr").onclick = async () => { const u = location.href.split("#")[0].split("?")[0], tx = APP_NAME + " - " + (TT[LANG] || TT.en || {}).tag; try { if (navigator.share) { await navigator.share({ title: APP_NAME, text: tx, url: u }); return; } } catch (e) { return; } copyText(u); };
+$("#inst").onclick = () => { if (DEFER) { DEFER.prompt(); DEFER = null; } else toast(t("installhint")); };
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); DEFER = e; });
+(function setupPwa(){
+  try {
+    const mk = s => { const c = document.createElement("canvas"); c.width = c.height = s; const x = c.getContext("2d"); x.fillStyle = PWA.bg; x.fillRect(0, 0, s, s); x.font = (s * .55) + "px serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(PWA.icon, s / 2, s / 2 * 1.06); return c.toDataURL("image/png"); };
+    const m = { name: APP_NAME, short_name: PWA.short, start_url: location.pathname, scope: location.pathname.replace(/[^/]*$/, ""), display: "standalone", background_color: PWA.bg, theme_color: PWA.bg, icons: [{ src: mk(192), sizes: "192x192", type: "image/png", purpose: "any" }, { src: mk(512), sizes: "512x512", type: "image/png", purpose: "any" }] };
+    const l = document.createElement("link"); l.rel = "manifest"; l.href = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: "application/manifest+json" })); document.head.appendChild(l);
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) { const base = location.pathname.replace(/\/(apps|clients|free)\/.*$/, "/"); navigator.serviceWorker.register(base + "sw.js", { scope: base }).catch(() => {}); }
+  } catch (e) { console.error(e); }
+})();
+
+/* ---- Support card and sponsored ads (set from the 24PCM Market admin) ---- */
+const SLUG = "egg-business", FS_URL = "https://firestore.googleapis.com/v1/projects/pcm-control-panel/databases/(default)/documents/apps/";
+const SUP_DEF = { on: true, number: "0740185347", name: "Amani Mwaka", after: 4, days: 7, msg: "" };
+function fsVal(v){ if (!v) return null; if ("stringValue" in v) return v.stringValue; if ("integerValue" in v) return +v.integerValue; if ("doubleValue" in v) return v.doubleValue; if ("booleanValue" in v) return v.booleanValue; if ("arrayValue" in v) return (v.arrayValue.values || []).map(fsVal); if ("mapValue" in v) { const o = {}; for (const k in (v.mapValue.fields || {})) o[k] = fsVal(v.mapValue.fields[k]); return o; } return null; }
+async function loadDoc(id){
+  try { const r = await fetch(FS_URL + id, { cache: "no-store" }); if (!r.ok) throw new Error(r.status); const j = await r.json(), o = {}; for (const k in (j.fields || {})) o[k] = fsVal(j.fields[k]); lsSet("doc" + id, o); return o; }
+  catch (e) { return lsGet("doc" + id, null); }
+}
+const safeUrl = u => { u = String(u || "").trim(); return /^(https?:\/\/|tel:)/i.test(u) ? u : ""; };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+async function extras(){
+  const box = $("#extras"); if (!box || location.search.includes("noads")) return;
+  try { if (!sessionStorage.getItem(KEY + "_s")) { sessionStorage.setItem(KEY + "_s", "1"); lsSet("uses", (lsGet("uses", 0) || 0) + 1); } } catch (e) { /* ignore */ }
+  const [sup, adsDoc] = await Promise.all([loadDoc("_support"), loadDoc("_ads")]);
+  let html = "", ad = null;
+  const ads = ((adsDoc || {}).items || []).filter(a => a && a.on !== false && safeUrl(a.url) && (a.title || a.text) && (!a.start || a.start <= todayIso()) && (!a.end || a.end >= todayIso()) && (!a.apps || !a.apps.length || a.apps.includes("all") || a.apps.includes(SLUG)));
+  if (ads.length) { const n = lsGet("adn", 0) || 0; lsSet("adn", n + 1); ad = ads[n % ads.length]; }
+  const S = Object.assign({}, SUP_DEF, sup || {}), uses = lsGet("uses", 0) || 0, last = lsGet("sup_last", 0) || 0;
+  const showSup = S.on !== false && !lsGet("sup_no", false) && uses >= (+S.after || 4) && Date.now() - last >= (+S.days || 7) * 864e5 && /^\d{9,12}$/.test(String(S.number).replace(/\D/g, ""));
+  if (ad) html += `<div class="card ad"><div class="adh"><span class="chip">${esc(t("spon"))}</span><button class="adx" id="adx" type="button" aria-label="close">×</button></div><div class="adb">${/^https:\/\//i.test(ad.img || "") ? `<img src="${esc(ad.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="em">${esc(ad.icon || "📣")}</span>`}<div style="min-width:0"><b>${esc(ad.title || "")}</b><p class="mut small" style="margin:2px 0 0">${esc(ad.text || "")}</p></div></div><a class="btn sm" target="_blank" rel="noopener sponsored" href="${esc(safeUrl(ad.url))}">${esc(ad.btn || "Open")}</a></div>`;
+  if (showSup) html += `<div class="card sup"><b>❤️ ${esc(t("supt"))}</b><p class="small" style="margin:6px 0">${esc(S.msg || t("supm"))}</p><p class="code" style="font-size:18px;margin:6px 0">${esc(S.number)}${S.name ? " · " + esc(S.name) : ""}</p><div class="row"><button class="btn sm" id="sp1" type="button">📋 ${esc(t("cpn"))}</button><button class="btn sm alt" id="sp2" type="button">${esc(t("sent"))}</button></div><div class="row" style="margin-top:0"><button class="btn sm alt" id="sp3" type="button">${esc(t("later"))}</button><button class="btn sm alt" id="sp4" type="button">${esc(t("never"))}</button></div></div>`;
+  box.innerHTML = html;
+  const ax = $("#adx"); if (ax) ax.onclick = () => ax.closest(".ad").remove();
+  const hide = () => { const c = $(".sup"); if (c) c.remove(); };
+  if (showSup) {
+    $("#sp1").onclick = () => copyText(String(S.number));
+    $("#sp2").onclick = () => { lsSet("sup_last", Date.now() + 21 * 864e5); hide(); toast(t("thanks")); };
+    $("#sp3").onclick = () => { lsSet("sup_last", Date.now()); hide(); };
+    $("#sp4").onclick = () => { lsSet("sup_no", true); hide(); };
+  }
+}
+
+window.GATE_SOFT = true;
+const FREE_N = 5;
+const CFG = { apiKey: "AIzaSyBRIl7bHMTLbjMkKJvVuvuU8E0YCE6Aa2Y", authDomain: "pcm-control-panel.firebaseapp.com", projectId: "pcm-control-panel", storageBucket: "pcm-control-panel.firebasestorage.app", messagingSenderId: "770132424364", appId: "1:770132424364:web:ea7f471a4eddc672cb5109" };
+TT = {
+ en: { tag: "Keep your egg business records: stock, sales, costs and profit. Works without internet.",
+  welcome: "Welcome", haveAcct: "I already use this app: sign in", pickLang: "Choose your language", next: "Next", back: "Back", finish: "Start",
+  whoq: "What do you do?", vend: "I sell boiled eggs", vendd: "I buy trays, boil, and sell eggs one by one.", whol: "I am a wholesaler", wholdsc: "I receive trays and sell trays to vendors and shops.",
+  s_name: "Business name (optional)", s_tray: "Eggs in one tray", s_price_v: "Price you sell one boiled egg for (KES)", s_price_w: "Usual price you sell one tray for (KES)", s_open: "Money you have in hand now (KES)", s_low: "Warn me when stock is below (eggs)",
+  home: "Home", sell: "Sell", stock: "Stock", costs: "Costs", report: "Report", more: "More",
+  today: "Today", sales: "Sales", profit: "Profit", sold: "Eggs sold", soldT: "Trays sold", entries: "Entries",
+  stockNow: "Stock now", trays: "trays", tray: "tray", eggs: "eggs", egg: "egg", and: "and", empty: "No stock. Add what you bought.",
+  money: "Money you have now", moneyNote: "Opening money + paid sales − stock bought − costs. It is based on what you record.", owed: "Owed to you", lowStock: "Stock is low. Time to buy more.", short: "You sold more than you recorded. Add your stock purchase so profit is correct.",
+  bSell: "Sell", bStock: "Add stock", bCost: "Add cost", recent: "Recent entries", none: "Nothing recorded yet.",
+  left: "Free entries left today", of: "of", passOn: "Pass active until", getPass: "Get a pass",
+  qty: "How many eggs", qtyT: "How many trays", pe: "Price per egg", pt: "Price per tray", total: "Total", paidNow: "Paid now", unpaid: "Not paid yet (deni)", cust: "Customer name", date: "Date", changeDate: "Change date", save: "Save", saved: "Saved", cancel: "Cancel", del: "Delete", delq: "Delete this entry?", upd: "Update",
+  needQ: "Enter how many.", needP: "Enter the price.", needA: "Enter the amount.",
+  todaySales: "Today's entries", debts: "Unpaid sales (deni)", markPaid: "Mark paid", noDebt: "No unpaid sales.",
+  buyT: "Stock bought", trBought: "Trays bought", pPerTray: "Price per tray", suppl: "Bought from (optional)", saveBuy: "Save stock",
+  lossT: "Eggs lost", lossH: "Broken, spoiled or eaten. This takes eggs out of stock.", lossQ: "How many eggs", r_broken: "Broken", r_spoiled: "Spoiled", r_eaten: "Eaten or given", r_other: "Other", saveLoss: "Save loss",
+  batches: "Your purchases", left2: "left", of2: "of",
+  expT: "Add a cost", c_fuel: "Gas / charcoal", c_salt: "Salt / spices", c_pack: "Packaging", c_trans: "Transport", c_water: "Water", c_rent: "Rent / stall", c_other: "Other", amount: "Amount (KES)", note: "Note (optional)", costList: "Costs list",
+  rng_today: "Today", rng_7: "Last 7 days", rng_m: "This month", rng_y: "This year", rng_all: "All time", rng_c: "Choose dates", from: "From", to: "To",
+  r_sales: "Sales (money from selling)", r_cogs: "Cost of eggs sold", r_gross: "Profit before costs", r_exp: "Costs", r_loss: "Lost eggs (cost)", r_profit: "Your profit", r_eggs: "Eggs sold", r_trs: "Trays bought", r_spent: "Spent on stock", r_unp: "Not yet paid to you", r_avg: "Average profit per day", r_best: "Best day", r_cats: "Costs by type", r_daily: "Sales and profit",
+  share: "Share summary", csv: "Download CSV", sum_h: "Egg business summary", noData: "No entries in this time.",
+  acct: "Your records", signed: "Signed in as", signin: "Sign in with Google", signout: "Sign out", loading: "Loading...",
+  st_off: "Not backed up. Sign in with Google so your records are never lost.", st_ok: "Backed up", st_wait: "waiting for internet to back up", st_sync: "Backing up...", st_err: "Could not back up yet. It will try again.", st_offline: "No internet. You can keep working. Your records will be backed up when internet comes back.",
+  signFail: "Sign-in did not work. Check your internet and try again.", popup: "If a window did not open, allow pop-ups and try again.", otherAcct: "This phone has records from another account. Replace them with the records of this account?",
+  pass: "Pass", passH: "Free: 5 sales entries a day. With a pass you can record as many as you like.", code: "Already paid and have a code?", unlock: "Unlock", checking: "Checking...", ok: "Pass active. Enjoy!", nf: "We could not find that code. Check it and try again.", rv: "This code was cancelled. Please contact us on WhatsApp.", ex: "This pass has ended.", wrong: "That code is for a different app.", net: "No internet. Try again.", day: "1 day", week: "1 week", month: "1 month",
+  over: "You have used your 5 free sales entries for today", over2: "Come back tomorrow, or get a pass to record as many as you like. Your records and reports stay free.",
+  set: "Settings", mode: "I am a", saveSet: "Save settings", cashT: "Add or take out money", cashIn: "Money added", cashOut: "Money taken out", backup: "Backup file", bkSave: "Save backup file", bkLoad: "Load a backup file", bkDone: "Backup loaded", bkBad: "That file does not look right.",
+  help: "How to use", h1: "1. When you buy trays, tap Stock and save the trays and the price.", h2: "2. Every time you sell, tap Sell, enter how many and save.", h3: "3. Add costs like gas or salt in Costs.", h4: "4. Open Report to see your profit.", feedback: "Send feedback on WhatsApp",
+  edit: "Edit entry", t_sell: "Sale", t_buy: "Stock bought", t_exp: "Cost", t_loss: "Lost eggs", t_cash: "Money", unpaidTag: "unpaid", cashAdj: "Money adjustment" },
+ sw: { tag: "Tunza kumbukumbu za biashara yako ya mayai: mzigo, mauzo, gharama na faida. Inafanya kazi bila intaneti.",
+  welcome: "Karibu", haveAcct: "Nimeshatumia programu hii: ingia", pickLang: "Chagua lugha yako", next: "Endelea", back: "Rudi", finish: "Anza",
+  whoq: "Unafanya biashara gani?", vend: "Ninauza mayai ya kuchemsha", vendd: "Ninanunua trei, ninachemsha, na kuuza yai moja moja.", whol: "Mimi ni muuzaji wa jumla", wholdsc: "Ninapokea trei na kuuza trei kwa wauzaji na maduka.",
+  s_name: "Jina la biashara (si lazima)", s_tray: "Mayai kwenye trei moja", s_price_v: "Bei ya kuuza yai moja la kuchemsha (KES)", s_price_w: "Bei yako ya kawaida ya trei moja (KES)", s_open: "Pesa ulizo nazo mkononi sasa (KES)", s_low: "Nikumbushe mzigo ukiwa chini ya (mayai)",
+  home: "Mwanzo", sell: "Uza", stock: "Mzigo", costs: "Gharama", report: "Ripoti", more: "Zaidi",
+  today: "Leo", sales: "Mauzo", profit: "Faida", sold: "Mayai yaliyouzwa", soldT: "Trei zilizouzwa", entries: "Rekodi",
+  stockNow: "Mzigo uliopo", trays: "trei", tray: "trei", eggs: "mayai", egg: "yai", and: "na", empty: "Hakuna mzigo. Weka ulichonunua.",
+  money: "Pesa ulizo nazo sasa", moneyNote: "Pesa za mwanzo + mauzo yaliyolipwa − mzigo uliounua − gharama. Inategemea ulichoandika.", owed: "Unadai", lowStock: "Mzigo umepungua. Ni wakati wa kununua zaidi.", short: "Umeuza zaidi ya ulichoandika. Weka ununuzi wa mzigo ili faida iwe sahihi.",
+  bSell: "Uza", bStock: "Ongeza mzigo", bCost: "Weka gharama", recent: "Rekodi za karibuni", none: "Bado hujaandika kitu.",
+  left: "Rekodi za bure zilizobaki leo", of: "kati ya", passOn: "Pasi inatumika hadi", getPass: "Chukua pasi",
+  qty: "Mayai mangapi", qtyT: "Trei ngapi", pe: "Bei ya yai moja", pt: "Bei ya trei moja", total: "Jumla", paidNow: "Amelipa sasa", unpaid: "Hajalipa bado (deni)", cust: "Jina la mteja", date: "Tarehe", changeDate: "Badilisha tarehe", save: "Hifadhi", saved: "Imehifadhiwa", cancel: "Ghairi", del: "Futa", delq: "Kufuta rekodi hii?", upd: "Sasisha",
+  needQ: "Andika idadi.", needP: "Andika bei.", needA: "Andika kiasi.",
+  todaySales: "Rekodi za leo", debts: "Mauzo ambayo hayajalipwa (deni)", markPaid: "Weka imelipwa", noDebt: "Hakuna deni.",
+  buyT: "Mzigo uliyonunua", trBought: "Trei ulizonunua", pPerTray: "Bei ya trei moja", suppl: "Umenunua kwa nani (si lazima)", saveBuy: "Hifadhi mzigo",
+  lossT: "Mayai yaliyopotea", lossH: "Yaliyovunjika, kuharibika au kuliwa. Hii inaondoa mayai kwenye mzigo.", lossQ: "Mayai mangapi", r_broken: "Yamevunjika", r_spoiled: "Yameharibika", r_eaten: "Yameliwa au kupewa", r_other: "Nyingine", saveLoss: "Hifadhi hasara",
+  batches: "Ununuzi wako", left2: "yamebaki", of2: "kati ya",
+  expT: "Weka gharama", c_fuel: "Gesi / mkaa", c_salt: "Chumvi / viungo", c_pack: "Vifungashio", c_trans: "Usafiri", c_water: "Maji", c_rent: "Kodi / kibanda", c_other: "Nyingine", amount: "Kiasi (KES)", note: "Maelezo (si lazima)", costList: "Orodha ya gharama",
+  rng_today: "Leo", rng_7: "Siku 7 zilizopita", rng_m: "Mwezi huu", rng_y: "Mwaka huu", rng_all: "Wakati wote", rng_c: "Chagua tarehe", from: "Kuanzia", to: "Hadi",
+  r_sales: "Mauzo (pesa za kuuza)", r_cogs: "Gharama ya mayai yaliyouzwa", r_gross: "Faida kabla ya gharama", r_exp: "Gharama", r_loss: "Mayai yaliyopotea (gharama)", r_profit: "Faida yako", r_eggs: "Mayai yaliyouzwa", r_trs: "Trei zilizonunuliwa", r_spent: "Pesa za mzigo", r_unp: "Bado hujalipwa", r_avg: "Faida ya wastani kwa siku", r_best: "Siku bora", r_cats: "Gharama kwa aina", r_daily: "Mauzo na faida",
+  share: "Shiriki muhtasari", csv: "Pakua CSV", sum_h: "Muhtasari wa biashara ya mayai", noData: "Hakuna rekodi katika kipindi hiki.",
+  acct: "Kumbukumbu zako", signed: "Umeingia kama", signin: "Ingia kwa Google", signout: "Toka", loading: "Inapakia...",
+  st_off: "Hazijahifadhiwa mtandaoni. Ingia kwa Google ili kumbukumbu zako zisipotee kamwe.", st_ok: "Zimehifadhiwa mtandaoni", st_wait: "zinasubiri intaneti ili zihifadhiwe", st_sync: "Inahifadhi...", st_err: "Haijaweza kuhifadhi bado. Itajaribu tena.", st_offline: "Hakuna intaneti. Unaweza kuendelea kufanya kazi. Kumbukumbu zako zitahifadhiwa intaneti ikirudi.",
+  signFail: "Kuingia kumeshindwa. Angalia intaneti na ujaribu tena.", popup: "Dirisha lisipofunguka, ruhusu pop-ups na ujaribu tena.", otherAcct: "Simu hii ina kumbukumbu za akaunti nyingine. Zibadilishwe na kumbukumbu za akaunti hii?",
+  pass: "Pasi", passH: "Bure: rekodi 5 za mauzo kwa siku. Ukiwa na pasi unaweza kuandika nyingi upendavyo.", code: "Umeshalipa na una nambari?", unlock: "Fungua", checking: "Inakagua...", ok: "Pasi imewashwa. Karibu!", nf: "Hatukuipata nambari hiyo. Iangalie na ujaribu tena.", rv: "Nambari hii imeghairiwa. Tafadhali wasiliana nasi WhatsApp.", ex: "Pasi hii imeisha.", wrong: "Nambari hiyo ni ya programu nyingine.", net: "Hakuna intaneti. Jaribu tena.", day: "Siku 1", week: "Wiki 1", month: "Mwezi 1",
+  over: "Umemaliza rekodi zako 5 za bure za mauzo za leo", over2: "Rudi kesho, au chukua pasi uandike nyingi upendavyo. Kumbukumbu na ripoti zako zinabaki bure.",
+  set: "Mipangilio", mode: "Mimi ni", saveSet: "Hifadhi mipangilio", cashT: "Ongeza au toa pesa", cashIn: "Pesa zilizoongezwa", cashOut: "Pesa zilizotolewa", backup: "Faili ya hifadhi", bkSave: "Hifadhi faili ya backup", bkLoad: "Pakia faili ya backup", bkDone: "Backup imepakiwa", bkBad: "Faili hiyo haionekani sawa.",
+  help: "Jinsi ya kutumia", h1: "1. Ukinunua trei, bonyeza Mzigo na uweke trei na bei.", h2: "2. Kila ukiuza, bonyeza Uza, andika idadi na uhifadhi.", h3: "3. Weka gharama kama gesi au chumvi kwenye Gharama.", h4: "4. Fungua Ripoti kuona faida yako.", feedback: "Tuma maoni kwa WhatsApp",
+  edit: "Hariri rekodi", t_sell: "Mauzo", t_buy: "Mzigo uliyonunua", t_exp: "Gharama", t_loss: "Mayai yaliyopotea", t_cash: "Pesa", unpaidTag: "deni", cashAdj: "Marekebisho ya pesa" }
+};
+/* ---------- helpers ---------- */
+const fmt = n => { n = Math.round((+n || 0) * 100) / 100; return n.toLocaleString("en-KE", { maximumFractionDigits: 2 }); };
+const kes = n => "KES " + fmt(n);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const num = v => { const x = parseFloat(String(v).replace(/,/g, "")); return isNaN(x) ? 0 : x; };
+const showD = d => { try { return new Date(d + "T12:00:00").toLocaleDateString(LANG === "sw" ? "sw-KE" : "en-KE", { weekday: "short", day: "numeric", month: "short" }); } catch (e) { return d; } };
+const addDays = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+const dayOfTs = ts => { const d = new Date(ts); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+/* ---------- state ---------- */
+let R = lsGet("recs", []), S = lsGet("set", { setup: false, mode: "vendor", tray: 30, price: 0, name: "", opening: 0, low: 30, u: 0 });
+let PEND = lsGet("pend", {}), LASTPULL = lsGet("lastpull", 0), TAB = lsGet("tab", "home"), RNG = lsGet("rng", "7"), RFROM = "", RTO = "";
+let SETUP = { step: 0 }, LIMIT = false, MODAL = null, DRAFT = {};
+const isW = () => S.mode === "whole";
+const saveLocal = () => { lsSet("recs", R); lsSet("set", S); lsSet("pend", PEND); };
+function put(rec){ rec.u = Date.now(); const i = R.findIndex(x => x.id === rec.id); if (i >= 0) R[i] = rec; else R.push(rec); PEND[rec.id] = 1; saveLocal(); queueSync(); }
+function putSet(){ S.u = Date.now(); PEND.settings = 1; saveLocal(); queueSync(); }
+const live = () => R.filter(r => !r.del);
+const passOn = () => { const P = lsGet("pass", null); return !!(P && P.end > Date.now()); };
+const salesToday = () => live().filter(r => r.t === "sell" && dayOfTs(r.ts) === todayIso()).length;
+const trayN = () => Math.max(1, Math.round(+S.tray || 30));
+/* ---------- stock engine (first in, first out) ---------- */
+function calc(){
+  const rs = live().filter(r => r.t === "buy" || r.t === "sell" || r.t === "loss").sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.ts - b.ts));
+  const bt = [], cogs = {}; let last = 0, short = 0;
+  rs.forEach(r => {
+    if (r.t === "buy") { const e = +r.eggs || 0; if (e > 0) { const c = (+r.cost || 0) / e; bt.push({ id: r.id, eggs: e, left: e, cpe: c, d: r.d, trays: r.trays }); last = c; } return; }
+    let need = +r.eggs || 0, c = 0;
+    for (const b of bt) { if (need <= 0) break; if (b.left <= 0) continue; const take = Math.min(b.left, need); b.left -= take; need -= take; c += take * b.cpe; }
+    if (need > 0) { c += need * last; short += need; }
+    cogs[r.id] = c;
+  });
+  const stock = bt.reduce((s, b) => s + b.left, 0), cap = bt.filter(b => b.left > 0).reduce((s, b) => s + b.eggs, 0);
+  return { bt, cogs, stock, cap, short };
+}
+function stockTxt(e){
+  e = Math.round(e); const n = trayN(), tr = Math.floor(e / n), rest = e - tr * n;
+  if (e <= 0) return "0 " + t("eggs");
+  const a = tr ? tr + " " + (tr === 1 ? t("tray") : t("trays")) : "", b = rest ? rest + " " + (rest === 1 ? t("egg") : t("eggs")) : "";
+  return [a, b].filter(Boolean).join(" " + t("and") + " ");
+}
+function money(){
+  const L = live(); let c = +S.opening || 0;
+  L.forEach(r => { if (r.t === "sell" && r.paid) c += +r.total || 0; else if (r.t === "buy") c -= +r.cost || 0; else if (r.t === "exp") c -= +r.amt || 0; else if (r.t === "cash") c += +r.amt || 0; });
+  const owed = L.filter(r => r.t === "sell" && !r.paid).reduce((s, r) => s + (+r.total || 0), 0);
+  return { cash: c, owed };
+}
+function stats(from, to){
+  const C = calc(), L = live().filter(r => (!from || r.d >= from) && (!to || r.d <= to));
+  const sells = L.filter(r => r.t === "sell"), buys = L.filter(r => r.t === "buy"), exps = L.filter(r => r.t === "exp"), loss = L.filter(r => r.t === "loss");
+  const sum = (a, f) => a.reduce((s, r) => s + (+f(r) || 0), 0);
+  const o = { sales: sum(sells, r => r.total), cogs: sum(sells, r => C.cogs[r.id]), exp: sum(exps, r => r.amt), loss: sum(loss, r => C.cogs[r.id]), eggs: sum(sells, r => r.eggs), trays: sum(buys, r => r.trays), spent: sum(buys, r => r.cost), unpaid: sum(sells.filter(r => !r.paid), r => r.total), n: sells.length, sells, exps, buys, lossRecs: loss };
+  o.gross = o.sales - o.cogs; o.profit = o.gross - o.exp - o.loss; return o;
+}
+/* ---------- cloud backup ---------- */
+let FB = null, USER = null, SYNC = { st: lsGet("uid", null) ? "idle" : "off", busy: false }, syncTm = 0;
+async function fbLoad(){
+  if (FB) return FB;
+  const b = "https://www.gstatic.com/firebasejs/10.12.2/";
+  const [a, au, fs] = await Promise.all([import(b + "firebase-app.js"), import(b + "firebase-auth.js"), import(b + "firebase-firestore.js")]);
+  const app = a.initializeApp(CFG, "egg"); FB = { app, au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) };
+  au.onAuthStateChanged(FB.auth, async u => {
+    USER = u;
+    if (u) {
+      const prev = lsGet("uid", null);
+      if (prev && prev !== u.uid && live().length) { if (confirm(t("otherAcct"))) { R = []; PEND = {}; LASTPULL = 0; lsSet("lastpull", 0); } else { await au.signOut(FB.auth); return; } }
+      else if (!prev && live().length) { R.forEach(r => { PEND[r.id] = 1; }); PEND.settings = 1; }
+      else if (!prev) { delete PEND.settings; S.u = 0; }
+      lsSet("uid", u.uid); saveLocal(); SYNC.st = "idle"; syncNow();
+    }
+    paintSync(); if (TAB === "more" || TAB === "home") render();
+  });
+  return FB;
+}
+function queueSync(){ clearTimeout(syncTm); syncTm = setTimeout(syncNow, 1200); paintSync(); }
+const pendN = () => Object.keys(PEND).length;
+async function syncNow(){
+  if (!USER || !FB || SYNC.busy) { paintSync(); return; }
+  if (!navigator.onLine) { SYNC.st = "offline"; paintSync(); return; }
+  SYNC.busy = true; SYNC.st = "sync"; paintSync();
+  try {
+    const { fs, db } = FB, col = fs.collection(db, "eggUsers", USER.uid, "rec");
+    const ids = Object.keys(PEND);
+    for (let i = 0; i < ids.length; i += 300) {
+      const batch = fs.writeBatch(db);
+      ids.slice(i, i + 300).forEach(id => {
+        let rec = id === "settings" ? Object.assign({ id: "settings", t: "set" }, S) : R.find(x => x.id === id);
+        if (!rec) return; rec = JSON.parse(JSON.stringify(rec)); delete rec.setup; if (id === "settings") rec.setup = true;
+        batch.set(fs.doc(col, id), rec);
+      });
+      await batch.commit(); ids.slice(i, i + 300).forEach(id => { delete PEND[id]; });
+    }
+    for (let guard = 0; guard < 40; guard++) {
+      const snap = await fs.getDocs(fs.query(col, fs.where("u", ">", LASTPULL), fs.orderBy("u"), fs.limit(400)));
+      if (snap.empty) break;
+      snap.forEach(d => {
+        const r = d.data(); LASTPULL = Math.max(LASTPULL, +r.u || 0);
+        if (r.id === "settings" || r.t === "set") { if ((+r.u || 0) > (+S.u || 0) && !PEND.settings) { const keep = S; S = Object.assign({}, keep, r); delete S.id; delete S.t; S.setup = true; if (S.pcode && S.pend > Date.now() && !passOn()) lsSet("pass", { code: S.pcode, end: S.pend }); } return; }
+        const i = R.findIndex(x => x.id === r.id);
+        if (i < 0) R.push(r); else if ((+r.u || 0) > (+R[i].u || 0) && !PEND[r.id]) R[i] = r;
+      });
+      if (snap.size < 400) break;
+    }
+    if (!(+S.u) && S.setup) { S.u = Date.now(); PEND.settings = 1; setTimeout(syncNow, 300); }
+    lsSet("lastpull", LASTPULL); saveLocal(); SYNC.st = "ok";
+  } catch (e) { console.error(e); SYNC.st = navigator.onLine ? "err" : "offline"; }
+  SYNC.busy = false; paintSync(); if (!MODAL && !document.activeElement.matches("input,textarea,select")) render();
+}
+function syncMsg(){
+  if (!USER) return { bad: true, m: t("st_off") };
+  if (!navigator.onLine) return { bad: true, m: t("st_offline") };
+  if (SYNC.st === "sync") return { m: "☁ " + t("st_sync") };
+  if (SYNC.st === "err") return { bad: true, m: t("st_err") };
+  const n = pendN(); if (n) return { bad: true, m: "⏳ " + n + " " + t("st_wait") };
+  return { m: "☁ ✓ " + t("st_ok") };
+}
+function syncBar(){
+  const s = syncMsg();
+  return `<div class="sync ${s.bad ? "bad" : ""}" id="syncbar"><span>${esc(s.m)}</span>${USER ? "" : `<button class="btn sm" data-act="signin" type="button">${esc(t("signin"))}</button>`}</div>`;
+}
+function paintSync(){ const el = $("#syncbar"); if (el) { el.outerHTML = syncBar(); bindSync(); } }
+function bindSync(){ $$("[data-act=signin]").forEach(b => b.onclick = signIn); }
+async function signIn(){
+  try { toast(t("loading")); const f = await fbLoad(); await f.au.signInWithPopup(f.auth, new f.au.GoogleAuthProvider()); }
+  catch (e) { console.error(e); if (e && e.code !== "auth/popup-closed-by-user") toast(t("signFail") + " " + t("popup")); }
+}
+window.addEventListener("online", () => { if (!FB && (lsGet("uid", null) || USER)) fbLoad().catch(() => {}); syncNow(); paintSync(); });
+window.addEventListener("offline", paintSync);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(); });
+if (lsGet("uid", null)) fbLoad().catch(() => {});
+/* ---------- pass ---------- */
+function limHtml(){
+  const pl = (window.PCMGate && PCMGate.plans()) || [], lab = { day: t("day"), week: t("week"), month: t("month") };
+  return `<div class="lim"><b>${esc(t("over"))}</b><p class="small">${esc(t("over2"))}</p>${pl.length ? `<div class="row">${pl.map(([k, v]) => `<button class="btn" data-pp="${k}" type="button">${esc(lab[k])} · KES ${esc(v)}</button>`).join("")}</div>` : ""}
+   <label for="pc">${esc(t("code"))}</label><div class="row"><input id="pc" placeholder="PCM-XXXX-XXXX-XXXX" autocapitalize="characters" style="flex:1 1 180px;text-transform:uppercase"><button class="btn alt" id="pu" type="button">${esc(t("unlock"))}</button></div><div class="err" id="pm"></div></div>`;
+}
+function bindLim(){
+  $$("[data-pp]").forEach(b => b.onclick = () => { if (window.PCMGate) PCMGate.go(b.dataset.pp); });
+  const u = $("#pu"); if (u) u.onclick = async () => {
+    const code = $("#pc").value.trim().toUpperCase(), m = $("#pm"); if (!code || !window.PCMGate) return; m.textContent = t("checking");
+    const r = await PCMGate.fetchCode(code);
+    if (r.ok) { lsSet("pass", { code, end: r.end }); S.pcode = code; S.pend = r.end; putSet(); LIMIT = false; toast(t("ok")); render(); } else m.textContent = r.net ? t("net") : t(r.bad);
+  };
+}
+/* ---------- small UI parts ---------- */
+const icon = { sell: "💰", buy: "📦", exp: "🧾", loss: "🥚", cash: "👛" };
+function entText(r){
+  if (r.t === "sell") { const q = isW() || r.unit === "tray" ? r.qty + " " + (r.qty == 1 ? t("tray") : t("trays")) : r.qty + " " + (r.qty == 1 ? t("egg") : t("eggs")); return { a: q + (r.paid ? "" : " · " + t("unpaidTag") + (r.cust ? " (" + r.cust + ")" : "")), amt: kes(r.total), cls: "pos" }; }
+  if (r.t === "buy") return { a: r.trays + " " + (r.trays == 1 ? t("tray") : t("trays")) + (r.note ? " · " + r.note : ""), amt: "−" + kes(r.cost), cls: "neg" };
+  if (r.t === "exp") return { a: t("c_" + (r.cat || "other")) + (r.note ? " · " + r.note : ""), amt: "−" + kes(r.amt), cls: "neg" };
+  if (r.t === "loss") return { a: r.eggs + " " + t("eggs") + (r.note ? " · " + r.note : ""), amt: "", cls: "" };
+  return { a: (r.amt >= 0 ? t("cashIn") : t("cashOut")) + (r.note ? " · " + r.note : ""), amt: (r.amt >= 0 ? "+" : "−") + kes(Math.abs(r.amt)), cls: r.amt >= 0 ? "pos" : "neg" };
+}
+function entList(rs, n){
+  rs = rs.slice().sort((a, b) => (b.d < a.d ? -1 : b.d > a.d ? 1 : b.ts - a.ts)).slice(0, n || 200);
+  if (!rs.length) return `<p class="mut small">${esc(t("none"))}</p>`;
+  return rs.map(r => { const e = entText(r); return `<div class="ent" data-e="${esc(r.id)}"><span class="ic">${icon[r.t] || "•"}</span><div class="tx"><b>${esc(e.a)}</b><span>${esc(t("t_" + r.t))} · ${esc(showD(r.d))}</span></div><span class="am ${e.cls}">${esc(e.amt)}</span></div>`; }).join("");
+}
+const chipsHtml = (name, opts, cur) => `<div class="chips" data-ch="${name}">${opts.map(([k, l]) => `<button type="button" data-v="${k}" class="${k === cur ? "on" : ""}">${esc(l)}</button>`).join("")}</div>`;
+function bindChips(root){ $$(root + " [data-ch]").forEach(c => c.querySelectorAll("button").forEach(b => b.onclick = () => { c.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); c.dataset.val = b.dataset.v; c.dispatchEvent(new Event("chg")); })); }
+const chipVal = (root, name) => { const c = $(root + ' [data-ch="' + name + '"]'); if (!c) return ""; return c.dataset.val || (c.querySelector("button.on") || {}).dataset?.v || ""; };
+function dateField(id, d){ return `<details class="dd"><summary>${esc(t("changeDate"))}: <span id="${id}l">${esc(showD(d))}</span></summary><input type="date" id="${id}" value="${esc(d)}" max="${todayIso()}"></details>`; }
+function stepper(id, v){ return `<div class="stp"><button type="button" data-st="${id}:-1">−</button><input id="${id}" inputmode="decimal" value="${v || ""}" placeholder="0"><button type="button" data-st="${id}:1">+</button></div>`; }
+function bindStep(root){ $$(root + " [data-st]").forEach(b => b.onclick = () => { const [id, d] = b.dataset.st.split(":"), el = $(root + " #" + id); el.value = Math.max(0, num(el.value) + +d) || ""; el.dispatchEvent(new Event("input")); }); const dd = $(root + " input[type=date]"); if (dd) dd.onchange = () => { $(root + " #" + dd.id + "l").textContent = showD(dd.value); }; }
+/* ---------- forms ---------- */
+function sellForm(r, p){
+  const w = isW(), d = (r && r.d) || todayIso(), paid = r ? r.paid : true, price = r ? r.price : (DRAFT.price || S.price || "");
+  return `<div id="${p}">${w ? "" : `<div class="chips" data-q>${[1, 2, 3, 5, 10, 15].map(n => `<button type="button" data-qn="${n}">+${n}</button>`).join("")}<button type="button" data-qn="${trayN()}">${esc(t("tray"))}</button></div>`}
+  <label for="${p}q">${esc(w ? t("qtyT") : t("qty"))}</label>${stepper(p + "q", r ? r.qty : "")}
+  <label for="${p}p">${esc(w ? t("pt") : t("pe"))} (KES)</label><input id="${p}p" inputmode="decimal" value="${esc(price)}" placeholder="0">
+  <div class="tot"><span>${esc(t("total"))}</span><b id="${p}t">KES 0</b></div>
+  ${chipsHtml(p + "paid", [["1", t("paidNow")], ["0", t("unpaid")]], paid ? "1" : "0")}
+  <div id="${p}cw" style="display:${paid ? "none" : "block"}"><label for="${p}c">${esc(t("cust"))}</label><input id="${p}c" value="${esc((r && r.cust) || "")}"></div>
+  ${dateField(p + "d", d)}<div class="err" id="${p}e"></div></div>`;
+}
+function bindSell(root, p){
+  const upd = () => { $("#" + p + "t").textContent = kes(num($("#" + p + "q").value) * num($("#" + p + "p").value)); };
+  ["q", "p"].forEach(k => $("#" + p + k).addEventListener("input", upd)); upd();
+  $$(root + " [data-qn]").forEach(b => b.onclick = () => { const el = $("#" + p + "q"); el.value = num(el.value) + +b.dataset.qn; upd(); });
+  const pc = $(root + ' [data-ch="' + p + 'paid"]'); pc.addEventListener("chg", () => { $("#" + p + "cw").style.display = pc.dataset.val === "0" ? "block" : "none"; });
+}
+function readSell(p, r){
+  const q = num($("#" + p + "q").value), pr = num($("#" + p + "p").value), e = $("#" + p + "e"), root = "#" + p;
+  if (q <= 0) { e.textContent = t("needQ"); return null; } if (pr <= 0) { e.textContent = t("needP"); return null; }
+  const paid = (chipVal(root, p + "paid") || "1") === "1", w = isW();
+  return Object.assign({}, r || { id: uid(), t: "sell", ts: Date.now() }, { d: $("#" + p + "d").value || todayIso(), qty: q, unit: w ? "tray" : "egg", eggs: w ? Math.round(q * trayN()) : q, price: pr, total: Math.round(q * pr * 100) / 100, paid, cust: paid ? "" : $("#" + p + "c").value.trim() });
+}
+function buyForm(r, p){
+  const d = (r && r.d) || todayIso();
+  return `<div id="${p}"><label for="${p}q">${esc(t("trBought"))}</label>${stepper(p + "q", r ? r.trays : "")}
+  <label for="${p}p">${esc(t("pPerTray"))} (KES)</label><input id="${p}p" inputmode="decimal" value="${r && r.trays ? esc(Math.round(r.cost / r.trays * 100) / 100) : ""}" placeholder="0">
+  <div class="tot"><span>${esc(t("total"))}</span><b id="${p}t">KES 0</b></div>
+  <label for="${p}n">${esc(t("suppl"))}</label><input id="${p}n" value="${esc((r && r.note) || "")}">${dateField(p + "d", d)}<div class="err" id="${p}e"></div></div>`;
+}
+function bindBuy(root, p){ const upd = () => { $("#" + p + "t").textContent = kes(num($("#" + p + "q").value) * num($("#" + p + "p").value)); }; ["q", "p"].forEach(k => $("#" + p + k).addEventListener("input", upd)); upd(); }
+function readBuy(p, r){
+  const q = num($("#" + p + "q").value), pr = num($("#" + p + "p").value), e = $("#" + p + "e");
+  if (q <= 0) { e.textContent = t("needQ"); return null; } if (pr <= 0) { e.textContent = t("needP"); return null; }
+  return Object.assign({}, r || { id: uid(), t: "buy", ts: Date.now() }, { d: $("#" + p + "d").value || todayIso(), trays: q, eggs: Math.round(q * trayN()), cost: Math.round(q * pr * 100) / 100, note: $("#" + p + "n").value.trim() });
+}
+const LOSS_R = () => [["broken", t("r_broken")], ["spoiled", t("r_spoiled")], ["eaten", t("r_eaten")], ["other", t("r_other")]];
+function lossForm(r, p){
+  const d = (r && r.d) || todayIso();
+  return `<div id="${p}"><label for="${p}q">${esc(t("lossQ"))}</label>${stepper(p + "q", r ? r.eggs : "")}${chipsHtml(p + "r", LOSS_R(), (r && r.reason) || "broken")}${dateField(p + "d", d)}<div class="err" id="${p}e"></div></div>`;
+}
+function readLoss(p, r){
+  const q = num($("#" + p + "q").value), e = $("#" + p + "e"); if (q <= 0) { e.textContent = t("needQ"); return null; }
+  const k = chipVal("#" + p, p + "r") || "broken";
+  return Object.assign({}, r || { id: uid(), t: "loss", ts: Date.now() }, { d: $("#" + p + "d").value || todayIso(), eggs: q, reason: k, note: (LOSS_R().find(x => x[0] === k) || [0, ""])[1] });
+}
+const CATS = ["fuel", "salt", "pack", "trans", "water", "rent", "other"];
+function expForm(r, p){
+  const d = (r && r.d) || todayIso();
+  return `<div id="${p}">${chipsHtml(p + "c", CATS.map(c => [c, t("c_" + c)]), (r && r.cat) || "fuel")}<label for="${p}a">${esc(t("amount"))}</label><input id="${p}a" inputmode="decimal" value="${r ? esc(r.amt) : ""}" placeholder="0">
+  <label for="${p}n">${esc(t("note"))}</label><input id="${p}n" value="${esc((r && r.note) || "")}">${dateField(p + "d", d)}<div class="err" id="${p}e"></div></div>`;
+}
+function readExp(p, r){
+  const a = num($("#" + p + "a").value), e = $("#" + p + "e"); if (a <= 0) { e.textContent = t("needA"); return null; }
+  return Object.assign({}, r || { id: uid(), t: "exp", ts: Date.now() }, { d: $("#" + p + "d").value || todayIso(), cat: chipVal("#" + p, p + "c") || "fuel", amt: a, note: $("#" + p + "n").value.trim() });
+}
+function cashForm(r, p){
+  return `<div id="${p}">${chipsHtml(p + "k", [["in", t("cashIn")], ["out", t("cashOut")]], r && r.amt < 0 ? "out" : "in")}<label for="${p}a">${esc(t("amount"))}</label><input id="${p}a" inputmode="decimal" value="${r ? esc(Math.abs(r.amt)) : ""}" placeholder="0"><label for="${p}n">${esc(t("note"))}</label><input id="${p}n" value="${esc((r && r.note) || "")}">${dateField(p + "d", (r && r.d) || todayIso())}<div class="err" id="${p}e"></div></div>`;
+}
+function readCash(p, r){
+  const a = num($("#" + p + "a").value), e = $("#" + p + "e"); if (a <= 0) { e.textContent = t("needA"); return null; }
+  const out = (chipVal("#" + p, p + "k") || "in") === "out";
+  return Object.assign({}, r || { id: uid(), t: "cash", ts: Date.now() }, { d: $("#" + p + "d").value || todayIso(), amt: out ? -a : a, note: $("#" + p + "n").value.trim() });
+}
+const FORMS = { sell: [sellForm, bindSell, readSell], buy: [buyForm, bindBuy, readBuy], loss: [lossForm, () => {}, readLoss], exp: [expForm, () => {}, readExp], cash: [cashForm, () => {}, readCash] };
+function mount(root, type, p, r){ const f = FORMS[type]; f[1](root, p); bindChips(root); bindStep(root); }
+/* ---------- edit sheet ---------- */
+function openEdit(id){
+  const r = R.find(x => x.id === id); if (!r) return; MODAL = id;
+  const m = document.createElement("div"); m.id = "modal";
+  m.innerHTML = `<div class="sheet"><h2>${esc(t("edit"))}: ${esc(t("t_" + r.t))}</h2>${FORMS[r.t][0](r, "ed")}<div class="row"><button class="btn" id="edsave" type="button">${esc(t("upd"))}</button><button class="btn alt" id="edcan" type="button">${esc(t("cancel"))}</button></div><div class="row">${r.t === "sell" && !r.paid ? `<button class="btn alt" id="edpaid" type="button">✓ ${esc(t("markPaid"))}</button>` : ""}<button class="btn bad" id="eddel" type="button">${esc(t("del"))}</button></div></div>`;
+  document.body.appendChild(m); mount("#modal", r.t, "ed", r);
+  const close = () => { m.remove(); MODAL = null; render(); };
+  $("#edcan").onclick = close; m.onclick = e => { if (e.target === m) close(); };
+  $("#edsave").onclick = () => { const n = FORMS[r.t][2]("ed", r); if (!n) return; put(n); toast(t("saved")); close(); };
+  $("#eddel").onclick = () => { if (confirm(t("delq"))) { const n = Object.assign({}, r, { del: 1 }); put(n); close(); } };
+  const pd = $("#edpaid"); if (pd) pd.onclick = () => { put(Object.assign({}, r, { paid: true, cust: r.cust })); toast(t("saved")); close(); };
+}
+function bindEnts(){ $$("[data-e]").forEach(e => e.onclick = () => openEdit(e.dataset.e)); }
+/* ---------- tabs ---------- */
+function stockCard(C){
+  const low = C.stock > 0 && C.stock <= (+S.low || trayN()), pct = C.cap ? Math.max(0, Math.min(100, C.stock / C.cap * 100)) : 0;
+  return `<div class="card"><h3 style="margin-top:0">📦 ${esc(t("stockNow"))}</h3>${C.stock > 0 ? `<div class="big2">${esc(stockTxt(C.stock))}</div><div class="small mut">${fmt(C.stock)} ${esc(t("eggs"))}</div><div class="bar ${low ? "low" : ""}"><i style="width:${pct}%"></i></div>` : `<p class="mut">${esc(t("empty"))}</p>`}
+  ${low ? `<div class="warn">⚠ ${esc(t("lowStock"))}</div>` : ""}${C.short > 0 ? `<div class="warn">⚠ ${esc(t("short"))}</div>` : ""}</div>`;
+}
+function passLine(){
+  if (passOn()) { const P = lsGet("pass", {}); return `<span class="chip badge-ok">🎟 ${esc(t("passOn"))} ${esc(new Date(P.end).toLocaleDateString("en-GB"))}</span>`; }
+  return `<span class="chip">${esc(t("left"))}: ${Math.max(0, FREE_N - salesToday())} ${esc(t("of"))} ${FREE_N}</span>`;
+}
+function homeTab(){
+  const C = calc(), td = todayIso(), s = stats(td, td), m = money();
+  return syncBar() + `<div class="card"><div class="adh"><h3 style="margin:0">${esc(t("today"))} · ${esc(showD(td))}</h3>${passLine()}</div>
+   <div class="big2" style="margin-top:8px">${kes(s.sales)}</div><div class="small mut">${esc(t("sales"))}</div>
+   <div class="kpi"><div><b class="${s.profit >= 0 ? "pos" : "neg"}">${fmt(s.profit)}</b><span>${esc(t("profit"))}</span></div><div><b>${isW() ? fmt(s.eggs / trayN()) : fmt(s.eggs)}</b><span>${esc(isW() ? t("soldT") : t("sold"))}</span></div><div><b>${s.n}</b><span>${esc(t("entries"))}</span></div></div></div>
+   <div class="big-btns"><button data-go="sell" type="button"><i>💰</i>${esc(t("bSell"))}</button><button data-go="stock" type="button"><i>📦</i>${esc(t("bStock"))}</button><button data-go="costs" type="button"><i>🧾</i>${esc(t("bCost"))}</button></div>
+   ${stockCard(C)}<div class="card"><h3 style="margin-top:0">👛 ${esc(t("money"))}</h3><div class="big2">${kes(m.cash)}</div><p class="small mut">${esc(t("moneyNote"))}</p>${m.owed > 0 ? `<p><b>${esc(t("owed"))}: ${kes(m.owed)}</b></p>` : ""}</div>
+   <div class="card"><h3 style="margin-top:0">${esc(t("recent"))}</h3>${entList(live().filter(r => r.t !== "set"), 6)}</div>`;
+}
+function sellTab(){
+  const td = todayIso(), todays = live().filter(r => r.t === "sell" && r.d === td), debts = live().filter(r => r.t === "sell" && !r.paid);
+  return syncBar() + `<div class="card"><div class="adh"><h2 style="margin:0">💰 ${esc(t("sell"))}</h2>${passLine()}</div>${sellForm(null, "sf")}<div id="limbox">${LIMIT ? limHtml() : ""}</div><button class="btn" id="sfsave" type="button" style="width:100%;margin-top:8px">${esc(t("save"))}</button></div>
+   <div class="card"><h3 style="margin-top:0">${esc(t("todaySales"))}</h3>${entList(todays)}</div>
+   <div class="card"><h3 style="margin-top:0">${esc(t("debts"))}</h3>${debts.length ? entList(debts) : `<p class="mut small">${esc(t("noDebt"))}</p>`}</div>`;
+}
+function stockTab(){
+  const C = calc(), buys = live().filter(r => r.t === "buy"), losses = live().filter(r => r.t === "loss");
+  const bl = C.bt.slice().reverse().slice(0, 12).map(b => `<div class="ent"><span class="ic">📦</span><div class="tx"><b>${b.trays} ${esc(b.trays == 1 ? t("tray") : t("trays"))} · ${esc(showD(b.d))}</b><span>${fmt(b.left)} ${esc(t("left2"))} ${esc(t("of2"))} ${fmt(b.eggs)} ${esc(t("eggs"))}</span></div><span class="am">${kes(b.cpe * b.eggs)}</span></div>`).join("");
+  return syncBar() + stockCard(C) + `<div class="card"><h2 style="margin-top:0">📦 ${esc(t("buyT"))}</h2>${buyForm(null, "bf")}<button class="btn" id="bfsave" type="button" style="width:100%;margin-top:8px">${esc(t("saveBuy"))}</button></div>
+   <div class="card"><h3 style="margin-top:0">${esc(t("batches"))}</h3>${bl || `<p class="mut small">${esc(t("none"))}</p>`}</div>
+   <div class="card"><h2 style="margin-top:0">🥚 ${esc(t("lossT"))}</h2><p class="small mut">${esc(t("lossH"))}</p>${lossForm(null, "lf")}<button class="btn alt" id="lfsave" type="button" style="width:100%;margin-top:8px">${esc(t("saveLoss"))}</button>${losses.length ? `<div style="margin-top:10px">${entList(losses, 8)}</div>` : ""}</div>`;
+}
+function costsTab(){
+  return syncBar() + `<div class="card"><h2 style="margin-top:0">🧾 ${esc(t("expT"))}</h2>${expForm(null, "xf")}<button class="btn" id="xfsave" type="button" style="width:100%;margin-top:8px">${esc(t("save"))}</button></div><div class="card"><h3 style="margin-top:0">${esc(t("costList"))}</h3>${entList(live().filter(r => r.t === "exp"), 30)}</div>`;
+}
+function rangeDates(){
+  const td = todayIso();
+  if (RNG === "today") return [td, td]; if (RNG === "7") return [addDays(td, -6), td]; if (RNG === "m") return [td.slice(0, 8) + "01", td]; if (RNG === "y") return [td.slice(0, 5) + "01-01", td];
+  if (RNG === "c") return [RFROM || "", RTO || ""]; return ["", ""];
+}
+function chartSvg(from, to, L){
+  const C = calc(); let a = from, b = to; const ds = live().map(r => r.d).sort(); if (!a) a = ds[0] || todayIso(); if (!b) b = todayIso();
+  const days = Math.round((new Date(b) - new Date(a)) / 864e5) + 1; if (days < 1) return "";
+  const monthly = days > 45, buckets = {}, order = [];
+  const keyOf = d => monthly ? d.slice(0, 7) : d;
+  for (let i = 0; i < Math.min(days, 800); i++) { const k = keyOf(addDays(a, i)); if (!(k in buckets)) { buckets[k] = { s: 0, p: 0 }; order.push(k); } }
+  live().filter(r => r.d >= a && r.d <= b).forEach(r => { const k = keyOf(r.d), x = buckets[k]; if (!x) return; if (r.t === "sell") { x.s += +r.total || 0; x.p += (+r.total || 0) - (C.cogs[r.id] || 0); } else if (r.t === "exp") x.p -= +r.amt || 0; else if (r.t === "loss") x.p -= C.cogs[r.id] || 0; });
+  const vals = order.map(k => buckets[k]), mx = Math.max(1, ...vals.map(v => Math.max(v.s, v.p))), mn = Math.min(0, ...vals.map(v => v.p));
+  const W = 320, H = 130, pad = 14, n = vals.length, bw = Math.max(2, Math.min(18, (W - 20) / n - 2)), y = v => pad + (H - 2 * pad) * (1 - (v - mn) / (mx - mn)), z = y(0);
+  const bars = vals.map((v, i) => { const x = 10 + i * ((W - 20) / n); return `<rect x="${x.toFixed(1)}" y="${Math.min(y(v.s), z).toFixed(1)}" width="${bw}" height="${Math.abs(z - y(v.s)).toFixed(1)}" fill="var(--line)"/><rect x="${(x + bw * .25).toFixed(1)}" y="${Math.min(y(v.p), z).toFixed(1)}" width="${(bw * .5).toFixed(1)}" height="${Math.abs(z - y(v.p)).toFixed(1)}" fill="${v.p >= 0 ? "var(--ok)" : "var(--bad)"}"/>`; }).join("");
+  const labs = n <= 8 ? order.map((k, i) => `<text x="${(10 + i * ((W - 20) / n) + bw / 2).toFixed(1)}" y="${H - 1}" font-size="8" text-anchor="middle" fill="var(--mut)">${esc(monthly ? k.slice(5) : k.slice(8))}</text>`).join("") : "";
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t("r_daily"))}"><line x1="0" x2="${W}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="var(--line)"/>${bars}${labs}</svg>`;
+}
+function reportTab(){
+  const [f, to] = rangeDates(), s = stats(f, to), C = calc();
+  const opts = [["today", t("rng_today")], ["7", t("rng_7")], ["m", t("rng_m")], ["y", t("rng_y")], ["all", t("rng_all")], ["c", t("rng_c")]];
+  const cats = {}; s.exps.forEach(r => { cats[r.cat || "other"] = (cats[r.cat || "other"] || 0) + (+r.amt || 0); });
+  const dayP = {}; s.sells.forEach(r => { dayP[r.d] = (dayP[r.d] || 0) + (+r.total || 0) - (C.cogs[r.id] || 0); });
+  const best = Object.entries(dayP).sort((a, b) => b[1] - a[1])[0];
+  const days = Math.max(1, Object.keys(dayP).length);
+  const empty = !s.sells.length && !s.exps.length && !s.buys.length && !s.lossRecs.length;
+  return syncBar() + `<div class="chips" data-ch="rng">${opts.map(([k, l]) => `<button type="button" data-v="${k}" class="${k === RNG ? "on" : ""}">${esc(l)}</button>`).join("")}</div>
+   ${RNG === "c" ? `<div class="two"><div><label for="rf">${esc(t("from"))}</label><input type="date" id="rf" value="${esc(RFROM)}"></div><div><label for="rt">${esc(t("to"))}</label><input type="date" id="rt" value="${esc(RTO)}"></div></div>` : ""}
+   <div class="card"><div class="small mut">${esc(t("r_profit"))}</div><div class="big2 ${s.profit >= 0 ? "pos" : "neg"}">${kes(s.profit)}</div>${empty ? `<p class="mut small">${esc(t("noData"))}</p>` : ""}
+   <table class="rp" style="margin-top:8px"><tr><td>${esc(t("r_sales"))}</td><td>${kes(s.sales)}</td></tr><tr><td>− ${esc(t("r_cogs"))}</td><td>${kes(s.cogs)}</td></tr><tr><td>= ${esc(t("r_gross"))}</td><td>${kes(s.gross)}</td></tr><tr><td>− ${esc(t("r_exp"))}</td><td>${kes(s.exp)}</td></tr><tr><td>− ${esc(t("r_loss"))}</td><td>${kes(s.loss)}</td></tr><tr class="hl"><td>= ${esc(t("r_profit"))}</td><td class="${s.profit >= 0 ? "pos" : "neg"}">${kes(s.profit)}</td></tr></table></div>
+   <div class="card"><table class="rp"><tr><td>${esc(isW() ? t("soldT") : t("r_eggs"))}</td><td>${isW() ? fmt(s.eggs / trayN()) : fmt(s.eggs)}</td></tr><tr><td>${esc(t("r_trs"))}</td><td>${fmt(s.trays)}</td></tr><tr><td>${esc(t("r_spent"))}</td><td>${kes(s.spent)}</td></tr><tr><td>${esc(t("r_unp"))}</td><td>${kes(s.unpaid)}</td></tr>${Object.keys(dayP).length ? `<tr><td>${esc(t("r_avg"))}</td><td>${kes(s.profit / days)}</td></tr>` : ""}${best ? `<tr><td>${esc(t("r_best"))}</td><td>${esc(showD(best[0]))} · ${kes(best[1])}</td></tr>` : ""}</table></div>
+   <div class="card"><h3 style="margin-top:0">${esc(t("r_daily"))}</h3>${chartSvg(f, to)}</div>
+   ${Object.keys(cats).length ? `<div class="card"><h3 style="margin-top:0">${esc(t("r_cats"))}</h3><table class="rp">${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(t("c_" + k))}</td><td>${kes(v)}</td></tr>`).join("")}</table></div>` : ""}
+   <div class="row"><button class="btn" id="rshare" type="button">📤 ${esc(t("share"))}</button><button class="btn alt" id="rcsv" type="button">⬇ ${esc(t("csv"))}</button></div>`;
+}
+function moreTab(){
+  const P = lsGet("pass", null), plans = (window.PCMGate && PCMGate.plans()) || [], lab = { day: t("day"), week: t("week"), month: t("month") };
+  return syncBar() + `<div class="card"><h3 style="margin-top:0">☁ ${esc(t("acct"))}</h3>${USER ? `<p>${esc(t("signed"))} <b>${esc(USER.email || "")}</b></p><button class="btn alt sm" data-act="signout" type="button">${esc(t("signout"))}</button>` : `<p class="small mut">${esc(t("st_off"))}</p><button class="btn" data-act="signin" type="button">${esc(t("signin"))}</button>`}</div>
+   <div class="card"><h3 style="margin-top:0">🎟 ${esc(t("pass"))}</h3><p class="small mut">${esc(t("passH"))}</p><p>${passLine()}</p>${passOn() ? "" : `${plans.length ? `<div class="row">${plans.map(([k, v]) => `<button class="btn" data-pp="${k}" type="button">${esc(lab[k])} · KES ${esc(v)}</button>`).join("")}</div>` : ""}<label for="pc">${esc(t("code"))}</label><div class="row"><input id="pc" placeholder="PCM-XXXX-XXXX-XXXX" autocapitalize="characters" style="flex:1 1 180px;text-transform:uppercase"><button class="btn alt" id="pu" type="button">${esc(t("unlock"))}</button></div><div class="err" id="pm"></div>`}</div>
+   <div class="card"><h3 style="margin-top:0">⚙ ${esc(t("set"))}</h3>${setForm()}<button class="btn" id="setsave" type="button" style="width:100%;margin-top:8px">${esc(t("saveSet"))}</button></div>
+   <div class="card"><h3 style="margin-top:0">👛 ${esc(t("cashT"))}</h3>${cashForm(null, "cf")}<button class="btn alt" id="cfsave" type="button" style="width:100%;margin-top:8px">${esc(t("save"))}</button>${entList(live().filter(r => r.t === "cash"), 5)}</div>
+   <div class="card"><h3 style="margin-top:0">💾 ${esc(t("backup"))}</h3><div class="row"><button class="btn alt" id="bksave" type="button">${esc(t("bkSave"))}</button><label class="btn alt" style="margin:0;cursor:pointer">${esc(t("bkLoad"))}<input type="file" id="bkload" accept="application/json" hidden></label></div></div>
+   <div class="card"><h3 style="margin-top:0">ℹ ${esc(t("help"))}</h3><p>${esc(t("h1"))}</p><p>${esc(t("h2"))}</p><p>${esc(t("h3"))}</p><p>${esc(t("h4"))}</p><p><a target="_blank" rel="noopener" href="https://wa.me/254740185347?text=${encodeURIComponent("Hello 24PCM, Egg Business app: ")}">${esc(t("feedback"))}</a></p></div>`;
+}
+function setForm(){
+  return `<div id="sf2"><label>${esc(t("mode"))}</label>${chipsHtml("mode", [["vendor", t("vend")], ["whole", t("whol")]], S.mode)}
+  <label for="s_name">${esc(t("s_name"))}</label><input id="s_name" value="${esc(S.name || "")}"><div class="two"><div><label for="s_tray">${esc(t("s_tray"))}</label><input id="s_tray" inputmode="numeric" value="${esc(S.tray || 30)}"></div><div><label for="s_low">${esc(t("s_low"))}</label><input id="s_low" inputmode="numeric" value="${esc(S.low || "")}"></div></div>
+  <label for="s_price">${esc(S.mode === "whole" ? t("s_price_w") : t("s_price_v"))}</label><input id="s_price" inputmode="decimal" value="${esc(S.price || "")}"><label for="s_open">${esc(t("s_open"))}</label><input id="s_open" inputmode="decimal" value="${esc(S.opening || 0)}"></div>`;
+}
+/* ---------- setup ---------- */
+function setupView(){
+  const st = SETUP.step;
+  if (st === 0) return `<div class="card"><h2>${esc(t("welcome"))} 🥚</h2><p class="mut">${esc(t("tag"))}</p><h3>${esc(t("pickLang"))}</h3><div class="pers"><button data-lang="sw" type="button" class="${LANG === "sw" ? "on" : ""}"><i>🇰🇪</i><b>Kiswahili</b></button><button data-lang="en" type="button" class="${LANG === "en" ? "on" : ""}"><i>🇬🇧</i><b>English</b></button></div><button class="btn" id="su1" type="button" style="width:100%">${esc(t("next"))}</button><p style="text-align:center;margin-top:12px"><button class="btn alt sm" data-act="signin" type="button">${esc(t("haveAcct"))}</button></p></div>`;
+  if (st === 1) return `<div class="card"><h2>${esc(t("whoq"))}</h2><div class="pers"><button data-mode="vendor" type="button" class="${S.mode === "vendor" ? "on" : ""}"><i>🥚</i><div><b>${esc(t("vend"))}</b><span class="small mut">${esc(t("vendd"))}</span></div></button><button data-mode="whole" type="button" class="${S.mode === "whole" ? "on" : ""}"><i>🏬</i><div><b>${esc(t("whol"))}</b><span class="small mut">${esc(t("wholdsc"))}</span></div></button></div><div class="row"><button class="btn alt" id="sub" type="button">${esc(t("back"))}</button><button class="btn" id="su2" type="button">${esc(t("next"))}</button></div></div>`;
+  return `<div class="card"><h2>${esc(S.mode === "whole" ? t("whol") : t("vend"))}</h2><label for="s_name">${esc(t("s_name"))}</label><input id="s_name" value="${esc(S.name || "")}"><label for="s_tray">${esc(t("s_tray"))}</label><input id="s_tray" inputmode="numeric" value="${esc(S.tray || 30)}"><label for="s_price">${esc(S.mode === "whole" ? t("s_price_w") : t("s_price_v"))}</label><input id="s_price" inputmode="decimal" value="${esc(S.price || "")}"><label for="s_open">${esc(t("s_open"))}</label><input id="s_open" inputmode="decimal" value="${esc(S.opening || 0)}"><div class="row"><button class="btn alt" id="sub" type="button">${esc(t("back"))}</button><button class="btn" id="su3" type="button">${esc(t("finish"))}</button></div></div>`;
+}
+function bindSetup(){
+  bindSync();
+  $$("[data-lang]").forEach(b => b.onclick = () => { LANG = b.dataset.lang; lsSet("lang", LANG); paintChrome(); render(); });
+  $$("[data-mode]").forEach(b => b.onclick = () => { S.mode = b.dataset.mode; render(); });
+  const a = $("#su1"); if (a) a.onclick = () => { SETUP.step = 1; render(); };
+  const b2 = $("#su2"); if (b2) b2.onclick = () => { SETUP.step = 2; render(); };
+  const bk = $("#sub"); if (bk) bk.onclick = () => { SETUP.step--; render(); };
+  const f = $("#su3"); if (f) f.onclick = () => { readSet(); S.setup = true; S.low = S.low || trayN(); putSet(); TAB = "home"; render(); };
+}
+function readSet(){
+  S.name = ($("#s_name") || {}).value || ""; S.tray = Math.max(1, Math.round(num($("#s_tray").value) || 30)); S.price = num($("#s_price").value); S.opening = num($("#s_open").value);
+  const lo = $("#s_low"); if (lo) S.low = Math.max(0, Math.round(num(lo.value))) || S.tray; else if (!S.low) S.low = S.tray;
+}
+/* ---------- render and bindings ---------- */
+function render(){
+  const app = $("#app"); if (!S.setup) { app.innerHTML = setupView(); bindSetup(); return; }
+  const tabs = [["home", "🏠", t("home")], ["sell", "💰", t("sell")], ["stock", "📦", t("stock")], ["costs", "🧾", t("costs")], ["report", "📊", t("report")], ["more", "⚙", t("more")]];
+  const body = { home: homeTab, sell: sellTab, stock: stockTab, costs: costsTab, report: reportTab, more: moreTab }[TAB] || homeTab;
+  app.innerHTML = (S.name ? `<p class="small mut" style="margin:0 0 6px"><b>${esc(S.name)}</b></p>` : "") + body();
+  let nav = $("#nav"); if (!nav) { nav = document.createElement("nav"); nav.id = "nav"; nav.className = "nav"; document.body.appendChild(nav); }
+  nav.innerHTML = tabs.map(([k, i, l]) => `<button data-tab="${k}" class="${k === TAB ? "on" : ""}" type="button"><i>${i}</i>${esc(l)}</button>`).join("");
+  $$("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; lsSet("tab", TAB); LIMIT = false; render(); window.scrollTo(0, 0); });
+  $$("[data-go]").forEach(b => b.onclick = () => { TAB = b.dataset.go; lsSet("tab", TAB); render(); window.scrollTo(0, 0); });
+  bindSync(); bindEnts(); bindLim();
+  if (TAB === "sell") { mount("#app", "sell", "sf"); $("#sfsave").onclick = saveSell; }
+  if (TAB === "stock") { mount("#app", "buy", "bf"); mount("#app", "loss", "lf"); $("#bfsave").onclick = () => doSave("buy", "bf"); $("#lfsave").onclick = () => doSave("loss", "lf"); }
+  if (TAB === "costs") { mount("#app", "exp", "xf"); $("#xfsave").onclick = () => doSave("exp", "xf"); }
+  if (TAB === "report") bindReport();
+  if (TAB === "more") bindMore();
+}
+function doSave(type, p){ const r = FORMS[type][2](p, null); if (!r) return; put(r); toast(t("saved")); render(); }
+function saveSell(){
+  if (!passOn() && salesToday() >= FREE_N) { LIMIT = true; $("#limbox").innerHTML = limHtml(); bindLim(); $("#limbox").scrollIntoView({ block: "center" }); return; }
+  const r = readSell("sf", null); if (!r) return; DRAFT.price = r.price; if (!S.price) { S.price = r.price; putSet(); } put(r); toast(t("saved")); render();
+}
+function bindReport(){
+  const c = $('[data-ch="rng"]'); bindChips("#app"); c.addEventListener("chg", () => { RNG = c.dataset.val; lsSet("rng", RNG); render(); });
+  const rf = $("#rf"), rt = $("#rt"); if (rf) { rf.onchange = () => { RFROM = rf.value; render(); }; rt.onchange = () => { RTO = rt.value; render(); }; }
+  const [f, to] = rangeDates();
+  $("#rshare").onclick = () => {
+    const s = stats(f, to), nm = S.name ? S.name + " · " : "";
+    const txt = "🥚 " + nm + t("sum_h") + "\n" + (f || "…") + " → " + (to || "…") + "\n\n" + t("r_sales") + ": " + kes(s.sales) + "\n" + t("r_cogs") + ": " + kes(s.cogs) + "\n" + t("r_exp") + ": " + kes(s.exp) + "\n" + t("r_loss") + ": " + kes(s.loss) + "\n" + t("r_profit") + ": " + kes(s.profit) + "\n";
+    if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank");
+  };
+  $("#rcsv").onclick = () => {
+    const rows = [["date", "type", "details", "eggs", "amount_kes", "paid"]];
+    live().filter(r => (!f || r.d >= f) && (!to || r.d <= to)).sort((a, b) => a.d < b.d ? -1 : 1).forEach(r => { const e = entText(r); rows.push([r.d, r.t, e.a, r.eggs || "", r.total != null ? r.total : (r.cost != null ? -r.cost : (r.amt != null ? (r.t === "exp" ? -r.amt : r.amt) : "")), r.t === "sell" ? (r.paid ? "yes" : "no") : ""]); });
+    download("egg-business.csv", rows.map(a => a.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(",")).join("\n"), "text/csv");
+  };
+}
+function download(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+function bindMore(){
+  bindChips("#app"); mount("#app", "cash", "cf"); $("#cfsave").onclick = () => doSave("cash", "cf");
+  $$("[data-act=signout]").forEach(b => b.onclick = async () => { try { await FB.au.signOut(FB.auth); } catch (e) { /* ignore */ } USER = null; lsSet("uid", null); render(); });
+  const md = $('[data-ch="mode"]'); if (md) md.addEventListener("chg", () => { S.mode = md.dataset.val; });
+  $("#setsave").onclick = () => { readSet(); putSet(); toast(t("saved")); render(); };
+  $("#bksave").onclick = () => download("egg-business-backup.json", JSON.stringify({ app: "egg-business", S, R }), "application/json");
+  $("#bkload").onchange = e => {
+    const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
+    rd.onload = () => { try { const j = JSON.parse(rd.result); if (j.app !== "egg-business" || !Array.isArray(j.R)) throw 0; j.R.forEach(r => { const i = R.findIndex(x => x.id === r.id); if (i < 0) { R.push(r); PEND[r.id] = 1; } else if ((+r.u || 0) > (+R[i].u || 0)) { R[i] = r; PEND[r.id] = 1; } }); if (!S.setup && j.S) { S = Object.assign({}, S, j.S); } saveLocal(); queueSync(); toast(t("bkDone")); render(); } catch (err) { toast(t("bkBad")); } };
+    rd.readAsText(f);
+  };
+}
+/* the shell calls render() when the language changes */
+
+paintChrome(); render(); extras();
+</script>
+<script src="../gate.js"></script>
+</body>
+</html>
