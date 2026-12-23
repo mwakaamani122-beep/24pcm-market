@@ -58,7 +58,22 @@
       else m.textContent = r.net ? g("net") : g(r.bad);
     };
   }
+  /* Marketer link tracking: a link ending in ?ref=<marketer id> counts one open per visit and one visitor per phone. Never blocks the app. */
+  async function track(){
+    try {
+      const q = new URLSearchParams(location.search); let ref = (q.get("ref") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+      if (q.has("ref")) { try { q.delete("ref"); const s = q.toString(); history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash); } catch (e) { /* ignore */ } }
+      const S0 = lsGet("ref", null);
+      if (ref) lsSet("ref", { r: ref, t: Date.now() }); else if (S0 && S0.r && Date.now() - S0.t < 3 * 864e5) ref = S0.r;
+      if (!ref || sessionStorage.getItem("gr_" + SLUG)) return;
+      sessionStorage.setItem("gr_" + SLUG, "1");
+      let v = lsGet("vid", null); if (!v) { v = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); lsSet("vid", v); }
+      const base = FS_URL.replace(/\/apps\/$/, ""), id = ref + "__" + SLUG + "__" + v, nm = base.replace(/^https:\/\/firestore\.googleapis\.com\/v1\//, "") + "/hqClicks/" + id;
+      await fetch(base + ":commit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ writes: [{ update: { name: nm, fields: { ref: { stringValue: ref }, app: { stringValue: SLUG }, vid: { stringValue: v } } }, updateMask: { fieldPaths: ["ref", "app", "vid"] }, updateTransforms: [{ fieldPath: "opens", increment: { integerValue: "1" } }, { fieldPath: "last", setToServerValue: "REQUEST_TIME" }] }] }) });
+    } catch (e) { /* tracking must never break the app */ }
+  }
   async function run(){
+    track();
     const q = new URLSearchParams(location.search), qc = (q.get("code") || "").trim().toUpperCase();
     const d = await loadDoc("_free");
     ITEM = ((d && d.items) || []).find(i => String(i.url || "").includes("/free/" + SLUG + "/")) || null;
