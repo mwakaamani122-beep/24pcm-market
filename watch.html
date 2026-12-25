@@ -65,6 +65,8 @@ textarea{min-height:130px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 .cm{background:var(--card);border:1px solid #1a2548;border-radius:12px;padding:9px 11px;margin-top:8px}
 .cm b{font-size:13px}.cm small{color:var(--mu);font-size:11.5px;margin-left:6px}.cm p{margin:3px 0 0;font-size:14px;word-break:break-word}
 .cm button{float:right;background:none;border:0;color:#ff9aa5;font-size:12px}
+.av{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#1a1300;font-weight:800;align-items:center;justify-content:center;font-size:13px;vertical-align:middle}
+.av.big{width:54px;height:54px;font-size:24px;flex:0 0 auto}
 .pimg{display:block;width:calc(100% - 32px);margin:0 16px;border-radius:14px;border:1px solid #1a2548}
 </style>
 </head>
@@ -74,7 +76,7 @@ textarea{min-height:130px;font-family:ui-monospace,Menlo,monospace;font-size:13p
   <div class="sp"></div>
   <button class="ib on" id="inst" style="display:none">⬇ Install</button>
   <button class="ib" id="adm" style="display:none">⚙ Manage</button>
-  <button class="ib" id="lock" title="Admin">🔒</button>
+  <button class="ib" id="me">👤 Sign in</button>
 </header>
 <label class="search"><input id="q" type="search" placeholder="Search series" autocomplete="off"></label>
 <main id="app"></main>
@@ -95,7 +97,7 @@ let list=[],isAdmin=false,mine=ls.get("s_list",[]),prog=ls.get("s_prog",{}),qv="
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
 // ---- stats, likes, install ----
-let seen=ls.get("s_seen",{}),likes=ls.get("s_likes",[]),stats={};
+let seen=ls.get("s_seen",{}),likes=ls.get("s_likes",[]),fol=ls.get("s_fol",{}),stats={};
 const today=()=>new Date().toISOString().slice(0,10);
 function bump(id,f,n){try{setDoc(doc(db,"sstats",id),{[f]:increment(n)},{merge:true}).catch(()=>{})}catch(e){}}
 function countView(s,i){const k=s.id+"_"+i;if(seen[k]===today())return;seen[k]=today();ls.set("s_seen",seen);bump(s.id,"views",1);bump(k,"views",1)}
@@ -128,20 +130,46 @@ async function load(){
   catch(e){loaded=true;list=[];toast("Could not load series. Check your internet.")}
   draw();
 }
-let said="";
-onAuthStateChanged(auth,u=>{isAdmin=!!u&&String(u.email||"").toLowerCase()===ADMIN;$("#adm").style.display=isAdmin?"":"none";$("#lock").textContent=isAdmin?"🔓":"🔒";
-  if(u&&said!==u.email){said=u.email;toast(isAdmin?"Signed in as admin ✓ Tap Manage":"Signed in as "+u.email+". Only "+ADMIN+" can manage. Tap the lock to sign out and use that Gmail.")}
-  load()});
-$("#lock").onclick=async()=>{
-  if(auth.currentUser&&!isAdmin){await signOut(auth);said="";toast("Signed out. Tap the lock again and choose "+ADMIN);return}
-  try{if(isAdmin){await signOut(auth);said="";toast("Signed out")}else{toast("Opening Google sign-in…");const r=await signInWithPopup(auth,new GoogleAuthProvider());if(r&&r.user&&String(r.user.email).toLowerCase()===ADMIN){isAdmin=true;$("#adm").style.display="";$("#lock").textContent="🔓";load()}}}
-  catch(e){toast("Sign-in problem: "+(e.code||e.message||"unknown"))}};
+let fresh=false,ptimer=null;
+function persist(){ls.set("s_list",mine);ls.set("s_prog",prog);ls.set("s_likes",likes);ls.set("s_fol",fol);
+  const u=auth.currentUser;if(!u)return;clearTimeout(ptimer);
+  ptimer=setTimeout(()=>{setDoc(doc(db,"sprofiles",u.uid),{name:(u.displayName||String(u.email||"").split("@")[0]).slice(0,40),list:mine.slice(0,300),follow:fol,likes:likes.slice(0,300),prog,at:Date.now()}).catch(()=>{})},1200)}
+async function loadProfile(u){
+  try{const d=await getDoc(doc(db,"sprofiles",u.uid));
+    if(d.exists()){const x=d.data();mine=[...new Set([...(x.list||[]),...mine])];likes=[...new Set([...(x.likes||[]),...likes])];fol={...(x.follow||{}),...fol};
+      for(const k in(x.prog||{})){if(!prog[k]||(x.prog[k].t||0)>(prog[k].t||0))prog[k]=x.prog[k]}}
+    persist()}catch(e){}}
+async function signin(){fresh=true;try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){fresh=false;toast("Sign-in problem: "+(e.code||e.message||"unknown"))}}
+onAuthStateChanged(auth,async u=>{
+  isAdmin=!!u&&String(u.email||"").toLowerCase()===ADMIN;
+  $("#adm").style.display=isAdmin?"":"none";
+  $("#me").innerHTML=u?`<span class="av">${esc(String(u.displayName||u.email||"?")[0].toUpperCase())}</span>`:"👤 Sign in";
+  if(u)await loadProfile(u);
+  await load();
+  if(u&&fresh){fresh=false;if(isAdmin){toast("Welcome, admin");manage()}else toast("Welcome, "+String(u.displayName||u.email).split(/[ @]/)[0])}
+});
+$("#me").onclick=()=>profile();
+function profile(){
+  const u=auth.currentUser;
+  if(!u){open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Sign in</b></div><div class="det"><h2>Your 24PCM profile</h2><p style="color:#cfd8f5">Sign in with Google to keep your list, the series you follow and where you stopped, on any phone.</p><button class="btn p" id="gs">Sign in with Google</button></div>`);$("#bk").onclick=close_;$("#gs").onclick=()=>{close_();signin()};return}
+  const nm=u.displayName||String(u.email).split("@")[0],by=a=>a.map(id=>list.find(x=>x.id===id)).filter(Boolean);
+  const cont=list.filter(x=>prog[x.id]&&(x.eps||[]).length).sort((a,b)=>prog[b.id].t-prog[a.id].t);
+  const rows=row("Continue watching",cont,true)+row("My list",by(mine))+row("Following",by(Object.keys(fol)))+row("Liked",by(likes));
+  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">My profile</b></div>
+  <div class="det" style="display:flex;gap:12px;align-items:center"><span class="av big">${esc(nm[0].toUpperCase())}</span><div><h2 style="margin:0;font-size:20px">${esc(nm)}</h2><div class="note">${esc(u.email||"")}</div></div></div>
+  ${isAdmin?'<div class="adm"><b>Admin</b><div class="btns" style="margin-top:8px"><button class="btn p" id="gm">⚙ Manage series</button></div></div>':""}
+  ${rows||'<div class="empty">Nothing here yet. Tap ＋ My list, 🔔 Follow or ♡ Like on a series and it will show here.</div>'}
+  <div class="det"><button class="btn s" id="so">Sign out</button></div>`);
+  bind();$("#bk").onclick=close_;
+  if($("#gm"))$("#gm").onclick=manage;
+  $("#so").onclick=async()=>{await signOut(auth);mine=[];likes=[];fol={};prog={};["s_list","s_prog","s_likes","s_fol"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});close_();toast("Signed out")};
+}
 $("#adm").onclick=()=>manage();
 $("#q").oninput=e=>{qv=e.target.value.trim().toLowerCase();draw()};
 
 // ---- cards / rows ----
 function card(s,extra){const p=prog[s.id];const pc=p&&s.eps?Math.min(100,Math.round(((p.i+1)/s.eps.length)*100)):0;
-  return `<button class="cd" data-s="${esc(s.id)}"><div class="im" style="background-image:url('${esc(thumb(s))}')">${s.live===false?"<em>Draft</em>":`<em>${(s.eps||[]).length} ep</em>`}${extra&&pc?`<i style="width:${pc}%"></i>`:""}</div><b>${esc(s.title)}</b><span>${esc(s.cat||"Series")}</span></button>`}
+  return `<button class="cd" data-s="${esc(s.id)}"><div class="im" style="background-image:url('${esc(thumb(s))}')">${fol[s.id]!==undefined&&(s.eps||[]).length>fol[s.id]?'<em style="left:6px;right:auto;background:#d4a72c;color:#1a1300;font-weight:800">NEW</em>':""}${s.live===false?"<em>Draft</em>":`<em>${(s.eps||[]).length} ep</em>`}${extra&&pc?`<i style="width:${pc}%"></i>`:""}</div><b>${esc(s.title)}</b><span>${esc(s.cat||"Series")}</span></button>`}
 function row(t,a,extra){return a.length?`<h3 class="rt">${esc(t)}</h3><div class="row">${a.map(s=>card(s,extra)).join("")}</div>`:""}
 function draw(){
   const app=$("#app");
@@ -169,24 +197,26 @@ function close_(){const o=$("#ov");o.style.display="none";o.innerHTML="";documen
 history.scrollRestoration="manual";
 function detail(id){
   const s=list.find(x=>x.id===id);if(!s)return;const inl=mine.includes(id),p=prog[id];
+  if(fol[id]!==undefined&&fol[id]<(s.eps||[]).length){fol[id]=s.eps.length;persist()}
   open_(`<div class="top"><button class="ib" id="bk">← Back</button></div>
   <div class="pl" style="background:#0d1630 center/cover url('${esc(thumb(s))}')"></div>
   <div class="det"><h2>${esc(s.title)}</h2><div class="meta">${esc(s.cat||"Series")} · ${(s.eps||[]).length} episode${(s.eps||[]).length===1?"":"s"} <span id="st"></span></div>
   <p style="margin:0 0 12px;color:#cfd8f5">${esc(s.desc||"")}</p>
-  <div class="btns"><button class="btn p" id="pp">▶ ${p?"Continue":"Play"}</button><button class="btn s" id="ml">${inl?"✓ In my list":"＋ My list"}</button><button class="btn s" id="lk">${likes.includes(id)?"♥ Liked":"♡ Like"}</button><button class="btn s" id="sh">Share</button><button class="btn s" id="po">🖼 Share poster</button></div>
+  <div class="btns"><button class="btn p" id="pp">▶ ${p?"Continue":"Play"}</button><button class="btn s" id="ml">${inl?"✓ In my list":"＋ My list"}</button><button class="btn s" id="fw">${fol[id]!==undefined?"✓ Following":"🔔 Follow"}</button><button class="btn s" id="lk">${likes.includes(id)?"♥ Liked":"♡ Like"}</button><button class="btn s" id="sh">Share</button><button class="btn s" id="po">🖼 Share poster</button></div>
   ${(s.eps||[]).map((e,i)=>`<button class="ep ${p&&p.i===i?"cur":""}" data-e="${i}"><span class="n">${i+1}</span><span class="th" style="background-image:url('${esc(epThumb(s,e))}')"></span><span class="t"><b>${esc(e.t)}</b><span>${lab(e.u)}</span></span></button>`).join("")}</div>`);
   $("#bk").onclick=close_;
   $("#pp").onclick=()=>play(s,p?p.i:0);
-  $("#ml").onclick=()=>{mine=mine.includes(id)?mine.filter(x=>x!==id):[...mine,id];ls.set("s_list",mine);detail(id)};
+  $("#ml").onclick=()=>{mine=mine.includes(id)?mine.filter(x=>x!==id):[...mine,id];persist();detail(id)};
   const paint=x=>{const el=$("#st");if(el)el.textContent="· 👁 "+(x.views||0)+" · ❤ "+Math.max(0,x.likes||0)};
   getDoc(doc(db,"sstats",id)).then(d=>{const x=d.exists()?d.data():{};stats[id]=x;paint(x)}).catch(()=>{});
-  $("#lk").onclick=()=>{const was=likes.includes(id);likes=was?likes.filter(x=>x!==id):[...likes,id];ls.set("s_likes",likes);bump(id,"likes",was?-1:1);const x=stats[id]=stats[id]||{};x.likes=Math.max(0,(x.likes||0)+(was?-1:1));$("#lk").textContent=was?"♡ Like":"♥ Liked";paint(x)};
+  $("#lk").onclick=()=>{const was=likes.includes(id);likes=was?likes.filter(x=>x!==id):[...likes,id];persist();bump(id,"likes",was?-1:1);const x=stats[id]=stats[id]||{};x.likes=Math.max(0,(x.likes||0)+(was?-1:1));$("#lk").textContent=was?"♡ Like":"♥ Liked";paint(x)};
+  $("#fw").onclick=()=>{if(fol[id]!==undefined){delete fol[id];toast("Unfollowed")}else{fol[id]=(s.eps||[]).length;toast("Following. You will see NEW when an episode is added")}persist();detail(id)};
   $("#po").onclick=()=>poster(s);
   $("#sh").onclick=async()=>{const u=location.href.split("#")[0]+"#"+id,t=s.title+" – 24PCM Series";try{if(navigator.share)await navigator.share({title:t,text:t,url:u});else{await navigator.clipboard.writeText(u);toast("Link copied")}}catch(e){}};
   document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>play(s,+b.dataset.e));
 }
 function play(s,i){
-  const e=s.eps[i];if(!e)return;prog[s.id]={i,t:Date.now()};ls.set("s_prog",prog);
+  const e=s.eps[i];if(!e)return;prog[s.id]={i,t:Date.now()};persist();
   const y=ytId(e.u),d=driveId(e.u);let box;
   if(y)box=`<iframe src="https://www.youtube-nocookie.com/embed/${y}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&color=white&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
   else if(d)box=`<iframe src="https://drive.google.com/file/d/${d}/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
@@ -265,11 +295,12 @@ async function poster(s,from){
 // ---- admin ----
 function manage(){
   open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Manage series</b><button class="btn p" id="nw" style="padding:8px 14px">＋ New</button></div>
-  <div class="adm"><p class="note" style="margin:0">Tap a series to edit it. Draft series are only visible to you.</p>
+  <div class="adm"><p class="note" style="margin:0">Tap a series to edit it. Draft series are only visible to you.</p><p class="note" id="mem" style="margin:6px 0 0"></p>
   ${list.map(s=>`<div class="ai"><b>${esc(s.title)} ${s.live===false?'<span class="note">(draft)</span>':""}<br><span class="note" data-sv="${esc(s.id)}"></span></b><button class="ib" data-sh="${esc(s.id)}">Share</button><button class="ib" data-ed="${esc(s.id)}">Edit</button></div>`).join("")||'<p class="note">No series yet. Tap New.</p>'}</div>`);
   $("#bk").onclick=close_;$("#nw").onclick=()=>edit();
   document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>edit(b.dataset.ed));
   document.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>poster(list.find(x=>x.id===b.dataset.sh),"m"));
+  getDocs(collection(db,"sprofiles")).then(r=>{const e=$("#mem"),n=r.docs.length;if(e)e.textContent="👤 "+n+" signed-in viewer"+(n===1?"":"s")}).catch(()=>{});
   getDocs(collection(db,"sstats")).then(r=>{r.docs.forEach(d=>stats[d.id]=d.data());document.querySelectorAll("[data-sv]").forEach(el=>{const x=stats[el.dataset.sv]||{};el.textContent="👁 "+(x.views||0)+"  ❤ "+Math.max(0,x.likes||0)})}).catch(()=>{});
 }
 function edit(id){
