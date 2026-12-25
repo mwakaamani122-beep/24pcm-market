@@ -67,6 +67,9 @@ textarea{min-height:130px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 .cm button{float:right;background:none;border:0;color:#ff9aa5;font-size:12px}
 .av{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#1a1300;font-weight:800;align-items:center;justify-content:center;font-size:13px;vertical-align:middle}
 .av.big{width:54px;height:54px;font-size:24px;flex:0 0 auto}
+.sc{background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:10px}.sc p{margin:4px 0;font-size:13.5px}.sc a{color:var(--gold)}
+.pay{background:#0d1630;border:1px dashed var(--gold);border-radius:12px;padding:10px 12px;margin-top:12px}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0;color:var(--tx)}.chk input{width:auto;margin-top:3px}
 .pimg{display:block;width:calc(100% - 32px);margin:0 16px;border-radius:14px;border:1px solid #1a2548}
 </style>
 </head>
@@ -126,7 +129,7 @@ const epsText=s=>(s.eps||[]).map(e=>e.t+" | "+e.u).join("\n");
 
 // ---- data ----
 async function load(){
-  try{const r=await getDocs(collection(db,"series"));const cd=r.docs.find(d=>d.id==="_cfg");scfg=cd?cd.data():{};list=r.docs.filter(d=>d.id!=="_cfg").map(d=>({id:d.id,...d.data()})).filter(s=>isAdmin||s.live!==false).sort((a,b)=>(b.at||0)-(a.at||0));loaded=true}
+  try{const r=await getDocs(collection(db,"series"));const cd=r.docs.find(d=>d.id==="_cfg");scfg=cd?cd.data():{};list=r.docs.filter(d=>d.id!=="_cfg").map(d=>({id:d.id,...d.data()})).filter(s=>isAdmin||(s.live!==false&&!(s.until>0&&s.until<Date.now()))).sort((a,b)=>(b.at||0)-(a.at||0));loaded=true}
   catch(e){loaded=true;list=[];toast("Could not load series. Check your internet.")}
   draw();
 }
@@ -159,8 +162,9 @@ function profile(){
   <div class="det" style="display:flex;gap:12px;align-items:center"><span class="av big">${esc(nm[0].toUpperCase())}</span><div><h2 style="margin:0;font-size:20px">${esc(nm)}</h2><div class="note">${esc(u.email||"")}</div></div></div>
   ${isAdmin?'<div class="adm"><b>Admin</b><div class="btns" style="margin-top:8px"><button class="btn p" id="gm">⚙ Manage series</button></div></div>':""}
   ${rows||'<div class="empty">Nothing here yet. Tap ＋ My list, 🔔 Follow or ♡ Like on a series and it will show here.</div>'}
+  <div class="det"><button class="btn p" id="sb">➕ Submit your series</button></div><div class="det" id="mysub"></div>
   <div class="det"><button class="btn s" id="so">Sign out</button></div>`);
-  bind();$("#bk").onclick=close_;
+  bind();$("#bk").onclick=close_;$("#sb").onclick=()=>submitForm();loadMine(u);
   if($("#gm"))$("#gm").onclick=manage;
   $("#so").onclick=async()=>{await signOut(auth);mine=[];likes=[];fol={};prog={};["s_list","s_prog","s_likes","s_fol"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});close_();toast("Signed out")};
 }
@@ -176,7 +180,7 @@ function draw(){
   if(!loaded){app.innerHTML='<div class="empty">Loading…</div>';return}
   if(!list.length){app.innerHTML='<div class="empty"><b style="color:#fff;font-size:17px">Series are coming soon 🎬</b><br>New AI video series will appear here. Come back soon.</div>';return}
   if(qv){const r=list.filter(s=>(s.title+" "+(s.cat||"")+" "+(s.desc||"")).toLowerCase().includes(qv));app.innerHTML=r.length?`<h3 class="rt">Results</h3><div class="grid">${r.map(s=>card(s)).join("")}</div>`:'<div class="empty">No series found.</div>';bind();return}
-  const f=list.find(s=>s.featured)||list[0],p=prog[f.id];
+  const f=list.find(s=>s.featured)||list.find(s=>s.featUntil>Date.now())||list[0],p=prog[f.id];
   let h=`<div class="hero" style="background-image:url('${esc(thumb(f))}')"><div class="in"><span class="tag">${esc(f.cat||"SERIES")}</span><h2>${esc(f.title)}</h2><p>${esc(f.desc||"")}</p><div class="btns"><button class="btn p" data-play="${esc(f.id)}">▶ ${p?"Continue":"Play"}</button><button class="btn s" data-s="${esc(f.id)}">ℹ Episodes</button></div></div></div>`;
   const cont=list.filter(s=>prog[s.id]&&(s.eps||[]).length).sort((a,b)=>prog[b.id].t-prog[a.id].t);
   h+=row("Continue watching",cont,true);
@@ -184,7 +188,9 @@ function draw(){
   h+=row("New",list.slice(0,8));
   const cats=[...new Set(list.map(s=>s.cat).filter(Boolean))];
   cats.forEach(c=>h+=row(c,list.filter(s=>s.cat===c)));
+  h+=`<div class="adm"><b>Have your own series?</b><p class="note" style="margin:4px 0 8px">Get it listed here and let our viewers watch it. It also sends people to your own channel.</p><button class="btn p" id="gsub">Get your series listed</button></div>`;
   app.innerHTML=h;bind();
+  if($("#gsub"))$("#gsub").onclick=()=>auth.currentUser?submitForm():profile();
 }
 function bind(){
   document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>detail(b.dataset.s));
@@ -235,6 +241,99 @@ function play(s,i){
 }
 
 function ytUrl(){const u=String(scfg.yt||"").trim();if(!/^https:\/\/(www\.|m\.)?youtube\.com\//i.test(u))return"";return u+(u.includes("?")?"&":"?")+"sub_confirmation=1"}
+
+// ---- creators: submit, pay, approve ----
+function PR(){return{p30:+scfg.p30||200,pOnce:+scfg.pOnce||1000,pFeat:+scfg.pFeat||500,dFeat:+scfg.dFeat||7,pochi:scfg.pochi||"0740185347",pname:scfg.pname||"Amani Mwaka"}}
+const kes=n=>"KES "+Number(n||0).toLocaleString("en-US");
+const fdate=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const CODE=/^[A-Z0-9]{10}$/;
+function ping(m){try{fetch("https://ntfy.sh/pcm-tasks-8b7b169a84e5ad690bb7",{method:"POST",mode:"no-cors",body:m})}catch(e){}}
+async function sendSub(d,label){
+  try{await setDoc(doc(db,"ssubs",d.code),d);ping("24PCM Series: new "+label+" from "+d.name+" ("+kes(d.amount)+")");toast("Sent ✓ Waiting for approval");profile()}
+  catch(e){toast("Could not send. That M-Pesa code may already be used, or check your internet.")}}
+function payBox(P,amt){return `<div class="pay"><b>Pay ${kes(amt)}</b><br>Send by M-Pesa to <b>Pochi la Biashara ${esc(P.pochi)}</b> (${esc(P.pname)}). Then type the M-Pesa code from the message below.</div>
+  <label>M-Pesa code (10 letters and numbers, like SLK1ABC234)</label><input id="f_code" maxlength="10" autocapitalize="characters" placeholder="SLK1ABC234">`}
+function submitForm(){
+  const u=auth.currentUser;if(!u)return profile();const P=PR();
+  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Submit your series</b></div>
+  <div class="adm"><p class="note" style="margin:0">Your videos stay on your own YouTube or Google Drive. We list them in the app. 24PCM checks your payment, then approves it.</p>
+  <label>Series title</label><input id="f_t" maxlength="80">
+  <label>Category (for example Drama, Comedy, Faith, Learning)</label><input id="f_c" maxlength="30">
+  <label>Short description</label><textarea id="f_d" style="min-height:80px;font-family:inherit;font-size:15px" maxlength="400"></textarea>
+  <label>Cover picture link (optional)</label><input id="f_v" placeholder="https://...">
+  <label>Episodes: one line each, like  Episode 1 | https://youtu.be/xxxx</label><textarea id="f_e" placeholder="Episode 1 | https://youtu.be/xxxxxxxxxxx"></textarea>
+  <p class="note">YouTube or Google Drive links. For Drive, set sharing to <b>Anyone with the link</b> (Viewer).</p>
+  <label>Your WhatsApp number</label><input id="f_p" type="tel" maxlength="20" placeholder="07..">
+  <label>How long should it stay listed?</label>
+  <label class="chk"><input type="radio" name="pl" value="d30" checked><span><b>30 days</b> · ${kes(P.p30)}<br><span class="note">Renew later when it ends.</span></span></label>
+  <label class="chk"><input type="radio" name="pl" value="once"><span><b>Pay once, stays listed</b> · ${kes(P.pOnce)}<br><span class="note">No monthly payment.</span></span></label>
+  <label class="chk"><input type="checkbox" id="f_f"><span><b>Add the big Featured banner for ${P.dFeat} days</b> · + ${kes(P.pFeat)}</span></label>
+  <label class="chk"><input type="checkbox" id="f_o"><span>I own these videos or I have permission to share them.</span></label>
+  <div id="payb"></div>
+  <div class="btns" style="margin-top:14px"><button class="btn p" id="sv">Send for approval</button></div></div>`);
+  $("#bk").onclick=profile;
+  const amt=()=>(document.querySelector('input[name=pl]:checked').value==="d30"?P.p30:P.pOnce)+($("#f_f").checked?P.pFeat:0);
+  const paint=()=>{const v=($("#f_code")||{}).value||"";$("#payb").innerHTML=payBox(P,amt());$("#f_code").value=v};
+  document.querySelectorAll('input[name=pl]').forEach(r=>r.onchange=paint);$("#f_f").onchange=paint;paint();
+  $("#sv").onclick=()=>{
+    const title=$("#f_t").value.trim(),eps=parseEps($("#f_e").value),code=$("#f_code").value.trim().toUpperCase(),phone=$("#f_p").value.trim();
+    if(!title)return toast("Add a title");if(!eps.length)return toast("Add at least one episode link");if(phone.length<9)return toast("Add your WhatsApp number");
+    if(!$("#f_o").checked)return toast("Please confirm you own the videos or have permission");
+    if(!CODE.test(code))return toast("Type the 10-character M-Pesa code");
+    sendSub({uid:u.uid,name:String(u.displayName||u.email||"").slice(0,40),phone,type:"new",title,cat:$("#f_c").value.trim().slice(0,30),desc:$("#f_d").value.trim().slice(0,400),cover:$("#f_v").value.trim().slice(0,500),eps:eps.slice(0,60),plan:document.querySelector('input[name=pl]:checked').value,feat:$("#f_f").checked,amount:amt(),code,own:true,sid:"",status:"pending",at:Date.now()},"series");
+  };
+}
+function renewForm(x){
+  const u=auth.currentUser;if(!u)return;const P=PR();
+  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Renew 30 days</b></div><div class="adm"><b>${esc(x.title)}</b><p class="note">Renewing adds 30 more days to your series.</p>${payBox(P,P.p30)}<div class="btns" style="margin-top:14px"><button class="btn p" id="sv">Send for approval</button></div></div>`);
+  $("#bk").onclick=profile;
+  $("#sv").onclick=()=>{const code=$("#f_code").value.trim().toUpperCase();if(!CODE.test(code))return toast("Type the 10-character M-Pesa code");
+    sendSub({uid:u.uid,name:String(u.displayName||u.email||"").slice(0,40),phone:x.phone||"",type:"renew",title:x.title,cat:"",desc:"",cover:"",eps:[],plan:"d30",feat:false,amount:P.p30,code,own:true,sid:x.sid,status:"pending",at:Date.now()},"renewal")};
+}
+async function loadMine(u){
+  const box=$("#mysub");if(!box)return;
+  try{const r=await getDocs(query(collection(db,"ssubs"),where("uid","==",u.uid)));
+    const a=r.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.uid===u.uid).sort((x,y)=>y.at-x.at);
+    if(!a.length){box.innerHTML="";return}
+    const info={};await Promise.all(a.filter(x=>x.status==="approved"&&x.sid).map(async x=>{try{const d=await getDoc(doc(db,"series",x.sid));if(d.exists())info[x.sid]=d.data()}catch(e){}}));
+    const now=Date.now();
+    box.innerHTML='<h3 class="rt" style="margin:6px 0 4px">My submissions</h3>'+a.map(x=>{
+      const sr=info[x.sid];let st="",btn="";
+      if(x.status==="pending")st="⏳ Waiting for approval";
+      else if(x.status==="rejected")st="❌ Not approved"+(x.note?": "+esc(x.note):"");
+      else if(x.type==="renew")st="✅ Renewed";
+      else if(sr&&sr.until>0){if(sr.until<now){st="⚠ Ended on "+fdate(sr.until);btn=1}else{st="✅ Live until "+fdate(sr.until);if(sr.until-now<7*864e5)btn=1}}
+      else st="✅ Live";
+      return `<div class="sc"><b>${x.type==="renew"?"Renewal: ":""}${esc(x.title)}</b><p>${st} · ${kes(x.amount)}</p>${btn&&x.type==="new"?`<button class="btn s" data-rn="${esc(x.id)}">Renew 30 days</button>`:""}</div>`}).join("");
+    box.querySelectorAll("[data-rn]").forEach(b=>b.onclick=()=>renewForm(a.find(x=>x.id===b.dataset.rn)));
+  }catch(e){console.error("mine:",e&&e.message);box.innerHTML=""}}
+let subsAll=[];
+function subCard(x){return `<div class="sc"><b>${x.type==="renew"?"Renewal: ":""}${esc(x.title)}</b> <small class="note">${fdate(x.at)}</small>
+  <p>${esc(x.name)} · ${esc(x.phone||"")} · <b>${kes(x.amount)}</b> · ${x.plan==="d30"?"30 days":"pay once"}${x.feat?" + featured banner":""}<br>M-Pesa code: <b>${esc(x.code)}</b>${x.own?" · ✓ says they own it":""}</p>
+  ${x.type==="new"?`<p class="note">${esc(x.cat||"")} · ${(x.eps||[]).length} episodes: ${(x.eps||[]).slice(0,8).map((e,i)=>`<a href="${esc(e.u)}" target="_blank" rel="noopener">${i+1}</a>`).join(" ")}</p><p class="note">${esc(x.desc||"")}</p>`:`<p class="note">Adds 30 days to this series.</p>`}
+  <div class="btns" style="margin-top:8px"><button class="btn p" data-ap="${esc(x.id)}">Approve</button><button class="btn d" data-rj="${esc(x.id)}">Reject</button></div></div>`}
+async function loadSubs(){
+  const box=$("#subs");if(!box)return;
+  try{const r=await getDocs(collection(db,"ssubs"));subsAll=r.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>y.at-x.at);
+    const pend=subsAll.filter(x=>x.status==="pending"),done=subsAll.filter(x=>x.status==="approved"),sum=done.reduce((t,x)=>t+(+x.amount||0),0);
+    box.innerHTML=`<p class="note" style="margin:0 0 4px"><b>💰 Income from creators:</b> ${kes(sum)} from ${done.length} approved · <b>Waiting: ${pend.length}</b></p>`+pend.map(subCard).join("");
+    box.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>approveSub(subsAll.find(x=>x.id===b.dataset.ap)));
+    box.querySelectorAll("[data-rj]").forEach(b=>b.onclick=()=>rejectSub(subsAll.find(x=>x.id===b.dataset.rj)));
+  }catch(e){box.innerHTML='<p class="note">Could not load submissions.</p>'}}
+async function approveSub(x){
+  if(!x)return;const now=Date.now(),P=PR();let sid=x.sid;
+  try{
+    if(x.type==="renew"){const sr=list.find(z=>z.id===x.sid);if(!sr)return toast("That series was not found");
+      await setDoc(doc(db,"series",x.sid),{...strip(sr),live:true,until:Math.max(now,sr.until||0)+30*864e5})}
+    else{sid="s"+now.toString(36);
+      await setDoc(doc(db,"series",sid),{title:x.title,cat:x.cat||"",desc:x.desc||"",cover:x.cover||"",eps:x.eps||[],featured:false,live:true,at:now,by:x.uid,byName:x.name||"",until:x.plan==="d30"?now+30*864e5:0,featUntil:x.feat?now+P.dFeat*864e5:0})}
+    await setDoc(doc(db,"ssubs",x.id),{status:"approved",sid,doneAt:now},{merge:true});
+    toast("Approved ✓");await load();manage();
+  }catch(e){toast("Could not approve. Check the rules in Firebase.")}}
+async function rejectSub(x){
+  if(!x)return;const note=prompt("Reason for the creator (short). They will see it.");if(note===null)return;
+  try{await setDoc(doc(db,"ssubs",x.id),{status:"rejected",note:String(note).slice(0,200),doneAt:Date.now()},{merge:true});toast("Rejected");loadSubs()}
+  catch(e){toast("Could not save")}}
 
 // ---- comments ----
 function ago(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return"now";if(m<60)return m+" min";const h=Math.floor(m/60);if(h<24)return h+" h";return Math.floor(h/24)+" d"}
@@ -297,12 +396,23 @@ async function poster(s,from){
 // ---- admin ----
 function manage(){
   open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Manage series</b><button class="btn p" id="nw" style="padding:8px 14px">＋ New</button></div>
+  <div class="adm"><div id="subs"><p class="note">Loading submissions…</p></div></div>
   <div class="adm"><p class="note" style="margin:0">Tap a series to edit it. Draft series are only visible to you.</p><p class="note" id="mem" style="margin:6px 0 0"></p>
   <label>Your YouTube channel link (for the Subscribe button)</label><input id="ytl" value="${esc(scfg.yt||"")}" placeholder="https://www.youtube.com/@yourchannel"><button class="btn s" id="yts" style="margin-top:6px">Save channel link</button>
-  ${list.map(s=>`<div class="ai"><b>${esc(s.title)} ${s.live===false?'<span class="note">(draft)</span>':""}<br><span class="note" data-sv="${esc(s.id)}"></span></b><button class="ib" data-sh="${esc(s.id)}">Share</button><button class="ib" data-ed="${esc(s.id)}">Edit</button></div>`).join("")||'<p class="note">No series yet. Tap New.</p>'}</div>`);
+  <label>Prices for creators (KES)</label>
+  <div class="ai"><b class="note">30 days</b><input id="pr1" type="number" value="${PR().p30}" style="width:110px"></div>
+  <div class="ai"><b class="note">Pay once</b><input id="pr2" type="number" value="${PR().pOnce}" style="width:110px"></div>
+  <div class="ai"><b class="note">Featured banner</b><input id="pr3" type="number" value="${PR().pFeat}" style="width:110px"></div>
+  <div class="ai"><b class="note">Featured days</b><input id="pr4" type="number" value="${PR().dFeat}" style="width:110px"></div>
+  <div class="ai"><b class="note">Pochi number</b><input id="pr5" value="${esc(PR().pochi)}" style="width:150px"></div>
+  <div class="ai"><b class="note">Pochi name</b><input id="pr6" value="${esc(PR().pname)}" style="width:150px"></div>
+  <button class="btn s" id="prs" style="margin-top:6px">Save prices</button>
+  ${list.map(s=>`<div class="ai"><b>${esc(s.title)} ${s.live===false?'<span class="note">(draft)</span>':""}${s.until>0&&s.until<Date.now()?'<span class="note">(ended)</span>':""}<br><span class="note" data-sv="${esc(s.id)}"></span></b><button class="ib" data-sh="${esc(s.id)}">Share</button><button class="ib" data-ed="${esc(s.id)}">Edit</button></div>`).join("")||'<p class="note">No series yet. Tap New.</p>'}</div>`);
   $("#bk").onclick=close_;$("#nw").onclick=()=>edit();
   document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>edit(b.dataset.ed));
-  $("#yts").onclick=async()=>{const v=$("#ytl").value.trim();if(v&&!/^https:\/\/(www\.|m\.)?youtube\.com\//i.test(v))return toast("Paste your full YouTube channel link, starting with https://www.youtube.com/");try{await setDoc(doc(db,"series","_cfg"),{yt:v});scfg.yt=v;toast("Saved ✓")}catch(e){toast("Not saved")}};
+  $("#yts").onclick=async()=>{const v=$("#ytl").value.trim();if(v&&!/^https:\/\/(www\.|m\.)?youtube\.com\//i.test(v))return toast("Paste your full YouTube channel link, starting with https://www.youtube.com/");try{await setDoc(doc(db,"series","_cfg"),{yt:v},{merge:true});scfg.yt=v;toast("Saved ✓")}catch(e){toast("Not saved")}};
+  $("#prs").onclick=async()=>{const d={p30:Math.max(0,+$("#pr1").value||0),pOnce:Math.max(0,+$("#pr2").value||0),pFeat:Math.max(0,+$("#pr3").value||0),dFeat:Math.max(1,+$("#pr4").value||7),pochi:$("#pr5").value.trim(),pname:$("#pr6").value.trim()};try{await setDoc(doc(db,"series","_cfg"),d,{merge:true});Object.assign(scfg,d);toast("Prices saved ✓")}catch(e){toast("Not saved")}};
+  loadSubs();
   document.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>poster(list.find(x=>x.id===b.dataset.sh),"m"));
   getDocs(collection(db,"sprofiles")).then(r=>{const e=$("#mem"),n=r.docs.length;if(e)e.textContent="👤 "+n+" signed-in viewer"+(n===1?"":"s")}).catch(()=>{});
   getDocs(collection(db,"sstats")).then(r=>{r.docs.forEach(d=>stats[d.id]=d.data());document.querySelectorAll("[data-sv]").forEach(el=>{const x=stats[el.dataset.sv]||{};el.textContent="👁 "+(x.views||0)+"  ❤ "+Math.max(0,x.likes||0)})}).catch(()=>{});
