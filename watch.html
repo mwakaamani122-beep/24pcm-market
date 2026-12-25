@@ -97,7 +97,7 @@ let list=[],isAdmin=false,mine=ls.get("s_list",[]),prog=ls.get("s_prog",{}),qv="
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 
 // ---- stats, likes, install ----
-let seen=ls.get("s_seen",{}),likes=ls.get("s_likes",[]),fol=ls.get("s_fol",{}),stats={};
+let seen=ls.get("s_seen",{}),likes=ls.get("s_likes",[]),fol=ls.get("s_fol",{}),stats={},scfg={};
 const today=()=>new Date().toISOString().slice(0,10);
 function bump(id,f,n){try{setDoc(doc(db,"sstats",id),{[f]:increment(n)},{merge:true}).catch(()=>{})}catch(e){}}
 function countView(s,i){const k=s.id+"_"+i;if(seen[k]===today())return;seen[k]=today();ls.set("s_seen",seen);bump(s.id,"views",1);bump(k,"views",1)}
@@ -126,7 +126,7 @@ const epsText=s=>(s.eps||[]).map(e=>e.t+" | "+e.u).join("\n");
 
 // ---- data ----
 async function load(){
-  try{const r=await getDocs(collection(db,"series"));list=r.docs.map(d=>({id:d.id,...d.data()})).filter(s=>isAdmin||s.live!==false).sort((a,b)=>(b.at||0)-(a.at||0));loaded=true}
+  try{const r=await getDocs(collection(db,"series"));const cd=r.docs.find(d=>d.id==="_cfg");scfg=cd?cd.data():{};list=r.docs.filter(d=>d.id!=="_cfg").map(d=>({id:d.id,...d.data()})).filter(s=>isAdmin||s.live!==false).sort((a,b)=>(b.at||0)-(a.at||0));loaded=true}
   catch(e){loaded=true;list=[];toast("Could not load series. Check your internet.")}
   draw();
 }
@@ -202,7 +202,7 @@ function detail(id){
   <div class="pl" style="background:#0d1630 center/cover url('${esc(thumb(s))}')"></div>
   <div class="det"><h2>${esc(s.title)}</h2><div class="meta">${esc(s.cat||"Series")} · ${(s.eps||[]).length} episode${(s.eps||[]).length===1?"":"s"} <span id="st"></span></div>
   <p style="margin:0 0 12px;color:#cfd8f5">${esc(s.desc||"")}</p>
-  <div class="btns"><button class="btn p" id="pp">▶ ${p?"Continue":"Play"}</button><button class="btn s" id="ml">${inl?"✓ In my list":"＋ My list"}</button><button class="btn s" id="fw">${fol[id]!==undefined?"✓ Following":"🔔 Follow"}</button><button class="btn s" id="lk">${likes.includes(id)?"♥ Liked":"♡ Like"}</button><button class="btn s" id="sh">Share</button><button class="btn s" id="po">🖼 Share poster</button></div>
+  <div class="btns"><button class="btn p" id="pp">▶ ${p?"Continue":"Play"}</button><button class="btn s" id="ml">${inl?"✓ In my list":"＋ My list"}</button><button class="btn s" id="fw">${fol[id]!==undefined?"✓ Following":"🔔 Follow"}</button>${ytUrl()?`<a class="btn s" id="yt" style="text-decoration:none;display:inline-block" href="${esc(ytUrl())}" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>`:""}<button class="btn s" id="lk">${likes.includes(id)?"♥ Liked":"♡ Like"}</button><button class="btn s" id="sh">Share</button><button class="btn s" id="po">🖼 Share poster</button></div>
   ${(s.eps||[]).map((e,i)=>`<button class="ep ${p&&p.i===i?"cur":""}" data-e="${i}"><span class="n">${i+1}</span><span class="th" style="background-image:url('${esc(epThumb(s,e))}')"></span><span class="t"><b>${esc(e.t)}</b><span>${lab(e.u)}</span></span></button>`).join("")}</div>`);
   $("#bk").onclick=close_;
   $("#pp").onclick=()=>play(s,p?p.i:0);
@@ -210,7 +210,7 @@ function detail(id){
   const paint=x=>{const el=$("#st");if(el)el.textContent="· 👁 "+(x.views||0)+" · ❤ "+Math.max(0,x.likes||0)};
   getDoc(doc(db,"sstats",id)).then(d=>{const x=d.exists()?d.data():{};stats[id]=x;paint(x)}).catch(()=>{});
   $("#lk").onclick=()=>{const was=likes.includes(id);likes=was?likes.filter(x=>x!==id):[...likes,id];persist();bump(id,"likes",was?-1:1);const x=stats[id]=stats[id]||{};x.likes=Math.max(0,(x.likes||0)+(was?-1:1));$("#lk").textContent=was?"♡ Like":"♥ Liked";paint(x)};
-  $("#fw").onclick=()=>{if(fol[id]!==undefined){delete fol[id];toast("Unfollowed")}else{fol[id]=(s.eps||[]).length;toast("Following. You will see NEW when an episode is added")}persist();detail(id)};
+  $("#fw").onclick=()=>{if(fol[id]!==undefined){delete fol[id];toast("Unfollowed")}else{fol[id]=(s.eps||[]).length;toast("Following this series here. To also get new videos on YouTube, tap Subscribe on YouTube.")}persist();detail(id)};
   $("#po").onclick=()=>poster(s);
   $("#sh").onclick=async()=>{const u=location.href.split("#")[0]+"#"+id,t=s.title+" – 24PCM Series";try{if(navigator.share)await navigator.share({title:t,text:t,url:u});else{await navigator.clipboard.writeText(u);toast("Link copied")}}catch(e){}};
   document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>play(s,+b.dataset.e));
@@ -233,6 +233,8 @@ function play(s,i){
   $("#bk").onclick=()=>detail(s.id);$("#al").onclick=()=>detail(s.id);
   if($("#nx"))$("#nx").onclick=()=>play(s,i+1);if($("#pv"))$("#pv").onclick=()=>play(s,i-1);
 }
+
+function ytUrl(){const u=String(scfg.yt||"").trim();if(!/^https:\/\/(www\.|m\.)?youtube\.com\//i.test(u))return"";return u+(u.includes("?")?"&":"?")+"sub_confirmation=1"}
 
 // ---- comments ----
 function ago(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return"now";if(m<60)return m+" min";const h=Math.floor(m/60);if(h<24)return h+" h";return Math.floor(h/24)+" d"}
@@ -296,9 +298,11 @@ async function poster(s,from){
 function manage(){
   open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Manage series</b><button class="btn p" id="nw" style="padding:8px 14px">＋ New</button></div>
   <div class="adm"><p class="note" style="margin:0">Tap a series to edit it. Draft series are only visible to you.</p><p class="note" id="mem" style="margin:6px 0 0"></p>
+  <label>Your YouTube channel link (for the Subscribe button)</label><input id="ytl" value="${esc(scfg.yt||"")}" placeholder="https://www.youtube.com/@yourchannel"><button class="btn s" id="yts" style="margin-top:6px">Save channel link</button>
   ${list.map(s=>`<div class="ai"><b>${esc(s.title)} ${s.live===false?'<span class="note">(draft)</span>':""}<br><span class="note" data-sv="${esc(s.id)}"></span></b><button class="ib" data-sh="${esc(s.id)}">Share</button><button class="ib" data-ed="${esc(s.id)}">Edit</button></div>`).join("")||'<p class="note">No series yet. Tap New.</p>'}</div>`);
   $("#bk").onclick=close_;$("#nw").onclick=()=>edit();
   document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>edit(b.dataset.ed));
+  $("#yts").onclick=async()=>{const v=$("#ytl").value.trim();if(v&&!/^https:\/\/(www\.|m\.)?youtube\.com\//i.test(v))return toast("Paste your full YouTube channel link, starting with https://www.youtube.com/");try{await setDoc(doc(db,"series","_cfg"),{yt:v});scfg.yt=v;toast("Saved ✓")}catch(e){toast("Not saved")}};
   document.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>poster(list.find(x=>x.id===b.dataset.sh),"m"));
   getDocs(collection(db,"sprofiles")).then(r=>{const e=$("#mem"),n=r.docs.length;if(e)e.textContent="👤 "+n+" signed-in viewer"+(n===1?"":"s")}).catch(()=>{});
   getDocs(collection(db,"sstats")).then(r=>{r.docs.forEach(d=>stats[d.id]=d.data());document.querySelectorAll("[data-sv]").forEach(el=>{const x=stats[el.dataset.sv]||{};el.textContent="👁 "+(x.views||0)+"  ❤ "+Math.max(0,x.likes||0)})}).catch(()=>{});
