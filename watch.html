@@ -70,6 +70,17 @@ textarea{min-height:130px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 .sc{background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin-top:10px}.sc p{margin:4px 0;font-size:13.5px}.sc a{color:var(--gold)}
 .pay{background:#0d1630;border:1px dashed var(--gold);border-radius:12px;padding:10px 12px;margin-top:12px}
 .chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0;color:var(--tx)}.chk input{width:auto;margin-top:3px}
+.cd.tall{width:128px}.cd.tall .im{height:210px}.grid .cd.tall .im{height:210px}
+.pl.tall{aspect-ratio:9/16;width:auto;height:74vh;max-width:calc(100% - 32px);margin:0 auto}
+.rh{display:flex;align-items:center;justify-content:space-between;padding-right:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 0;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.ch{flex:0 0 auto;background:#15203c;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px}.ch.on{background:var(--gold);color:#1a1300;border-color:var(--gold);font-weight:700}
+.lc{display:flex;gap:12px;width:calc(100% - 32px);margin:0 16px 10px;background:var(--card);border:1px solid #1a2548;border-radius:14px;padding:8px;text-align:left}
+.lim{flex:0 0 auto;width:112px;height:78px;border-radius:10px;background:#0d1630 center/cover}.lim.tall{width:72px;height:124px}
+.lt{display:flex;flex-direction:column;gap:3px;min-width:0}.lt b{font-size:15px}.ld{color:#cfd8f5;font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mi{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:8px 16px 0;background:var(--card);border:1px solid #1a2548;border-radius:14px;padding:13px 14px;text-align:left;font-size:15px}
+.mi span{width:26px;text-align:center}.mi b{flex:1;font-weight:600}.mi em{font-style:normal;color:var(--gold);font-weight:700}.mi i{color:var(--mu);font-style:normal;font-size:20px}
+.ft{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid #d4a72c55;color:var(--gold);white-space:nowrap}.ft.ok{background:#1d3b2a;color:#7ee2a8;border-color:#2c6b48}
 .pimg{display:block;width:calc(100% - 32px);margin:0 16px;border-radius:14px;border:1px solid #1a2548}
 </style>
 </head>
@@ -120,6 +131,7 @@ if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWor
 // ---- links ----
 function ytId(u){const m=String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/);return m?m[1]:""}
 function driveId(u){const m=String(u).match(/drive\.google\.com\/file\/d\/([\w-]+)/);return m?m[1]:""}
+function isTall(s,e){if(s.fmt==="tall")return true;if(s.fmt==="wide")return false;return /youtube\.com\/shorts\//i.test(String((e||(s.eps||[])[0]||{}).u||""))}
 function lab(u){return(ytId(u)||driveId(u))?"Tap to watch":"Opens on "+site(u)}
 function site(u){if(ytId(u))return"YouTube";if(driveId(u))return"Google Drive";if(/facebook\.com|fb\.watch/i.test(u))return"Facebook";if(/tiktok\.com/i.test(u))return"TikTok";return"the website"}
 function thumb(s){if(s.cover)return s.cover;const e=(s.eps||[])[0];const id=e&&ytId(e.u);return id?`https://i.ytimg.com/vi/${id}/hqdefault.jpg`:""}
@@ -152,47 +164,80 @@ onAuthStateChanged(auth,async u=>{
   if(u&&fresh){fresh=false;if(isAdmin){toast("Welcome, admin");manage()}else toast("Welcome, "+String(u.displayName||u.email).split(/[ @]/)[0])}
 });
 $("#me").onclick=()=>profile();
+const FEATS=[
+ {t:"Submit your series",s:"Available",ok:1,d:"Put your own series in front of our viewers. Posting is free. You must own the videos and link to your own channel. We can remove a series that breaks the rules.",a:()=>submitForm(),b:"Submit a series"},
+ {t:"Featured banner",s:"Premium",ok:1,d:"Your series on the big banner at the top for a few days. This is a paid extra when you submit.",a:()=>submitForm(),b:"Open the submit form"},
+ {t:"Creator page",s:"Coming soon · Level 2",d:"A page with your photo and links to your YouTube, Facebook and TikTok."},
+ {t:"Views and likes",s:"Coming soon · Level 2",d:"See views, likes and followers for each of your episodes."},
+ {t:"Verified badge ✔",s:"Coming soon · Level 3 or Premium",d:"A tick next to your name so viewers trust your series."},
+ {t:"Scheduled episodes",s:"Coming soon · Level 3",d:"Choose the day and time a new episode appears, and tell your followers."},
+ {t:"Pinned comment",s:"Coming soon · Level 3",d:"Pin one comment at the top of your episode."},
+ {t:"Earning program",s:"Coming soon · Level 4",d:"Earn from your views once you reach the level."}];
+const byIds=a=>a.map(id=>list.find(x=>x.id===id)).filter(Boolean);
+const contList=()=>list.filter(x=>prog[x.id]&&(x.eps||[]).length).sort((a,b)=>prog[b.id].t-prog[a.id].t);
 function profile(){
   const u=auth.currentUser;
   if(!u){open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Sign in</b></div><div class="det"><h2>Your 24PCM profile</h2><p style="color:#cfd8f5">Sign in with Google to keep your list, the series you follow and where you stopped, on any phone.</p><button class="btn p" id="gs">Sign in with Google</button></div>`);$("#bk").onclick=close_;$("#gs").onclick=()=>{close_();signin()};return}
-  const nm=u.displayName||String(u.email).split("@")[0],by=a=>a.map(id=>list.find(x=>x.id===id)).filter(Boolean);
-  const cont=list.filter(x=>prog[x.id]&&(x.eps||[]).length).sort((a,b)=>prog[b.id].t-prog[a.id].t);
-  const rows=row("Continue watching",cont,true)+row("My list",by(mine))+row("Following",by(Object.keys(fol)))+row("Liked",by(likes));
+  const nm=u.displayName||String(u.email).split("@")[0];
+  const mi=(k,ic,t,n)=>`<button class="mi" data-pg="${k}"><span>${ic}</span><b>${t}</b>${n===undefined?"":`<em>${n}</em>`}<i>›</i></button>`;
   open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">My profile</b></div>
   <div class="det" style="display:flex;gap:12px;align-items:center"><span class="av big">${esc(nm[0].toUpperCase())}</span><div><h2 style="margin:0;font-size:20px">${esc(nm)}</h2><div class="note">${esc(u.email||"")}</div></div></div>
-  ${isAdmin?'<div class="adm"><b>Admin</b><div class="btns" style="margin-top:8px"><button class="btn p" id="gm">⚙ Manage series</button></div></div>':""}
-  ${rows||'<div class="empty">Nothing here yet. Tap ＋ My list, 🔔 Follow or ♡ Like on a series and it will show here.</div>'}
-  <div class="det"><button class="btn p" id="sb">➕ Submit your series</button></div><div class="det" id="mysub"></div>
+  ${mi("cont","▶","Continue watching",contList().length)}${mi("list","♡","My list",byIds(mine).length)}${mi("fol","🔔","Following",byIds(Object.keys(fol)).length)}${mi("liked","❤","Liked",byIds(likes).length)}
+  <button class="mi" id="sb"><span>➕</span><b>Submit your series</b><i>›</i></button>
+  <button class="mi" id="ft"><span>✨</span><b>Features</b><i>›</i></button>
+  ${isAdmin?'<button class="mi" id="gm" style="border-color:var(--gold)"><span>⚙</span><b>Manage series</b><i>›</i></button>':""}
+  <div class="det" id="mysub"></div>
   <div class="det"><button class="btn s" id="so">Sign out</button></div>`);
-  bind();$("#bk").onclick=close_;$("#sb").onclick=()=>submitForm();loadMine(u);
+  $("#bk").onclick=close_;$("#sb").onclick=()=>submitForm();$("#ft").onclick=featuresPage;loadMine(u);
+  document.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>profilePage(b.dataset.pg));
   if($("#gm"))$("#gm").onclick=manage;
   $("#so").onclick=async()=>{await signOut(auth);mine=[];likes=[];fol={};prog={};["s_list","s_prog","s_likes","s_fol"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});close_();toast("Signed out")};
+}
+function profilePage(k){
+  const T={cont:["Continue watching",contList(),"Start watching a series and it will show here."],list:["My list",byIds(mine),"Tap ＋ My list on a series to save it here."],fol:["Following",byIds(Object.keys(fol)),"Tap 🔔 Follow on a series. You will see NEW here when an episode is added."],liked:["Liked",byIds(likes),"Tap ♡ Like on a series to keep it here."]}[k];
+  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">${T[0]}</b></div>${T[1].length?`<div class="grid" style="margin-top:8px">${T[1].map(x=>card(x,k==="cont")).join("")}</div>`:`<div class="empty">${T[2]}</div>`}`);
+  $("#bk").onclick=profile;bind();
+}
+function featuresPage(){
+  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Features</b></div>
+  <div class="det"><p class="note" style="margin:0">Creators unlock more features as their followers and views grow, whichever comes first. Premium can unlock some of them earlier.</p>
+  ${FEATS.map((f,i)=>`<button class="ep" data-ft="${i}"><span class="t"><b>${esc(f.t)}</b></span><span class="ft ${f.ok?"ok":""}">${esc(f.s)}</span></button>`).join("")}</div>`);
+  $("#bk").onclick=profile;
+  document.querySelectorAll("[data-ft]").forEach(b=>b.onclick=()=>{const f=FEATS[+b.dataset.ft];
+    open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">${esc(f.t)}</b></div><div class="det"><span class="ft ${f.ok?"ok":""}">${esc(f.s)}</span><p style="color:#cfd8f5;margin:12px 0">${esc(f.d)}</p>${f.a?`<button class="btn p" id="fa">${esc(f.b)}</button>`:""}</div>`);
+    $("#bk").onclick=featuresPage;if(f.a)$("#fa").onclick=f.a});
 }
 $("#adm").onclick=()=>manage();
 $("#q").oninput=e=>{qv=e.target.value.trim().toLowerCase();draw()};
 
 // ---- cards / rows ----
 function card(s,extra){const p=prog[s.id];const pc=p&&s.eps?Math.min(100,Math.round(((p.i+1)/s.eps.length)*100)):0;
-  return `<button class="cd" data-s="${esc(s.id)}"><div class="im" style="background-image:url('${esc(thumb(s))}')">${fol[s.id]!==undefined&&(s.eps||[]).length>fol[s.id]?'<em style="left:6px;right:auto;background:#d4a72c;color:#1a1300;font-weight:800">NEW</em>':""}${s.live===false?"<em>Draft</em>":`<em>${(s.eps||[]).length} ep</em>`}${extra&&pc?`<i style="width:${pc}%"></i>`:""}</div><b>${esc(s.title)}</b><span>${esc(s.cat||"Series")}</span></button>`}
-function row(t,a,extra){return a.length?`<h3 class="rt">${esc(t)}</h3><div class="row">${a.map(s=>card(s,extra)).join("")}</div>`:""}
+  return `<button class="cd${isTall(s)?" tall":""}" data-s="${esc(s.id)}"><div class="im" style="background-image:url('${esc(thumb(s))}')">${fol[s.id]!==undefined&&(s.eps||[]).length>fol[s.id]?'<em style="left:6px;right:auto;background:#d4a72c;color:#1a1300;font-weight:800">NEW</em>':""}${s.live===false?"<em>Draft</em>":`<em>${(s.eps||[]).length} ep</em>`}${extra&&pc?`<i style="width:${pc}%"></i>`:""}</div><b>${esc(s.title)}</b><span>${esc(s.cat||"Series")}</span></button>`}
+function row(t,a,extra,cat){return a.length?`<div class="rh"><h3 class="rt">${esc(t)}</h3>${cat&&a.length>2?`<button class="ib" data-cat="${esc(cat)}" style="margin-top:14px">See all ›</button>`:""}</div><div class="row">${a.map(s=>card(s,extra)).join("")}</div>`:""}
+function lcard(s){return `<button class="lc" data-s="${esc(s.id)}"><span class="lim${isTall(s)?" tall":""}" style="background-image:url('${esc(thumb(s))}')"></span><span class="lt"><b>${esc(s.title)}</b><span class="note">${esc(s.cat||"Series")} · ${(s.eps||[]).length} ep</span><span class="ld">${esc(s.desc||"")}</span></span></button>`}
+let catSel="";
 function draw(){
   const app=$("#app");
   if(!loaded){app.innerHTML='<div class="empty">Loading…</div>';return}
   if(!list.length){app.innerHTML='<div class="empty"><b style="color:#fff;font-size:17px">Series are coming soon 🎬</b><br>New AI video series will appear here. Come back soon.</div>';return}
   if(qv){const r=list.filter(s=>(s.title+" "+(s.cat||"")+" "+(s.desc||"")).toLowerCase().includes(qv));app.innerHTML=r.length?`<h3 class="rt">Results</h3><div class="grid">${r.map(s=>card(s)).join("")}</div>`:'<div class="empty">No series found.</div>';bind();return}
+  const cats=[...new Set(list.map(s=>s.cat).filter(Boolean))];if(catSel&&!cats.includes(catSel))catSel="";
+  const chips=`<div class="chips"><button class="ch ${catSel?"":"on"}" data-chip="">All</button>${cats.map(c=>`<button class="ch ${catSel===c?"on":""}" data-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
+  if(catSel){app.innerHTML=chips+`<h3 class="rt">${esc(catSel)}</h3>`+list.filter(s=>s.cat===catSel).map(lcard).join("");bind();return}
   const f=list.find(s=>s.featured)||list.find(s=>s.featUntil>Date.now())||list[0],p=prog[f.id];
-  let h=`<div class="hero" style="background-image:url('${esc(thumb(f))}')"><div class="in"><span class="tag">${esc(f.cat||"SERIES")}</span><h2>${esc(f.title)}</h2><p>${esc(f.desc||"")}</p><div class="btns"><button class="btn p" data-play="${esc(f.id)}">▶ ${p?"Continue":"Play"}</button><button class="btn s" data-s="${esc(f.id)}">ℹ Episodes</button></div></div></div>`;
+  let h=chips+`<div class="hero" style="background-image:url('${esc(thumb(f))}')"><div class="in"><span class="tag">${esc(f.cat||"SERIES")}</span><h2>${esc(f.title)}</h2><p>${esc(f.desc||"")}</p><div class="btns"><button class="btn p" data-play="${esc(f.id)}">▶ ${p?"Continue":"Play"}</button><button class="btn s" data-s="${esc(f.id)}">ℹ Episodes</button></div></div></div>`;
   const cont=list.filter(s=>prog[s.id]&&(s.eps||[]).length).sort((a,b)=>prog[b.id].t-prog[a.id].t);
   h+=row("Continue watching",cont,true);
   h+=row("My list",list.filter(s=>mine.includes(s.id)));
   h+=row("New",list.slice(0,8));
-  const cats=[...new Set(list.map(s=>s.cat).filter(Boolean))];
-  cats.forEach(c=>h+=row(c,list.filter(s=>s.cat===c)));
+  cats.forEach(c=>h+=row(c,list.filter(s=>s.cat===c),false,c));
   h+=`<div class="adm"><b>Have your own series?</b><p class="note" style="margin:4px 0 8px">Get it listed here and let our viewers watch it. It also sends people to your own channel.</p><button class="btn p" id="gsub">Get your series listed</button></div>`;
   app.innerHTML=h;bind();
   if($("#gsub"))$("#gsub").onclick=()=>auth.currentUser?submitForm():profile();
 }
 function bind(){
+  document.querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>{catSel=b.dataset.chip;draw();scrollTo(0,0)});
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{catSel=b.dataset.cat;close_();scrollTo(0,0)});
   document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>detail(b.dataset.s));
   document.querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>{const s=list.find(x=>x.id===b.dataset.play);const p=prog[s.id];play(s,p?p.i:0)});
 }
@@ -229,7 +274,7 @@ function play(s,i){
   else box=`<div class="ext"><p style="margin:0 0 12px">This episode plays on ${site(e.u)}.</p><a class="btn p" style="text-decoration:none;display:inline-block" href="${esc(e.u)}" target="_blank" rel="noopener">▶ Watch on ${site(e.u)}</a></div>`;
   const nx=s.eps[i+1];
   open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1;font-size:14px">${esc(s.title)}</b></div>
-  <div class="pl">${box}</div>
+  <div class="pl${isTall(s,e)?" tall":""}">${box}</div>
   <div class="det"><h2 style="font-size:18px">${i+1}. ${esc(e.t)}</h2><div class="btns" style="margin:8px 0 4px">${i>0?'<button class="btn s" id="pv">⏮ Previous</button>':""}${nx?'<button class="btn p" id="nx">Next episode ⏭</button>':""}<button class="btn s" id="al">All episodes</button></div>
   <p class="note">Trouble playing? <a style="color:var(--gold)" href="${esc(e.u)}" target="_blank" rel="noopener">Tap here to open the video</a></p>
   <h3 class="rt" style="margin:18px 0 8px">Comments</h3>
@@ -423,6 +468,7 @@ function edit(id){
   <div class="adm"><label>Title</label><input id="f_t" value="${esc(s.title)}" maxlength="80">
   <label>Category (rows are made from this, for example: Drama, Comedy, Faith, Learning)</label><input id="f_c" value="${esc(s.cat)}" maxlength="30">
   <label>Short description</label><textarea id="f_d" style="min-height:80px;font-family:inherit;font-size:15px" maxlength="400">${esc(s.desc)}</textarea>
+  <label>Video shape</label><select id="f_m"><option value="auto" ${!s.fmt||s.fmt==="auto"?"selected":""}>Automatic (YouTube Shorts links are tall)</option><option value="tall" ${s.fmt==="tall"?"selected":""}>Tall (phone videos)</option><option value="wide" ${s.fmt==="wide"?"selected":""}>Wide (normal videos)</option></select>
   <label>Cover picture link (optional. Leave empty to use the first YouTube episode picture)</label><input id="f_v" value="${esc(s.cover)}" placeholder="https://...">
   <label>Episodes: one line each, like  Episode 1 | https://youtu.be/xxxx</label><textarea id="f_e" placeholder="Episode 1 | https://youtu.be/xxxxxxxxxxx&#10;Episode 2 | https://youtu.be/yyyyyyyyyyy">${esc(epsText(s))}</textarea>
   <p class="note">YouTube and Google Drive links play inside the page. Facebook and TikTok links open on their own app.</p>
@@ -435,7 +481,7 @@ function edit(id){
     const title=$("#f_t").value.trim(),eps=parseEps($("#f_e").value);
     if(!title)return toast("Add a title");if(!eps.length)return toast("Add at least one episode link");
     const sid=id||("s"+Date.now().toString(36));
-    const data={title,cat:$("#f_c").value.trim(),desc:$("#f_d").value.trim(),cover:$("#f_v").value.trim(),eps,featured:$("#f_f").checked,live:$("#f_l").checked,at:s.at||Date.now()};
+    const data={...strip(s),title,fmt:$("#f_m").value,cat:$("#f_c").value.trim(),desc:$("#f_d").value.trim(),cover:$("#f_v").value.trim(),eps,featured:$("#f_f").checked,live:$("#f_l").checked,at:s.at||Date.now()};
     try{
       if(data.featured)for(const o of list.filter(x=>x.featured&&x.id!==sid))await setDoc(doc(db,"series",o.id),{...strip(o),featured:false});
       await setDoc(doc(db,"series",sid),data);toast("Saved ✓");await load();manage();
