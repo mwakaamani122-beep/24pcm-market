@@ -165,8 +165,8 @@ onAuthStateChanged(auth,async u=>{
 });
 $("#me").onclick=()=>profile();
 const FEATS=[
- {t:"Submit your series",s:"Available",ok:1,d:"Put your own series in front of our viewers. Posting is free. You must own the videos and link to your own channel. We can remove a series that breaks the rules.",a:()=>submitForm(),b:"Submit a series"},
- {t:"Featured banner",s:"Premium",ok:1,d:"Your series on the big banner at the top for a few days. This is a paid extra when you submit.",a:()=>submitForm(),b:"Open the submit form"},
+ {t:"Publish your series",s:"Free",ok:1,d:"Put your own series in front of our viewers. Posting is free and goes live at once. You must own the videos. We take down a series that breaks the rules.",a:()=>submitForm(),b:"Publish a series"},
+ {t:"Featured banner",s:"Premium",ok:1,d:"Your series on the big banner at the top for a few days. You pay by M-Pesa and 24PCM approves it.",a:()=>featForm(),b:"Feature my series"},
  {t:"Creator page",s:"Coming soon · Level 2",d:"A page with your photo and links to your YouTube, Facebook and TikTok."},
  {t:"Views and likes",s:"Coming soon · Level 2",d:"See views, likes and followers for each of your episodes."},
  {t:"Verified badge ✔",s:"Coming soon · Level 3 or Premium",d:"A tick next to your name so viewers trust your series."},
@@ -183,7 +183,7 @@ function profile(){
   open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">My profile</b></div>
   <div class="det" style="display:flex;gap:12px;align-items:center"><span class="av big">${esc(nm[0].toUpperCase())}</span><div><h2 style="margin:0;font-size:20px">${esc(nm)}</h2><div class="note">${esc(u.email||"")}</div></div></div>
   ${mi("cont","▶","Continue watching",contList().length)}${mi("list","♡","My list",byIds(mine).length)}${mi("fol","🔔","Following",byIds(Object.keys(fol)).length)}${mi("liked","❤","Liked",byIds(likes).length)}
-  <button class="mi" id="sb"><span>➕</span><b>Submit your series</b><i>›</i></button>
+  <button class="mi" id="sb"><span>➕</span><b>Publish your series</b><i>›</i></button>
   <button class="mi" id="ft"><span>✨</span><b>Features</b><i>›</i></button>
   ${isAdmin?'<button class="mi" id="gm" style="border-color:var(--gold)"><span>⚙</span><b>Manage series</b><i>›</i></button>':""}
   <div class="det" id="mysub"></div>
@@ -231,7 +231,7 @@ function draw(){
   h+=row("My list",list.filter(s=>mine.includes(s.id)));
   h+=row("New",list.slice(0,8));
   cats.forEach(c=>h+=row(c,list.filter(s=>s.cat===c),false,c));
-  h+=`<div class="adm"><b>Have your own series?</b><p class="note" style="margin:4px 0 8px">Get it listed here and let our viewers watch it. It also sends people to your own channel.</p><button class="btn p" id="gsub">Get your series listed</button></div>`;
+  h+=`<div class="adm"><b>Have your own series?</b><p class="note" style="margin:4px 0 8px">Publish it here for free and let our viewers watch it. It also sends people to your own channel.</p><button class="btn p" id="gsub">Publish your series</button></div>`;
   app.innerHTML=h;bind();
   if($("#gsub"))$("#gsub").onclick=()=>auth.currentUser?submitForm():profile();
 }
@@ -253,7 +253,7 @@ function detail(id){
   <div class="pl" style="background:#0d1630 center/cover url('${esc(thumb(s))}')"></div>
   <div class="det"><h2>${esc(s.title)}</h2><div class="meta">${esc(s.cat||"Series")} · ${(s.eps||[]).length} episode${(s.eps||[]).length===1?"":"s"} <span id="st"></span></div>
   <p style="margin:0 0 12px;color:#cfd8f5">${esc(s.desc||"")}</p>
-  <div class="btns"><button class="btn p" id="pp">▶ ${p?"Continue":"Play"}</button><button class="btn s" id="ml">${inl?"✓ In my list":"＋ My list"}</button><button class="btn s" id="fw">${fol[id]!==undefined?"✓ Following":"🔔 Follow"}</button>${ytUrl()?`<a class="btn s" id="yt" style="text-decoration:none;display:inline-block" href="${esc(ytUrl())}" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>`:""}<button class="btn s" id="lk">${likes.includes(id)?"♥ Liked":"♡ Like"}</button><button class="btn s" id="sh">Share</button><button class="btn s" id="po">🖼 Share poster</button></div>
+  <div class="btns"><button class="btn p" id="pp">▶ ${p?"Continue":"Play"}</button><button class="btn s" id="ml">${inl?"✓ In my list":"＋ My list"}</button><button class="btn s" id="fw">${fol[id]!==undefined?"✓ Following":"🔔 Follow"}</button>${ytUrl()?`<a class="btn s" id="yt" style="text-decoration:none;display:inline-block" href="${esc(ytUrl())}" target="_blank" rel="noopener">▶ Subscribe on YouTube</a>`:""}<button class="btn s" id="lk">${likes.includes(id)?"♥ Liked":"♡ Like"}</button><button class="btn s" id="sh">Share</button><button class="btn s" id="po">🖼 Share poster</button><button class="ib" id="rp" style="align-self:center">🚩 Report</button></div>
   ${(s.eps||[]).map((e,i)=>`<button class="ep ${p&&p.i===i?"cur":""}" data-e="${i}"><span class="n">${i+1}</span><span class="th" style="background-image:url('${esc(epThumb(s,e))}')"></span><span class="t"><b>${esc(e.t)}</b><span>${lab(e.u)}</span></span></button>`).join("")}</div>`);
   $("#bk").onclick=close_;
   $("#pp").onclick=()=>play(s,p?p.i:0);
@@ -263,6 +263,7 @@ function detail(id){
   $("#lk").onclick=()=>{const was=likes.includes(id);likes=was?likes.filter(x=>x!==id):[...likes,id];persist();bump(id,"likes",was?-1:1);const x=stats[id]=stats[id]||{};x.likes=Math.max(0,(x.likes||0)+(was?-1:1));$("#lk").textContent=was?"♡ Like":"♥ Liked";paint(x)};
   $("#fw").onclick=()=>{if(fol[id]!==undefined){delete fol[id];toast("Unfollowed")}else{fol[id]=(s.eps||[]).length;toast("Following this series here. To also get new videos on YouTube, tap Subscribe on YouTube.")}persist();detail(id)};
   $("#po").onclick=()=>poster(s);
+  $("#rp").onclick=()=>reportForm(s);
   $("#sh").onclick=async()=>{const u=location.href.split("#")[0]+"#"+id,t=s.title+" – 24PCM Series";try{if(navigator.share)await navigator.share({title:t,text:t,url:u});else{await navigator.clipboard.writeText(u);toast("Link copied")}}catch(e){}};
   document.querySelectorAll("[data-e]").forEach(b=>b.onclick=()=>play(s,+b.dataset.e));
 }
@@ -298,35 +299,52 @@ async function sendSub(d,label){
   catch(e){toast("Could not send. That M-Pesa code may already be used, or check your internet.")}}
 function payBox(P,amt){return `<div class="pay"><b>Pay ${kes(amt)}</b><br>Send by M-Pesa to <b>Pochi la Biashara ${esc(P.pochi)}</b> (${esc(P.pname)}). Then type the M-Pesa code from the message below.</div>
   <label>M-Pesa code (10 letters and numbers, like SLK1ABC234)</label><input id="f_code" maxlength="10" autocapitalize="characters" placeholder="SLK1ABC234">`}
-function submitForm(){
-  const u=auth.currentUser;if(!u)return profile();const P=PR();
-  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Submit your series</b></div>
-  <div class="adm"><p class="note" style="margin:0">Your videos stay on your own YouTube or Google Drive. We list them in the app. 24PCM checks your payment, then approves it.</p>
-  <label>Series title</label><input id="f_t" maxlength="80">
-  <label>Category (for example Drama, Comedy, Faith, Learning)</label><input id="f_c" maxlength="30">
-  <label>Short description</label><textarea id="f_d" style="min-height:80px;font-family:inherit;font-size:15px" maxlength="400"></textarea>
-  <label>Cover picture link (optional)</label><input id="f_v" placeholder="https://...">
-  <label>Episodes: one line each, like  Episode 1 | https://youtu.be/xxxx</label><textarea id="f_e" placeholder="Episode 1 | https://youtu.be/xxxxxxxxxxx"></textarea>
-  <p class="note">YouTube or Google Drive links. For Drive, set sharing to <b>Anyone with the link</b> (Viewer).</p>
-  <label>Your WhatsApp number</label><input id="f_p" type="tel" maxlength="20" placeholder="07..">
-  <label>How long should it stay listed?</label>
-  <label class="chk"><input type="radio" name="pl" value="d30" checked><span><b>30 days</b> · ${kes(P.p30)}<br><span class="note">Renew later when it ends.</span></span></label>
-  <label class="chk"><input type="radio" name="pl" value="once"><span><b>Pay once, stays listed</b> · ${kes(P.pOnce)}<br><span class="note">No monthly payment.</span></span></label>
-  <label class="chk"><input type="checkbox" id="f_f"><span><b>Add the big Featured banner for ${P.dFeat} days</b> · + ${kes(P.pFeat)}</span></label>
-  <label class="chk"><input type="checkbox" id="f_o"><span>I own these videos or I have permission to share them.</span></label>
-  <div id="payb"></div>
-  <div class="btns" style="margin-top:14px"><button class="btn p" id="sv">Send for approval</button></div></div>`);
+function submitForm(ex){
+  const u=auth.currentUser;if(!u)return profile();
+  const e=ex||{title:"",cat:"",desc:"",cover:"",eps:[],channel:""};
+  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">${ex?"Edit your series":"Publish your series"}</b></div>
+  <div class="adm">
+  ${ex?"":`<p style="margin:0 0 8px;color:#cfd8f5"><b>Publishing is free.</b> Your series goes live on 24PCM Series as soon as you tap Publish. Only post your own videos. We check new series and take down any that break the rules.</p>
+  <div class="ep"><span class="n">1</span><span class="t"><b>Upload your episodes</b><span>To your own YouTube, or Google Drive shared as "Anyone with the link".</span></span></div>
+  <div class="ep"><span class="n">2</span><span class="t"><b>Fill in this form</b><span>Add each episode link, one line each.</span></span></div>
+  <div class="ep"><span class="n">3</span><span class="t"><b>Tap Publish</b><span>Your series appears for viewers straight away.</span></span></div>`}
+  <label>Series title</label><input id="f_t" maxlength="80" value="${esc(e.title)}">
+  <label>Category (for example Love story, Drama, Comedy, Family)</label><input id="f_c" maxlength="30" value="${esc(e.cat)}">
+  <label>Short description</label><textarea id="f_d" style="min-height:80px;font-family:inherit;font-size:15px" maxlength="400">${esc(e.desc)}</textarea>
+  <label>Your YouTube channel link (leave empty if your videos are on Drive)</label><input id="f_h" placeholder="https://www.youtube.com/@yourchannel" value="${esc(e.channel||"")}">
+  <label>Cover picture link (optional)</label><input id="f_v" placeholder="https://..." value="${esc(e.cover)}">
+  <label>Episodes: one line each, like  Episode 1 | https://youtu.be/xxxx</label><textarea id="f_e" placeholder="Episode 1 | https://youtu.be/xxxxxxxxxxx">${esc(epsText(e))}</textarea>
+  ${ex?"":`<label>Your WhatsApp number (only 24PCM sees it)</label><input id="f_p" type="tel" maxlength="20" placeholder="07..">
+  <label class="chk"><input type="checkbox" id="f_o"><span>I own these videos or I have permission to share them.</span></label>`}
+  <div class="btns" style="margin-top:14px"><button class="btn p" id="sv">${ex?"Save changes":"Publish"}</button></div></div>`);
   $("#bk").onclick=profile;
-  const amt=()=>(document.querySelector('input[name=pl]:checked').value==="d30"?P.p30:P.pOnce)+($("#f_f").checked?P.pFeat:0);
-  const paint=()=>{const v=($("#f_code")||{}).value||"";$("#payb").innerHTML=payBox(P,amt());$("#f_code").value=v};
-  document.querySelectorAll('input[name=pl]').forEach(r=>r.onchange=paint);$("#f_f").onchange=paint;paint();
-  $("#sv").onclick=()=>{
-    const title=$("#f_t").value.trim(),eps=parseEps($("#f_e").value),code=$("#f_code").value.trim().toUpperCase(),phone=$("#f_p").value.trim();
-    if(!title)return toast("Add a title");if(!eps.length)return toast("Add at least one episode link");if(phone.length<9)return toast("Add your WhatsApp number");
-    if(!$("#f_o").checked)return toast("Please confirm you own the videos or have permission");
-    if(!CODE.test(code))return toast("Type the 10-character M-Pesa code");
-    sendSub({uid:u.uid,name:String(u.displayName||u.email||"").slice(0,40),phone,type:"new",title,cat:$("#f_c").value.trim().slice(0,30),desc:$("#f_d").value.trim().slice(0,400),cover:$("#f_v").value.trim().slice(0,500),eps:eps.slice(0,60),plan:document.querySelector('input[name=pl]:checked').value,feat:$("#f_f").checked,amount:amt(),code,own:true,sid:"",status:"pending",at:Date.now()},"series");
+  $("#sv").onclick=async()=>{
+    const title=$("#f_t").value.trim(),eps=parseEps($("#f_e").value),channel=$("#f_h").value.trim(),phone=ex?"":$("#f_p").value.trim();
+    if(!title)return toast("Add a title");if(!eps.length)return toast("Add at least one episode link");
+    if(channel&&!/^https:\/\/(www\.|m\.)?youtube\.com\//i.test(channel))return toast("The channel link must start with https://www.youtube.com/");
+    if(channel&&/[?&]v=|\/shorts\/|\/watch/i.test(channel))return toast("Paste your channel link, not a video link");
+    if(!ex){if(phone.length<9)return toast("Add your WhatsApp number");if(!$("#f_o").checked)return toast("Please confirm you own the videos or have permission")}
+    const base={title,cat:$("#f_c").value.trim().slice(0,30),desc:$("#f_d").value.trim().slice(0,400),cover:$("#f_v").value.trim().slice(0,500),eps:eps.slice(0,60),channel:channel.slice(0,200)};
+    try{
+      if(ex){await setDoc(doc(db,"series",ex.id),base,{merge:true});toast("Saved ✓");await load();profile();return}
+      const sid="s"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nm=String(u.displayName||u.email||"").slice(0,40);
+      await setDoc(doc(db,"series",sid),{...base,fmt:"auto",by:u.uid,byName:nm,live:true,featured:false,at:Date.now(),until:0,featUntil:0});
+      try{await setDoc(doc(db,"screators",u.uid),{name:nm,phone,channel:channel.slice(0,200),at:Date.now()},{merge:true})}catch(e2){}
+      ping("24PCM Series: new series \""+title+"\" by "+nm);
+      toast("Your series is live ✓");await load();detail(sid);
+    }catch(err){toast("Could not publish. Check your internet and try again.")}
   };
+}
+function featForm(){
+  const u=auth.currentUser;if(!u)return profile();const P=PR();
+  const mine=list.filter(x=>x.by===u.uid&&x.live!==false);
+  if(!mine.length)return toast("Publish a series first, then you can feature it");
+  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Featured banner</b></div><div class="adm"><p class="note" style="margin:0">Your series on the big banner at the top for ${P.dFeat} days.</p>
+  <label>Which series?</label><select id="f_s">${mine.map(x=>`<option value="${esc(x.id)}">${esc(x.title)}</option>`).join("")}</select>${payBox(P,P.pFeat)}
+  <div class="btns" style="margin-top:14px"><button class="btn p" id="sv">Send for approval</button></div></div>`);
+  $("#bk").onclick=featuresPage;
+  $("#sv").onclick=()=>{const code=$("#f_code").value.trim().toUpperCase();if(!CODE.test(code))return toast("Type the 10-character M-Pesa code");const sr=mine.find(x=>x.id===$("#f_s").value);
+    sendSub({uid:u.uid,name:String(u.displayName||u.email||"").slice(0,40),phone:"",type:"feat",title:sr.title,cat:"",desc:"",cover:"",eps:[],plan:"feat",feat:true,amount:P.pFeat,code,own:true,sid:sr.id,status:"pending",at:Date.now()},"featured banner request")};
 }
 function renewForm(x){
   const u=auth.currentUser;if(!u)return;const P=PR();
@@ -337,25 +355,24 @@ function renewForm(x){
 }
 async function loadMine(u){
   const box=$("#mysub");if(!box)return;
-  try{const r=await getDocs(query(collection(db,"ssubs"),where("uid","==",u.uid)));
-    const a=r.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.uid===u.uid).sort((x,y)=>y.at-x.at);
-    if(!a.length){box.innerHTML="";return}
-    const info={};await Promise.all(a.filter(x=>x.status==="approved"&&x.sid).map(async x=>{try{const d=await getDoc(doc(db,"series",x.sid));if(d.exists())info[x.sid]=d.data()}catch(e){}}));
-    const now=Date.now();
-    box.innerHTML='<h3 class="rt" style="margin:6px 0 4px">My submissions</h3>'+a.map(x=>{
-      const sr=info[x.sid];let st="",btn="";
-      if(x.status==="pending")st="⏳ Waiting for approval";
-      else if(x.status==="rejected")st="❌ Not approved"+(x.note?": "+esc(x.note):"");
-      else if(x.type==="renew")st="✅ Renewed";
-      else if(sr&&sr.until>0){if(sr.until<now){st="⚠ Ended on "+fdate(sr.until);btn=1}else{st="✅ Live until "+fdate(sr.until);if(sr.until-now<7*864e5)btn=1}}
-      else st="✅ Live";
-      return `<div class="sc"><b>${x.type==="renew"?"Renewal: ":""}${esc(x.title)}</b><p>${st} · ${kes(x.amount)}</p>${btn&&x.type==="new"?`<button class="btn s" data-rn="${esc(x.id)}">Renew 30 days</button>`:""}</div>`}).join("");
-    box.querySelectorAll("[data-rn]").forEach(b=>b.onclick=()=>renewForm(a.find(x=>x.id===b.dataset.rn)));
+  try{
+    let ms=[],a=[];
+    try{const rs=await getDocs(query(collection(db,"series"),where("by","==",u.uid)));ms=rs.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.by===u.uid).sort((x,y)=>y.at-x.at)}catch(e){}
+    try{const r=await getDocs(query(collection(db,"ssubs"),where("uid","==",u.uid)));a=r.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.uid===u.uid).sort((x,y)=>y.at-x.at)}catch(e){}
+    const now=Date.now();let h="";
+    if(ms.length)h+='<h3 class="rt" style="margin:6px 0 4px">My series</h3>'+ms.map(x=>`<div class="sc"><b>${esc(x.title)}</b><p>${x.live===false?"⛔ Taken down"+(x.down&&x.down.note?": "+esc(x.down.note):""):"✅ Live"} · ${(x.eps||[]).length} episodes${x.featUntil>now?" · ⭐ Featured until "+fdate(x.featUntil):""}</p><div class="btns">${x.live===false?"":`<button class="btn s" data-vs="${esc(x.id)}">View</button>`}<button class="btn s" data-es="${esc(x.id)}">Edit</button><button class="btn d" data-ds="${esc(x.id)}">Delete</button></div></div>`).join("");
+    if(a.length)h+='<h3 class="rt" style="margin:14px 0 4px">My payments</h3>'+a.map(x=>{
+      let st=x.status==="pending"?"⏳ Waiting for approval":x.status==="rejected"?"❌ Not approved"+(x.note?": "+esc(x.note):""):x.type==="feat"?"✅ Featured":x.type==="renew"?"✅ Renewed":"✅ Approved";
+      return `<div class="sc"><b>${x.type==="feat"?"Featured banner: ":x.type==="renew"?"Renewal: ":""}${esc(x.title)}</b><p>${st} · ${kes(x.amount)}</p></div>`}).join("");
+    box.innerHTML=h;
+    box.querySelectorAll("[data-vs]").forEach(b=>b.onclick=()=>detail(b.dataset.vs));
+    box.querySelectorAll("[data-es]").forEach(b=>b.onclick=()=>submitForm(ms.find(x=>x.id===b.dataset.es)));
+    box.querySelectorAll("[data-ds]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this series for good?"))return;try{await deleteDoc(doc(db,"series",b.dataset.ds));toast("Deleted");await load();profile()}catch(e){toast("Could not delete")}});
   }catch(e){console.error("mine:",e&&e.message);box.innerHTML=""}}
 let subsAll=[];
 function subCard(x){return `<div class="sc"><b>${x.type==="renew"?"Renewal: ":""}${esc(x.title)}</b> <small class="note">${fdate(x.at)}</small>
-  <p>${esc(x.name)} · ${esc(x.phone||"")} · <b>${kes(x.amount)}</b> · ${x.plan==="d30"?"30 days":"pay once"}${x.feat?" + featured banner":""}<br>M-Pesa code: <b>${esc(x.code)}</b>${x.own?" · ✓ says they own it":""}</p>
-  ${x.type==="new"?`<p class="note">${esc(x.cat||"")} · ${(x.eps||[]).length} episodes: ${(x.eps||[]).slice(0,8).map((e,i)=>`<a href="${esc(e.u)}" target="_blank" rel="noopener">${i+1}</a>`).join(" ")}</p><p class="note">${esc(x.desc||"")}</p>`:`<p class="note">Adds 30 days to this series.</p>`}
+  <p>${esc(x.name)} · ${esc(x.phone||"")} · <b>${kes(x.amount)}</b> · ${x.type==="feat"?"featured banner":x.plan==="d30"?"30 days":"pay once"}${x.feat&&x.type!=="feat"?" + featured banner":""}<br>M-Pesa code: <b>${esc(x.code)}</b>${x.own?" · ✓ says they own it":""}</p>
+  ${x.type==="new"?`<p class="note">${esc(x.cat||"")} · ${(x.eps||[]).length} episodes: ${(x.eps||[]).slice(0,8).map((e,i)=>`<a href="${esc(e.u)}" target="_blank" rel="noopener">${i+1}</a>`).join(" ")}</p><p class="note">${esc(x.desc||"")}</p>`:`<p class="note">${x.type==="feat"?"Put this series on the big banner.":"Adds 30 days to this series."}</p>`}
   <div class="btns" style="margin-top:8px"><button class="btn p" data-ap="${esc(x.id)}">Approve</button><button class="btn d" data-rj="${esc(x.id)}">Reject</button></div></div>`}
 async function loadSubs(){
   const box=$("#subs");if(!box)return;
@@ -368,7 +385,9 @@ async function loadSubs(){
 async function approveSub(x){
   if(!x)return;const now=Date.now(),P=PR();let sid=x.sid;
   try{
-    if(x.type==="renew"){const sr=list.find(z=>z.id===x.sid);if(!sr)return toast("That series was not found");
+    if(x.type==="feat"){const sr=list.find(z=>z.id===x.sid);if(!sr)return toast("That series was not found");
+      await setDoc(doc(db,"series",x.sid),{...strip(sr),featUntil:Math.max(now,sr.featUntil||0)+P.dFeat*864e5})}
+    else if(x.type==="renew"){const sr=list.find(z=>z.id===x.sid);if(!sr)return toast("That series was not found");
       await setDoc(doc(db,"series",x.sid),{...strip(sr),live:true,until:Math.max(now,sr.until||0)+30*864e5})}
     else{sid="s"+now.toString(36);
       await setDoc(doc(db,"series",sid),{title:x.title,cat:x.cat||"",desc:x.desc||"",cover:x.cover||"",eps:x.eps||[],featured:false,live:true,at:now,by:x.uid,byName:x.name||"",until:x.plan==="d30"?now+30*864e5:0,featUntil:x.feat?now+P.dFeat*864e5:0})}
@@ -379,6 +398,44 @@ async function rejectSub(x){
   if(!x)return;const note=prompt("Reason for the creator (short). They will see it.");if(note===null)return;
   try{await setDoc(doc(db,"ssubs",x.id),{status:"rejected",note:String(note).slice(0,200),doneAt:Date.now()},{merge:true});toast("Rejected");loadSubs()}
   catch(e){toast("Could not save")}}
+
+// ---- moderation ----
+function reportForm(sr){
+  open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Report this series</b></div><div class="adm"><b>${esc(sr.title)}</b>
+  <label class="chk"><input type="radio" name="rr" value="Copied or stolen video" checked><span>Copied or stolen video</span></label>
+  <label class="chk"><input type="radio" name="rr" value="Not appropriate"><span>Not appropriate</span></label>
+  <label class="chk"><input type="radio" name="rr" value="Videos do not work"><span>Videos do not work</span></label>
+  <label class="chk"><input type="radio" name="rr" value="Something else"><span>Something else</span></label>
+  <label>More details (optional)</label><textarea id="r_t" maxlength="200" style="min-height:70px;font-family:inherit;font-size:15px"></textarea>
+  <div class="btns" style="margin-top:12px"><button class="btn p" id="sv">Send report</button></div></div>`);
+  $("#bk").onclick=()=>detail(sr.id);
+  $("#sv").onclick=async()=>{if(Date.now()-ls.get("s_rep",0)<20000)return toast("Please wait a few seconds");
+    try{await addDoc(collection(db,"sreports"),{sid:sr.id,title:String(sr.title).slice(0,80),reason:document.querySelector("input[name=rr]:checked").value,text:$("#r_t").value.trim().slice(0,200),at:Date.now()});ls.set("s_rep",Date.now());ping("24PCM Series: a series was reported: "+sr.title);toast("Thank you. We will check it.");detail(sr.id)}
+    catch(e){toast("Could not send the report")}};
+}
+async function takedown(sid){
+  const sr=list.find(x=>x.id===sid);if(!sr)return;const note=prompt("Message to the creator (why it was taken down)");if(note===null)return;
+  try{await setDoc(doc(db,"series",sid),{...strip(sr),live:false,down:{note:String(note).slice(0,200),at:Date.now()}});
+    try{const rr=await getDocs(collection(db,"sreports"));for(const d of rr.docs)if(d.data().sid===sid)await deleteDoc(doc(db,"sreports",d.id))}catch(e){}
+    toast("Taken down");await load();manage()}catch(e){toast("Could not take it down")}}
+async function restore(sid){
+  const sr=list.find(x=>x.id===sid);if(!sr)return;const{down,...rest}=strip(sr);
+  try{await setDoc(doc(db,"series",sid),{...rest,live:true});toast("Restored ✓");await load();manage()}catch(e){toast("Could not restore")}}
+async function loadCreators(){
+  const box=$("#crs");if(!box)return;
+  try{const[rc,rr]=await Promise.all([getDocs(collection(db,"screators")),getDocs(collection(db,"sreports"))]);
+    const cr={};rc.docs.forEach(d=>cr[d.id]=d.data());
+    const reps=rr.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at).slice(0,20);
+    const cs=list.filter(x=>x.by).sort((a,b)=>b.at-a.at).slice(0,25);
+    let h="";
+    h+=`<p class="note" style="margin:0 0 4px"><b>🚩 Reports: ${reps.length}</b></p>`+reps.map(r=>`<div class="sc"><b>🚩 ${esc(r.title)}</b> <small class="note">${fdate(r.at)}</small><p>${esc(r.reason)}${r.text?": "+esc(r.text):""}</p><div class="btns"><button class="btn d" data-td="${esc(r.sid)}">Take down</button><button class="btn s" data-dr="${esc(r.id)}">Dismiss</button></div></div>`).join("");
+    h+=`<p class="note" style="margin:12px 0 4px"><b>🆕 From creators (newest ${cs.length})</b></p>`+(cs.map(x=>{const c=cr[x.by]||{};const dn=x.live===false;
+      return `<div class="sc"><b>${esc(x.title)}</b> <small class="note">${fdate(x.at)}</small><p>${esc(x.byName||c.name||"")}${c.phone?" · "+esc(c.phone):""} · ${(x.eps||[]).length} ep${dn?" · ⛔ taken down":""}</p><p class="note">${x.channel?`<a href="${esc(x.channel)}" target="_blank" rel="noopener">channel</a> · `:""}${(x.eps||[]).slice(0,6).map((e,i)=>`<a href="${esc(e.u)}" target="_blank" rel="noopener">${i+1}</a>`).join(" ")}</p><div class="btns">${dn?`<button class="btn p" data-rs="${esc(x.id)}">Restore</button>`:`<button class="btn d" data-td="${esc(x.id)}">Take down</button>`}</div></div>`}).join("")||'<p class="note">No series from creators yet.</p>');
+    box.innerHTML=h;
+    box.querySelectorAll("[data-td]").forEach(b=>b.onclick=()=>takedown(b.dataset.td));
+    box.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>restore(b.dataset.rs));
+    box.querySelectorAll("[data-dr]").forEach(b=>b.onclick=async()=>{try{await deleteDoc(doc(db,"sreports",b.dataset.dr));loadCreators()}catch(e){toast("Could not dismiss")}});
+  }catch(e){box.innerHTML='<p class="note">Could not load creators.</p>'}}
 
 // ---- comments ----
 function ago(t){const m=Math.floor((Date.now()-t)/60000);if(m<1)return"now";if(m<60)return m+" min";const h=Math.floor(m/60);if(h<24)return h+" h";return Math.floor(h/24)+" d"}
@@ -442,6 +499,7 @@ async function poster(s,from){
 function manage(){
   open_(`<div class="top"><button class="ib" id="bk">← Back</button><b style="flex:1">Manage series</b><button class="btn p" id="nw" style="padding:8px 14px">＋ New</button></div>
   <div class="adm"><div id="subs"><p class="note">Loading submissions…</p></div></div>
+  <div class="adm"><div id="crs"><p class="note">Loading creators…</p></div></div>
   <div class="adm"><p class="note" style="margin:0">Tap a series to edit it. Draft series are only visible to you.</p><p class="note" id="mem" style="margin:6px 0 0"></p>
   <label>Your YouTube channel link (for the Subscribe button)</label><input id="ytl" value="${esc(scfg.yt||"")}" placeholder="https://www.youtube.com/@yourchannel"><button class="btn s" id="yts" style="margin-top:6px">Save channel link</button>
   <label>Prices for creators (KES)</label>
@@ -452,12 +510,12 @@ function manage(){
   <div class="ai"><b class="note">Pochi number</b><input id="pr5" value="${esc(PR().pochi)}" style="width:150px"></div>
   <div class="ai"><b class="note">Pochi name</b><input id="pr6" value="${esc(PR().pname)}" style="width:150px"></div>
   <button class="btn s" id="prs" style="margin-top:6px">Save prices</button>
-  ${list.map(s=>`<div class="ai"><b>${esc(s.title)} ${s.live===false?'<span class="note">(draft)</span>':""}${s.until>0&&s.until<Date.now()?'<span class="note">(ended)</span>':""}<br><span class="note" data-sv="${esc(s.id)}"></span></b><button class="ib" data-sh="${esc(s.id)}">Share</button><button class="ib" data-ed="${esc(s.id)}">Edit</button></div>`).join("")||'<p class="note">No series yet. Tap New.</p>'}</div>`);
+  ${list.map(s=>`<div class="ai"><b>${esc(s.title)} ${s.live===false?'<span class="note">(draft)</span>':""}${s.until>0&&s.until<Date.now()?'<span class="note">(ended)</span>':""}${s.live===false&&s.down?'<span class="note">(taken down)</span>':""}<br><span class="note" data-sv="${esc(s.id)}"></span></b><button class="ib" data-sh="${esc(s.id)}">Share</button><button class="ib" data-ed="${esc(s.id)}">Edit</button></div>`).join("")||'<p class="note">No series yet. Tap New.</p>'}</div>`);
   $("#bk").onclick=close_;$("#nw").onclick=()=>edit();
   document.querySelectorAll("[data-ed]").forEach(b=>b.onclick=()=>edit(b.dataset.ed));
   $("#yts").onclick=async()=>{const v=$("#ytl").value.trim();if(v&&!/^https:\/\/(www\.|m\.)?youtube\.com\//i.test(v))return toast("Paste your full YouTube channel link, starting with https://www.youtube.com/");try{await setDoc(doc(db,"series","_cfg"),{yt:v},{merge:true});scfg.yt=v;toast("Saved ✓")}catch(e){toast("Not saved")}};
   $("#prs").onclick=async()=>{const d={p30:Math.max(0,+$("#pr1").value||0),pOnce:Math.max(0,+$("#pr2").value||0),pFeat:Math.max(0,+$("#pr3").value||0),dFeat:Math.max(1,+$("#pr4").value||7),pochi:$("#pr5").value.trim(),pname:$("#pr6").value.trim()};try{await setDoc(doc(db,"series","_cfg"),d,{merge:true});Object.assign(scfg,d);toast("Prices saved ✓")}catch(e){toast("Not saved")}};
-  loadSubs();
+  loadSubs();loadCreators();
   document.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>poster(list.find(x=>x.id===b.dataset.sh),"m"));
   getDocs(collection(db,"sprofiles")).then(r=>{const e=$("#mem"),n=r.docs.length;if(e)e.textContent="👤 "+n+" signed-in viewer"+(n===1?"":"s")}).catch(()=>{});
   getDocs(collection(db,"sstats")).then(r=>{r.docs.forEach(d=>stats[d.id]=d.data());document.querySelectorAll("[data-sv]").forEach(el=>{const x=stats[el.dataset.sv]||{};el.textContent="👁 "+(x.views||0)+"  ❤ "+Math.max(0,x.likes||0)})}).catch(()=>{});
