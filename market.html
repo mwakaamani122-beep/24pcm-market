@@ -1708,7 +1708,7 @@ function paneCodes(){
     ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}${c.buyerGmail ? "<br><small>" + esc(c.buyerGmail) + "</small>" : ""}</td><td>${c.plan === "rent" ? `🔁 ${c.hosted ? "☁ " : ""}${esc((RENT_P[c.period] || ["Rent"])[0])}${c.provisional ? " (trial)" : ""}<br><small>until ${esc(c.expiresAt || "")}</small><br>${(() => { const l = codeLeft(c); return l === null ? "" : l < 0 ? `<span class="badge sold">Ended ${-l}d ago</span>` : l <= 3 ? `<span class="badge gold">${l} day${l === 1 ? "" : "s"} left</span>` : `<span class="badge ok">${l} days left</span>`; })()}` : esc(c.status) + (c.expiresAt ? "<br><small>exp " + esc(c.expiresAt) + "</small>" : "")}</td>
       <td>${(c.devices || []).length}/${Math.max(1, Math.min(10, +c.maxDevices || 2))}</td>
       <td><span class="badge ${setupDone(c) === 5 ? "ok" : "gold"}">${setupDone(c)}/5</span></td>
-      <td><div class="row" style="margin:0">${c.plan === "rent" ? `<button class="gold" data-rn="${c.id}">Renew</button>` : ""}<button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button>${c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}<button class="danger" data-cd="${c.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
+      <td><div class="row" style="margin:0">${c.plan === "rent" ? `<button class="gold" data-rn="${c.id}">Renew</button>` : ""}<button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button><button class="alt" data-em="${c.id}">✉ Email</button>${c.plan === "rent" && c.status !== "revoked" ? `<button class="alt" data-gf="${c.id}">🎁 Gift days</button>` : ""}${c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}<button class="danger" data-cd="${c.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
   $("#gen").onclick = () => openGenCode();
   document.querySelectorAll("[data-rn]").forEach(b => b.onclick = () => renewCode(cache.codes.find(x => x.id === b.dataset.rn)));
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { if (confirm("Revoke this code?")) { await updateDoc(doc(db, "codes", b.dataset.r), { status: "revoked" }); renderAdmin(); } });
@@ -1724,6 +1724,35 @@ function paneCodes(){
     window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, "_blank");
   });
   document.querySelectorAll("[data-su]").forEach(b => b.onclick = () => setupForm(cache.codes.find(c => c.id === b.dataset.su)));
+  document.querySelectorAll("[data-gf]").forEach(b => b.onclick = () => giftForm(cache.codes.find(c => c.id === b.dataset.gf)));
+  document.querySelectorAll("[data-em]").forEach(b => b.onclick = () => emailLink(cache.codes.find(c => c.id === b.dataset.em)));
+}
+function giftForm(c){
+  const m = modal(`<h2 style="margin-top:0">🎁 Free days</h2><p class="sub">${esc(c.buyer || "")} · ${esc(c.appName || "")}<br>Ends <b>${esc(c.expiresAt || "-")}</b>${(c.gifts || []).length ? " · gifts so far: " + (c.gifts || []).reduce((a, x) => a + (+x.days || 0), 0) + " days" : ""}</p>
+    <label>Days to give</label><div class="row" style="flex-wrap:wrap">${[1, 2, 3, 5, 7, 14].map(n => `<button class="alt" data-gd="${n}">${n}</button>`).join("")}</div>
+    <input id="gd" type="number" inputmode="numeric" value="2">
+    <label>Reason (the customer sees it in their app)</label><input id="gn" maxlength="80" placeholder="Thank you for paying on time">
+    <div class="row"><button class="gold" id="gs">Give free days</button><button class="alt" id="gx">Cancel</button></div>`);
+  m.querySelectorAll("[data-gd]").forEach(b => b.onclick = () => { m.querySelector("#gd").value = b.dataset.gd; });
+  m.querySelector("#gx").onclick = () => m.remove();
+  m.querySelector("#gs").onclick = async () => {
+    const days = Math.max(1, Math.min(90, Math.round(+m.querySelector("#gd").value || 0))); if (!days) return toast("Enter the days");
+    const note = m.querySelector("#gn").value.trim().slice(0, 80), isPass = String(c.appId || "").startsWith("free:"), grace = isPass ? 0 : RENT_GRACE;
+    const t0 = new Date(dayVal() + "T00:00:00").getTime(), e0 = c.expiresAt ? new Date(c.expiresAt + "T00:00:00").getTime() : 0, until = dayVal(Math.max(t0, e0) + days * 864e5);
+    const gifts = [...(c.gifts || []), { at: Date.now(), days, note }], hp = c.hosted ? { endMs: endMsFor(until, grace) } : {};
+    try { await updateDoc(doc(db, "codes", c.id), { expiresAt: until, gifts, ...hp }); Object.assign(c, { expiresAt: until, gifts, ...hp }); toast("Gave " + days + " free day" + (days === 1 ? "" : "s") + ". Now ends " + until); m.remove(); renderAdmin(); }
+    catch (e) { console.error(e); toast("Failed (check rules)"); }
+  };
+}
+async function emailLink(c){
+  let gm = String(c.buyerGmail || "").trim();
+  if (!/^\S+@\S+\.\S+$/.test(gm)) {
+    gm = (prompt("Customer Gmail address:", "") || "").trim(); if (!/^\S+@\S+\.\S+$/.test(gm)) return toast("That is not a valid email");
+    try { await updateDoc(doc(db, "codes", c.id), { buyerGmail: gm }); c.buyerGmail = gm; } catch (e) { console.error(e); }
+  }
+  const a = apps.find(x => x.id === c.appId) || {}, link = c.appUrl || appLink(a);
+  const body = `Hello ${c.buyer || ""},\n\nYour 24PCM app: ${c.appName}\nYour code: ${c.id}\n` + (link ? `Open your app: ${link}\n` : "") + (c.plan === "rent" && c.expiresAt ? `Active until: ${c.expiresAt}\n` : "") + `\nKeep this email. Your link and code stay here for ever.` + (c.hosted ? `\nIf you lose your phone, open the link on a new phone and type the same code. Your data is stored safely and will be there.` : "") + `\n\n24PCM`;
+  location.href = `mailto:${encodeURIComponent(gm).replace(/%40/g, "@")}?subject=${encodeURIComponent("Your 24PCM app link and code")}&body=${encodeURIComponent(body)}`;
 }
 function setupForm(c){
   const s = c.setup || {};
