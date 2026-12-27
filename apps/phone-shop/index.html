@@ -287,7 +287,7 @@ const isLow = m => num(m.qty) <= num(m.low);
 const waNum = p => { p = String(p || "").replace(/\D/g, ""); return p.startsWith("0") ? "254" + p.slice(1) : p; };
 
 /* ================= LICENSE GATE ================= */
-async function checkLicense(code){
+async function checkLicense(code, opts){
   const snap = await withTimeout(getDoc(doc(pdb, "codes", code)), 9000);
   if (!snap.exists()) return { ok: false, msg: "Code not found" };
   const d = snap.data();
@@ -299,6 +299,14 @@ async function checkLicense(code){
     rentLeft = Math.ceil((new Date(d.expiresAt + "T23:59:59") - Date.now()) / 864e5);
     if (rentLeft < -(d.graceDays == null ? 3 : d.graceDays)) return { ok: false, rent: true, msg: "Your rent has ended" };
   } else if (d.expiresAt && new Date(d.expiresAt + "T23:59:59") < new Date()) return { ok: false, msg: "This code has expired" };
+  if (opts && opts.staff) {
+    /* Staff invite link: no ownership code typed and no device slot used. The owner's link key must match. */
+    if (!d.hosted) return { ok: false, msg: "This invite link is not valid" };
+    const inv = await withTimeout(getDoc(doc(pdb, "tenants", code, "meta", "invite")), 9000);
+    if (!inv.exists() || inv.data().key !== opts.key) return { ok: false, msg: "This invite link is no longer valid. Ask the owner for a new one." };
+    HOST = code;
+    return { ok: true, rentLeft, hosted: true };
+  }
   const devices = d.devices || [], maxDev = Math.max(1, Math.min(10, +d.maxDevices || MAX_DEVICES));
   let list = devices;
   if (!devices.includes(DEVICE)) {
@@ -361,12 +369,14 @@ function showLocked(){
 }
 async function gate(){
   pdb = getFirestore(initializeApp(PCM_CONFIG, "pcm"));
-  const lic = lsGet("ph_license", null);
+  let lic = lsGet("ph_license", null);
+  const jm = location.hash.match(/j=(PCM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})\.([A-Za-z0-9]{8,24})/);
+  if (jm && !(lic && !lic.staff && lic.code === jm[1])) { lic = { code: jm[1], key: jm[2], staff: true, hosted: true, checkedAt: 0 }; lsSet("ph_license", lic); }
   if (!lic) { showActivation(); return; }
   try {
-    const r = await checkLicense(lic.code);
+    const r = await checkLicense(lic.code, lic.staff ? { staff: true, key: lic.key } : null);
     if (r.rent) { showRenew(lic.code); return; }
-    if (r.ok) { lic.checkedAt = Date.now(); lic.hosted = !!r.hosted; lsSet("ph_license", lic); rentBanner(r.rentLeft); afterGate(); return; }
+    if (r.ok) { lic.checkedAt = Date.now(); lic.hosted = !!r.hosted; lsSet("ph_license", lic); if (jm) { try { history.replaceState(null, "", location.pathname + location.search); } catch {} } rentBanner(r.rentLeft); afterGate(); return; }
     try { localStorage.removeItem("ph_license"); } catch {}
     showActivation(r.msg);
   } catch (e) {
@@ -854,11 +864,32 @@ function pinForm(s){
   m.querySelector("#ps").onclick = async () => { const pin = m.querySelector("#np").value; if (!/^\d{4}$/.test(pin)) return toast(t("pinfail")); s.salt = uid(); s.pinHash = await hashPin(pin, s.salt); await save("staff", s); m.remove(); toast(t("saved")); };
 }
 
+async function staffLinkModal(reset){
+  if (!HOST) return toast("Not available");
+  try {
+    const ref = doc(sdb, ...P("meta", "invite")); let key = null;
+    if (!reset) { const sn = await getDoc(ref); if (sn.exists()) key = sn.data().key; }
+    if (!key) { key = (uid() + uid()).replace(/[^a-z0-9]/gi, "").slice(0, 14); await setDoc(ref, { key, at: Date.now() }); }
+    const url = location.origin + location.pathname + "#j=" + HOST + "." + key, sw = lang === "sw";
+    const msg = (sw ? "Fungua kiungo hiki, chagua jina lako na uweke PIN yako: " : "Open this link, tap your name and type your PIN: ") + url;
+    const m = modal(`<h2 style="margin-top:0">${sw ? "Kiungo cha wafanyakazi" : "Staff link"}</h2>
+      <p class="mut small">${sw ? "Kwanza ongeza mfanyakazi na PIN yake kwenye Wafanyakazi. Kisha mtumie kiungo hiki. Hakitumii nafasi ya simu ya msimbo." : "First add the person and their PIN under Staff. Then send them this link. It does not use up a device slot on your code."}</p>
+      <input id="sl" readonly value="${esc(url)}" style="font-size:12px">
+      <div class="row" style="margin-top:8px"><a class="btn pri grow" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="grow" id="slc">${sw ? "Nakili" : "Copy"}</button></div>
+      <button class="bad" id="slr" style="width:100%;margin-top:10px">${sw ? "Tengeneza kiungo kipya (cha zamani kinaacha kufanya kazi)" : "Make a new link (the old link stops working)"}</button>
+      <button class="ghost" id="slx" style="width:100%;margin-top:6px">${t("cancel")}</button>`);
+    m.querySelector("#slx").onclick = () => m.remove();
+    m.querySelector("#slc").onclick = async () => { try { await navigator.clipboard.writeText(url); toast(sw ? "Imenakiliwa" : "Link copied"); } catch { m.querySelector("#sl").select(); toast(sw ? "Nakili mwenyewe" : "Copy it by hand"); } };
+    m.querySelector("#slr").onclick = () => { if (confirm(sw ? "Kiungo cha zamani kitaacha kufanya kazi kwa kila simu. Endelea?" : "The old link will stop working on every phone. Continue?")) { m.remove(); staffLinkModal(true); } };
+  } catch (e) { console.error(e); toast("Could not make the link. Check your internet."); }
+}
+
 /* ---- Settings ---- */
 function vSet(){
   const st = DB.settings;
   return `<h2 style="margin-top:0">${t("settings")}</h2><div class="card"><label>${t("shopname")}</label><input data-set="name" value="${esc(st.name)}"><label>${t("phone")}</label><input data-set="phone" type="tel" value="${esc(st.phone)}"><label>${t("warrantydays")}</label><input data-set="warranty" type="number" value="${esc(st.warranty ?? 30)}">
     </div>
+    ${isOwner() && HOST ? `<div class="card"><b>👥 ${lang === "sw" ? "Kiungo cha wafanyakazi" : "Staff link"}</b><p class="mut small" style="margin:6px 0 10px">${lang === "sw" ? "Tuma kiungo kwa meneja au fundi. Wanafungua, wanachagua jina lao na kuweka PIN yao. Hawahitaji msimbo." : "Send this link to your manager or technician. They open it, tap their name and type their PIN. They do not need the ownership code."}</p><button class="pri" style="width:100%" data-a="stafflink">${lang === "sw" ? "Tuma kiungo" : "Share staff link"}</button></div>` : ""}
     <button style="width:100%;margin-bottom:8px" data-a="csvjobs">⬇ ${t("exportjobs")}</button><button style="width:100%;margin-bottom:8px" data-a="csv">⬇ ${t("export")}</button><button style="width:100%" data-a="csvstock">⬇ ${t("exportstock")}</button>`;
 }
 function dl(rows, name){
@@ -940,7 +971,7 @@ const actions = {
   newexp(){ expForm(); }, editexp(d){ expForm(DB.expenses.find(x => x.id === d.id)); },
   async delexp(d){ if (confirm(t("confirmDel"))) { const ex = DB.expenses.find(x => x.id === d.id); if (ex) await audit("Expense deleted", (ex.category || "") + " " + fmtMoney(ex.amount)); await remove("expenses", d.id); render(); } },
   newsup(){ supForm(); }, editsup(d){ supForm(DB.suppliers.find(x => x.id === d.id)); },
-  newstaff(){ staffForm(); }, resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
+  newstaff(){ staffForm(); }, stafflink(){ staffLinkModal(); }, resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
   async delstaff(d){ if (confirm(t("confirmDel"))) { const sf = DB.staff.find(x => x.id === d.id); if (sf) await audit("Staff removed", sf.name); await remove("staff", d.id); render(); } },
   async voidsale(d){
     if (!isOwner() || !confirm(t("confirmVoid"))) return;
