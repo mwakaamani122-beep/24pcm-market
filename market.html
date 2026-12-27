@@ -1680,18 +1680,40 @@ function paneRent(){
   document.querySelectorAll("[data-rn]").forEach(b => b.onclick = () => renewCode(cache.codes.find(x => x.id === b.dataset.rn)));
 }
 
+function devMgr(id){
+  const c = cache.codes.find(x => x.id === id); if (!c) return;
+  const ds = c.devices || [], inf = c.devInfo || {}; let n = Math.max(1, Math.min(10, +c.maxDevices || 2));
+  const m = modal(`<h2 style="margin:0 0 4px">Devices</h2><p class="sub">${esc(c.buyer || "")} · ${esc(c.appName || "")}</p>
+    <div class="row" style="align-items:center;gap:10px;margin:12px 0"><b>Allowed devices</b><button class="alt" id="dv_m">−</button><b id="dv_n" style="min-width:24px;text-align:center">${n}</b><button class="alt" id="dv_p">+</button><button class="gold" id="dv_s">Save</button></div>
+    <p class="sub" style="margin:0 0 6px">Using ${ds.length} of ${n}. Add a device slot for a customer who buys or rents another phone.</p>
+    ${ds.length ? ds.map((d, i) => `<div class="row" style="justify-content:space-between;align-items:center;gap:10px;border-top:1px solid rgba(128,128,128,.25);padding:9px 0"><span><b>Device ${i + 1}</b> · ${esc((inf[d] || {}).n || "Unknown phone")}<br><small>${inf[d] && inf[d].t ? "added " + esc(new Date(inf[d].t).toLocaleString()) : "added before tracking"} · id …${esc(String(d).slice(-5))}</small></span><button class="danger" data-dx="${esc(d)}">Remove</button></div>`).join("") : '<p class="sub">No device is using this code.</p>'}
+    <div class="row" style="margin-top:12px;gap:8px">${ds.length > 1 ? '<button class="danger" id="dv_all">Remove all</button>' : ""}<button class="alt" id="dv_x">Close</button></div>
+    <p class="sub" style="margin-top:8px">Removing a device frees its slot. If that phone opens the app again while a slot is free, it takes the slot back.</p>`);
+  const q = x => m.querySelector(x), show = () => { q("#dv_n").textContent = n; };
+  q("#dv_m").onclick = () => { n = Math.max(1, n - 1); show(); };
+  q("#dv_p").onclick = () => { n = Math.min(10, n + 1); show(); };
+  q("#dv_x").onclick = () => m.remove();
+  q("#dv_s").onclick = async () => { try { await updateDoc(doc(db, "codes", id), { maxDevices: n }); toast("Saved: " + n + " devices"); m.remove(); renderAdmin(); } catch (e) { console.error(e); toast("Not saved (check rules)"); } };
+  const drop = async (keep, msg) => {
+    const ni = {}; keep.forEach(d => { if (inf[d]) ni[d] = inf[d]; });
+    try { await updateDoc(doc(db, "codes", id), { devices: keep, devInfo: ni, status: keep.length ? c.status : "unused" }); toast(msg); m.remove(); renderAdmin(); } catch (e) { console.error(e); toast("Failed (check rules)"); }
+  };
+  m.querySelectorAll("[data-dx]").forEach(b => b.onclick = () => { if (confirm("Remove this device from the code?")) drop(ds.filter(d => d !== b.dataset.dx), "Device removed"); });
+  if (q("#dv_all")) q("#dv_all").onclick = () => { if (confirm("Remove all devices from this code?")) drop([], "All devices removed"); };
+}
+
 function paneCodes(){
   $("#pane").innerHTML = `<button id="gen">+ Generate ownership code</button><div class="tablewrap" style="margin-top:12px"><table>
     <tr><th>Code</th><th>App</th><th>Buyer</th><th>Status</th><th>Devices</th><th>Setup</th><th></th></tr>
     ${cache.codes.map(c => `<tr><td class="code">${esc(c.id)}</td><td>${esc(c.appName)}</td><td>${esc(c.buyer)}${c.buyerGmail ? "<br><small>" + esc(c.buyerGmail) + "</small>" : ""}</td><td>${c.plan === "rent" ? `🔁 ${c.hosted ? "☁ " : ""}${esc((RENT_P[c.period] || ["Rent"])[0])}${c.provisional ? " (trial)" : ""}<br><small>until ${esc(c.expiresAt || "")}</small><br>${(() => { const l = codeLeft(c); return l === null ? "" : l < 0 ? `<span class="badge sold">Ended ${-l}d ago</span>` : l <= 3 ? `<span class="badge gold">${l} day${l === 1 ? "" : "s"} left</span>` : `<span class="badge ok">${l} days left</span>`; })()}` : esc(c.status) + (c.expiresAt ? "<br><small>exp " + esc(c.expiresAt) + "</small>" : "")}</td>
-      <td>${(c.devices || []).length}/2</td>
+      <td>${(c.devices || []).length}/${Math.max(1, Math.min(10, +c.maxDevices || 2))}</td>
       <td><span class="badge ${setupDone(c) === 5 ? "ok" : "gold"}">${setupDone(c)}/5</span></td>
-      <td><div class="row" style="margin:0">${c.plan === "rent" ? `<button class="gold" data-rn="${c.id}">Renew</button>` : ""}<button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button>${(c.devices || []).length && c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Reset devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}<button class="danger" data-cd="${c.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
+      <td><div class="row" style="margin:0">${c.plan === "rent" ? `<button class="gold" data-rn="${c.id}">Renew</button>` : ""}<button class="alt" data-su="${c.id}">Setup</button><button class="alt" data-sd="${c.id}">📤 Send</button>${c.status !== "revoked" ? `<button class="alt" data-rd="${c.id}">Devices</button>` : ""}${c.status !== "revoked" ? `<button class="danger" data-r="${c.id}">Revoke</button>` : ""}<button class="danger" data-cd="${c.id}">Delete</button></div></td></tr>`).join("") || `<tr><td colspan="7">No codes yet.</td></tr>`}</table></div>`;
   $("#gen").onclick = () => openGenCode();
   document.querySelectorAll("[data-rn]").forEach(b => b.onclick = () => renewCode(cache.codes.find(x => x.id === b.dataset.rn)));
   document.querySelectorAll("[data-r]").forEach(b => b.onclick = async () => { if (confirm("Revoke this code?")) { await updateDoc(doc(db, "codes", b.dataset.r), { status: "revoked" }); renderAdmin(); } });
   document.querySelectorAll("[data-cd]").forEach(b => b.onclick = async () => { const c = cache.codes.find(x => x.id === b.dataset.cd); if (confirm("Delete this code" + (c.status === "used" ? ". It is IN USE: the buyer's app will stop working" : "") + "? This cannot be undone.")) { await deleteDoc(doc(db, "codes", c.id)); renderAdmin(); } });
-  document.querySelectorAll("[data-rd]").forEach(b => b.onclick = async () => { if (confirm("Free both device slots for this code?")) { await updateDoc(doc(db, "codes", b.dataset.rd), { devices: [], status: "unused" }); toast("Devices reset"); renderAdmin(); } });
+  document.querySelectorAll("[data-rd]").forEach(b => b.onclick = () => devMgr(b.dataset.rd));
   document.querySelectorAll("[data-sd]").forEach(b => b.onclick = () => {
     const c = cache.codes.find(x => x.id === b.dataset.sd), a = apps.find(x => x.id === c.appId) || {}, link = c.appUrl || appLink(a);
     const ag = c.agreementId ? cache.agreements.find(x => x.id === c.agreementId) : null;
