@@ -541,7 +541,7 @@ function showCreateOwner(msg){
 }
 function startApp(user){
   S.user = user; S.view = "jobs"; S.jf = user.role === "technician" ? "mine" : "active";
-  render();
+  render(); if (user.role === "owner") bkAuto();
 }
 
 /* ================= RENDER ================= */
@@ -985,6 +985,7 @@ function vSet(){
   return `<h2 style="margin-top:0">${t("settings")}</h2><div class="card"><label>${t("shopname")}</label><input data-set="name" value="${esc(st.name)}"><label>${t("phone")}</label><input data-set="phone" type="tel" value="${esc(st.phone)}"><label>${t("warrantydays")}</label><input data-set="warranty" type="number" value="${esc(st.warranty ?? 30)}">
     </div>
     ${isOwner() && HOST ? `<div class="card"><b>👥 ${lang === "sw" ? "Kiungo cha wafanyakazi" : "Staff link"}</b><p class="mut small" style="margin:6px 0 10px">${lang === "sw" ? "Tuma kiungo kwa meneja au fundi. Wanafungua, wanachagua jina lao na kuweka PIN yao. Hawahitaji msimbo." : "Send this link to your manager or technician. They open it, tap their name and type their PIN. They do not need the ownership code."}</p><button class="pri" style="width:100%" data-a="stafflink">${lang === "sw" ? "Tuma kiungo" : "Share staff link"}</button></div>` : ""}
+    ${isOwner() ? `<div class="card"><b>💾 ${lang === "sw" ? "Hifadhi nakala" : "Backup and restore"}</b><p class="mut small" style="margin:6px 0 10px">${lang === "sw" ? "Nakala ya data ya duka lako, rudisha ukipoteza kitu." : "A safe copy of your shop data. Restore it if anything is lost."}</p><button class="pri" style="width:100%" data-a="backup">💾 ${lang === "sw" ? "Fungua" : "Open"}</button></div>` : ""}
     <button style="width:100%;margin-bottom:8px" data-a="csvjobs">⬇ ${t("exportjobs")}</button><button style="width:100%;margin-bottom:8px" data-a="csv">⬇ ${t("export")}</button><button style="width:100%" data-a="csvstock">⬇ ${t("exportstock")}</button>`;
 }
 function dl(rows, name){
@@ -992,6 +993,86 @@ function dl(rows, name){
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = name; a.click();
 }
 
+
+/* ================= BACKUP AND RESTORE ================= */
+const BK_KEEP = 10, BK_CHUNK = 250000;
+const dayKey = () => new Date().toISOString().slice(0, 10);
+function bkSnapshot(){ const data = {}; COLS.forEach(c => data[c] = DB[c]); return JSON.stringify({ v: 1, app: "phone-shop", at: Date.now(), settings: DB.settings, data }); }
+function bkCounts(o){ const d = o.data || {}; return { jobs: (d.jobs || []).length, sales: (d.sales || []).length, stock: (d.stock || []).length, customers: (d.customers || []).length }; }
+async function bkWrite(key){
+  const json = bkSnapshot(), parts = Math.max(1, Math.ceil(json.length / BK_CHUNK)), at = Date.now(), cnt = bkCounts(JSON.parse(json));
+  for (let i = 0; i < parts; i++) await setDoc(doc(sdb, ...P("backups", key + "_" + i)), { key, part: i, of: parts, at, counts: cnt, json: json.slice(i * BK_CHUNK, (i + 1) * BK_CHUNK) });
+  return key;
+}
+async function bkList(){
+  const s = await getDocs(collection(sdb, ...P("backups"))), g = {};
+  s.docs.forEach(d => { const x = d.data(); (g[x.key] = g[x.key] || { key: x.key, at: x.at, of: x.of, counts: x.counts, parts: {} }).parts[x.part] = x.json; });
+  return Object.values(g).filter(b => Object.keys(b.parts).length === b.of).sort((a, b) => b.at - a.at);
+}
+async function bkPrune(){
+  try {
+    const s = await getDocs(collection(sdb, ...P("backups"))), keys = {};
+    s.docs.forEach(d => { const x = d.data(); keys[x.key] = Math.max(keys[x.key] || 0, x.at || 0); });
+    const old = Object.keys(keys).sort((a, b) => keys[b] - keys[a]).slice(BK_KEEP);
+    for (const d of s.docs) if (old.includes(d.data().key)) await deleteDoc(d.ref || doc(sdb, ...P("backups", d.id)));
+  } catch (e) { console.error(e); }
+}
+async function bkAuto(){
+  if (!HOST || MODE !== "cloud" || !sdb) return;
+  try {
+    const today = dayKey(), m = await getDoc(doc(sdb, ...P("meta", "lastBackup")));
+    if (m.exists() && m.data().day === today) return;
+    await bkWrite(today); await setDoc(doc(sdb, ...P("meta", "lastBackup")), { day: today, at: Date.now() }); await bkPrune();
+  } catch (e) { console.error("auto backup", e); }
+}
+async function bkApply(o){
+  const data = o.data || {};
+  if (MODE === "cloud") {
+    for (const c of COLS) {
+      const items = data[c] || [], ids = new Set(items.map(x => x.id));
+      for (const x of (DB[c] || [])) if (!ids.has(x.id)) await deleteDoc(doc(sdb, ...P(c, x.id)));
+      for (const x of items) await setDoc(doc(sdb, ...P(c, x.id)), x);
+    }
+    await setDoc(doc(sdb, ...P("meta", "settings")), o.settings || DB.settings);
+  } else if (MODE === "local") {
+    COLS.forEach(c => lsSet(lsKey(c), data[c] || [])); lsSet(lsKey("settings"), o.settings || DB.settings);
+  }
+  await loadAll();
+}
+function bkWhen(at){ return new Date(at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+async function backupModal(){
+  const sw = lang === "sw", cloud = MODE === "cloud" && HOST;
+  const m = modal(`<h3 style="margin-top:0">💾 ${sw ? "Hifadhi nakala" : "Backup and restore"}</h3><div id="bkb" class="mut small">…</div>`);
+  const box = m.firstElementChild, body = () => box.querySelector("#bkb");
+  const draw = async (msg) => {
+    let list = [];
+    if (cloud) { try { list = await bkList(); } catch (e) { console.error(e); } }
+    body().innerHTML = `${msg ? `<div class="card" style="background:#e8f7ee;margin:0 0 10px">${esc(msg)}</div>` : ""}
+      <p class="small" style="margin:0 0 10px">${cloud ? (sw ? "Nakala huhifadhiwa kiotomatiki mara moja kwa siku unapofungua app (nakala " + BK_KEEP + " za mwisho). Pakua faili pia kama nakala yako binafsi." : "A copy is saved automatically once a day when you open the app (last " + BK_KEEP + " kept). Also download a file as your own private copy.") : (sw ? "Data iko kwenye simu hii tu. Pakua faili mara kwa mara." : "Your data is on this phone only. Download a file often.")}</p>
+      ${cloud ? `<button class="pri" style="width:100%;margin-bottom:8px" id="bkn">☁ ${sw ? "Hifadhi nakala sasa" : "Back up now"}</button>` : ""}
+      <button style="width:100%;margin-bottom:8px" id="bkd">⬇ ${sw ? "Pakua faili la nakala" : "Download backup file"}</button>
+      <button style="width:100%;margin-bottom:12px" id="bkf">⬆ ${sw ? "Rudisha kutoka faili" : "Restore from file"}</button><input type="file" id="bki" accept=".json,application/json" hidden>
+      ${cloud ? `<b class="small">${sw ? "Nakala zilizohifadhiwa" : "Saved backups"}</b>${list.length ? list.map(b => `<div class="card" style="margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${bkWhen(b.at)}</b><div class="mut small">${b.counts ? `🔧 ${b.counts.jobs} · 🛒 ${b.counts.sales} · 📦 ${b.counts.stock} · 👥 ${b.counts.customers}` : ""}</div></div><button class="sm" data-bk="${esc(b.key)}">${sw ? "Rudisha" : "Restore"}</button></div>`).join("") : `<p class="mut small">${sw ? "Bado hakuna nakala." : "No backups yet."}</p>`}` : ""}
+      <button class="ghost" style="width:100%;margin-top:10px" id="bkx">${t("cancel")}</button>`;
+    const b = body();
+    b.querySelector("#bkx").onclick = () => m.remove();
+    b.querySelector("#bkd").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bkSnapshot()], { type: "application/json" })); a.download = "backup-" + (DB.settings.name || "shop").replace(/[^a-z0-9]+/gi, "-") + "-" + dayKey() + ".json"; a.click(); };
+    const n = b.querySelector("#bkn");
+    if (n) n.onclick = async () => { n.disabled = true; n.textContent = "…"; try { await bkWrite(dayKey() + "-m" + Date.now().toString(36)); await bkPrune(); draw(sw ? "Nakala imehifadhiwa ✓" : "Backup saved ✓"); } catch (e) { console.error(e); draw(sw ? "Imeshindwa kuhifadhi" : "Could not save the backup"); } };
+    const restore = async (o) => {
+      if (!o || !o.data) return draw(sw ? "Faili si sahihi" : "That file is not a valid backup");
+      const c = bkCounts(o);
+      if (!confirm((sw ? "Rudisha data ya " : "Restore data from ") + bkWhen(o.at || Date.now()) + "?\n🔧 " + c.jobs + " · 🛒 " + c.sales + " · 📦 " + c.stock + " · 👥 " + c.customers + "\n\n" + (sw ? "Data ya sasa itabadilishwa." : "Current data will be replaced (a safety copy is saved first)."))) return;
+      body().innerHTML = `<p class="mut">…</p>`;
+      try { if (cloud) await bkWrite(dayKey() + "-before-restore-" + Date.now().toString(36)); await bkApply(o); render(); draw(sw ? "Imerudishwa ✓" : "Restored ✓"); }
+      catch (e) { console.error(e); draw(sw ? "Imeshindwa kurudisha" : "Restore failed"); }
+    };
+    b.querySelectorAll("[data-bk]").forEach(x => x.onclick = () => { const bk = list.find(q => q.key === x.dataset.bk); try { restore(JSON.parse(Object.keys(bk.parts).sort((a, c) => a - c).map(k => bk.parts[k]).join(""))); } catch { draw(sw ? "Nakala imeharibika" : "That backup is damaged"); } });
+    const fi = b.querySelector("#bki"); b.querySelector("#bkf").onclick = () => fi.click();
+    fi.onchange = () => { const f = fi.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { restore(JSON.parse(r.result)); } catch { draw(sw ? "Faili si sahihi" : "That file is not a valid backup"); } }; r.readAsText(f); };
+  };
+  draw();
+}
 
 /* ================= SHARE REPORT ================= */
 const L = (e, s) => lang === "sw" ? s : e;
@@ -1066,7 +1147,7 @@ const actions = {
   newexp(){ expForm(); }, editexp(d){ expForm(DB.expenses.find(x => x.id === d.id)); },
   async delexp(d){ if (confirm(t("confirmDel"))) { const ex = DB.expenses.find(x => x.id === d.id); if (ex) await audit("Expense deleted", (ex.category || "") + " " + fmtMoney(ex.amount)); await remove("expenses", d.id); render(); } },
   newsup(){ supForm(); }, editsup(d){ supForm(DB.suppliers.find(x => x.id === d.id)); },
-  newstaff(){ staffForm(); }, stafflink(){ staffLinkModal(); }, sub(){ subSheet((lsGet("ph_license", {}) || {}).code); }, resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
+  newstaff(){ staffForm(); }, stafflink(){ staffLinkModal(); }, backup(){ backupModal(); }, sub(){ subSheet((lsGet("ph_license", {}) || {}).code); }, resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
   async delstaff(d){ if (confirm(t("confirmDel"))) { const sf = DB.staff.find(x => x.id === d.id); if (sf) await audit("Staff removed", sf.name); await remove("staff", d.id); render(); } },
   async voidsale(d){
     if (!isOwner() || !confirm(t("confirmVoid"))) return;
