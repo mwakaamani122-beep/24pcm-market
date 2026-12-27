@@ -85,7 +85,7 @@ nav button.on{color:var(--acc);border-top-color:var(--acc2)}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 /* ================= CONFIG ================= */
@@ -287,6 +287,98 @@ const isLow = m => num(m.qty) <= num(m.low);
 const waNum = p => { p = String(p || "").replace(/\D/g, ""); return p.startsWith("0") ? "254" + p.slice(1) : p; };
 
 /* ================= LICENSE GATE ================= */
+let SUB = null;
+const kesF = n => "KES " + Math.round(n || 0).toLocaleString("en-KE");
+const numAmt = x => parseFloat(String(x || "").replace(/[^\d.]/g, "")) || 0;
+const subEnd = () => (SUB && SUB.plan === "rent" && SUB.expiresAt) ? new Date(SUB.expiresAt + "T23:59:59").getTime() : 0;
+function leftText(ms) {
+  if (ms <= 0) return lang === "sw" ? "imeisha" : "ended";
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), mi = Math.floor(ms % 36e5 / 6e4);
+  return (d >= 1 ? d + (lang === "sw" ? "s " : "d ") + h + "h" : h + "h " + mi + "m") + (lang === "sw" ? " zimebaki" : " left");
+}
+function chipStyle(ms) {
+  const c = ms <= 864e5 ? ["#f8d7da", "#842029"] : ms <= 3 * 864e5 ? ["#fff3cd", "#664d03"] : ["#d1f7df", "#0f5132"];
+  return `background:${c[0]};color:${c[1]};border:0;border-radius:8px;padding:3px 9px;font:700 11px system-ui,sans-serif;margin-top:4px;cursor:pointer`;
+}
+function subChip() {
+  const end = subEnd(); if (!end || !isOwner()) return "";
+  const ms = end - Date.now();
+  return `<button id="subchip" data-a="sub" style="${chipStyle(ms)}">⏳ ${leftText(ms)} · ${lang === "sw" ? "Lipia" : "Renew"}</button>`;
+}
+setInterval(() => { const e = document.getElementById("subchip"), end = subEnd(); if (e && end) { const ms = end - Date.now(); e.style.cssText = chipStyle(ms); e.textContent = "⏳ " + leftText(ms) + " · " + (lang === "sw" ? "Lipia" : "Renew"); } }, 30000);
+function giftNotice(g) {
+  g = g || []; const seen = +lsGet("ph_gifts", 0) || 0;
+  if (g.length > seen) {
+    const last = g[g.length - 1], tot = g.slice(seen).reduce((a, x) => a + (+x.days || 0), 0);
+    lsSet("ph_gifts", g.length);
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:8px;right:8px;top:70px;z-index:9999;background:#d1f7df;color:#0f5132;border:1px solid #a3e6bd;border-radius:12px;padding:10px 38px 10px 12px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)";
+    d.innerHTML = "🎁 " + (lang === "sw" ? "24PCM imekupa siku " + tot + " za bure" : "24PCM gave you " + tot + " free day" + (tot === 1 ? "" : "s")) + (last.note ? ": " + esc(last.note) : "") + '<button style="position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px">×</button>';
+    d.querySelector("button").onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 15000);
+  }
+}
+const mpesaFrom = txt => { const m = String(txt || "").toUpperCase().match(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{10}\b/); return m ? m[0] : ""; };
+async function subSheet(code) {
+  const sw = lang === "sw", m = modal(`<h2 style="margin-top:0">⏳ ${sw ? "Malipo ya rent" : "Subscription"}</h2><p class="mut">${sw ? "Inapakia…" : "Loading…"}</p>`);
+  let d, ap = {}, pay = { number: "0740185347", name: "" };
+  try {
+    d = (await getDoc(doc(pdb, "codes", code))).data() || {};
+    try { ap = (await getDoc(doc(pdb, "apps", d.appId))).data() || {}; } catch {}
+    try { const pi = (await getDoc(doc(pdb, "apps", "_pay"))).data(); if (pi) pay = { number: pi.number || pay.number, name: pi.name || "" }; } catch {}
+  } catch (e) { console.error(e); m.firstElementChild.innerHTML = `<p>${sw ? "Imeshindwa kupakia. Angalia intaneti." : "Could not load. Check your internet."}</p><button class="ghost" id="sx">${t("cancel")}</button>`; m.querySelector("#sx").onclick = () => m.remove(); return; }
+  const PL = { week: [sw ? "Wiki" : "Weekly", 7, "rentWeek"], month: [sw ? "Mwezi" : "Monthly", 30, "rentMonth"], year: [sw ? "Mwaka" : "Yearly", 365, "rentYear"], days: [sw ? "Siku (unachagua)" : "Pay-as-you-go days", 1, "rentDay"] };
+  const plans = Object.entries(PL).filter(([k, v]) => numAmt(ap[v[2]]) > 0);
+  const end = d.expiresAt ? new Date(d.expiresAt + "T23:59:59").getTime() : 0, ms = end - Date.now();
+  const mine = lsGet("ph_rr", []).filter(x => x.code === code);
+  const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I want to renew my rent for " + APP_NAME + ". Code: " + code)}`;
+  const draw = async () => {
+    m.firstElementChild.innerHTML = `<h2 style="margin-top:0">⏳ ${sw ? "Malipo ya rent" : "Subscription"}</h2>
+      <div class="card" style="margin-bottom:10px"><b>${ms > 0 ? leftText(ms) : (sw ? "Rent imeisha" : "Your rent has ended")}</b><div class="mut small">${sw ? "Inaisha" : "Ends"}: ${esc(d.expiresAt || "-")} · ${sw ? "Ukilipa kabla ya kuisha, siku mpya zinaongezwa juu ya zilizobaki." : "Pay before it ends and the new days are added on top of what is left."}</div></div>
+      ${plans.length ? `<label>${sw ? "1. Chagua mpango" : "1. Choose a plan"}</label><select id="sp">${plans.map(([k, v]) => `<option value="${k}">${v[0]} · ${kesF(numAmt(ap[v[2]]))}</option>`).join("")}</select>
+      <div id="sdw" style="display:none"><label>${sw ? "Siku ngapi?" : "How many days?"}</label><input id="sdd" type="number" inputmode="numeric" value="1"></div>
+      <div class="card" id="spay" style="margin:10px 0"></div>
+      <label>${sw ? "2. Bandika ujumbe wa M-Pesa (au andika msimbo)" : "2. Paste the M-Pesa message (or type the code)"}</label><textarea id="sm" rows="3" placeholder="SHK4X7Y2AB Confirmed. Ksh100.00 paid to..." style="text-transform:none"></textarea>
+      <div class="mut small" id="sf" style="margin:4px 0"></div>
+      <label>${sw ? "Jina lako" : "Your name"}</label><input id="sn" value="${esc(S.user ? S.user.name : "")}">
+      <label>${sw ? "Simu yako" : "Your phone"}</label><input id="sph" type="tel" value="${esc((DB.settings && DB.settings.phone) || "")}">
+      <button class="pri" id="sgo" style="width:100%;margin-top:10px">${sw ? "Tuma malipo" : "Send my payment"}</button>` : `<p class="mut">${sw ? "Bei za rent bado hazijawekwa. Wasiliana nasi WhatsApp." : "Prices are not set yet. Please contact us on WhatsApp."}</p>`}
+      <a class="btn" target="_blank" href="${wa}" style="display:block;text-align:center;margin-top:8px">WhatsApp</a>
+      <div id="smine"></div>
+      <button class="ghost" id="sx" style="width:100%;margin-top:8px">${t("cancel")}</button>`;
+    m.querySelector("#sx").onclick = () => m.remove();
+    if (plans.length) {
+      const cur = () => { const k = m.querySelector("#sp").value, days = k === "days" ? Math.max(1, Math.round(+m.querySelector("#sdd").value || 1)) : PL[k][1]; return { k, days, amount: numAmt(ap[PL[k][2]]) * (k === "days" ? days : 1) }; };
+      const upd = () => { const c = cur(); m.querySelector("#sdw").style.display = c.k === "days" ? "" : "none"; m.querySelector("#spay").innerHTML = (sw ? "Lipa" : "Pay") + ` <b>${kesF(c.amount)}</b> ` + (sw ? "kwa M-Pesa kwenda" : "by M-Pesa to") + ` <b>${esc(pay.number)}</b>${pay.name ? " (<b>" + esc(pay.name) + "</b>)" : ""}.`; };
+      m.querySelector("#sp").onchange = upd; m.querySelector("#sdd").oninput = upd; upd();
+      m.querySelector("#sm").oninput = () => { const c = mpesaFrom(m.querySelector("#sm").value); m.querySelector("#sf").innerHTML = c ? (sw ? "Msimbo uliopatikana: " : "Code found: ") + "<b>" + c + "</b>" : ""; };
+      m.querySelector("#sgo").onclick = async () => {
+        const c = cur(), txt = m.querySelector("#sm").value, mp = mpesaFrom(txt) || (/^[A-Z0-9]{10}$/i.test(txt.trim()) ? txt.trim().toUpperCase() : "");
+        if (!mp) return toast(sw ? "Msimbo wa M-Pesa haupatikani. Una herufi na namba 10." : "No M-Pesa code found. It has 10 letters and numbers.");
+        const nm = m.querySelector("#sn").value.trim(); if (!nm) return toast(sw ? "Weka jina" : "Enter your name");
+        const sum = (txt.match(/Ksh\s?([\d,]+(?:\.\d+)?)/i) || [])[1];
+        if (sum && Math.round(parseFloat(sum.replace(/,/g, ""))) !== Math.round(c.amount) && !confirm((sw ? "Ujumbe unaonyesha KES " : "The message shows KES ") + sum + (sw ? " lakini mpango ni " : " but this plan is ") + kesF(c.amount) + (sw ? ". Tuma hata hivyo?" : ". Send anyway?"))) return;
+        try {
+          await setDoc(doc(pdb, "rentReq", mp), { appId: d.appId || "", appName: d.appName || APP_NAME, plan: c.k, days: c.days, amount: c.amount, name: nm.slice(0, 80), phone: m.querySelector("#sph").value.trim().slice(0, 20), gmail: "", business: String((DB.settings && DB.settings.name) || "").slice(0, 80), deviceId: DEVICE, renewCode: code, mpesa: mp, provCode: "", status: "pending", createdAt: serverTimestamp() });
+        } catch (e) { console.error(e); return toast(sw ? "Msimbo huo ulishatumwa, au hakuna mtandao." : "That M-Pesa code was already sent, or there is no connection."); }
+        const l = lsGet("ph_rr", []); l.push({ code, m: mp, at: Date.now(), plan: c.k, days: c.days, amount: c.amount }); lsSet("ph_rr", l.slice(-20));
+        mine.push(l[l.length - 1]); toast(sw ? "Imetumwa. Tunakagua malipo." : "Sent. We are checking your payment."); draw();
+      };
+    }
+    const box = m.querySelector("#smine");
+    if (mine.length) {
+      box.innerHTML = `<h3 style="margin:14px 0 6px">${sw ? "Malipo yangu" : "My payments"}</h3>` + mine.slice().reverse().map(x => `<div class="card" style="margin-bottom:6px" data-pm="${esc(x.m)}"><b>${esc(x.m)}</b> · ${kesF(x.amount)} · ${esc(PL[x.plan] ? PL[x.plan][0] : x.plan)}${x.plan === "days" ? " (" + x.days + ")" : ""}<div class="mut small st">…</div></div>`).join("");
+      box.querySelectorAll("[data-pm]").forEach(async el => {
+        const st = el.querySelector(".st");
+        try {
+          const r = (await getDoc(doc(pdb, "rentReq", el.dataset.pm))).data() || {};
+          st.innerHTML = r.status === "approved" ? "✅ " + (sw ? "Imethibitishwa. Rent hadi " : "Confirmed. Active until ") + esc(r.until || d.expiresAt || "") : r.status === "rejected" ? "❌ " + (sw ? "Haikuthibitishwa" : "Not confirmed") + (r.note ? ": " + esc(r.note) : "") : "⏳ " + (sw ? "Tunakagua malipo yako" : "We are checking your payment");
+        } catch { st.textContent = "?"; }
+      });
+    }
+  };
+  draw();
+}
+
 async function checkLicense(code, opts){
   const snap = await withTimeout(getDoc(doc(pdb, "codes", code)), 9000);
   if (!snap.exists()) return { ok: false, msg: "Code not found" };
@@ -319,7 +411,7 @@ async function checkLicense(code, opts){
   if (!info[DEVICE]) info[DEVICE] = { n: devName, t: Date.now() };
   await withTimeout(updateDoc(snap.ref, { status: "used", devices: list, devInfo: info, lastSeen: Date.now() }), 9000);
   if (d.hosted) HOST = code;
-  return { ok: true, rentLeft, hosted: !!d.hosted };
+  return { ok: true, rentLeft, hosted: !!d.hosted, sub: { plan: d.plan || "", expiresAt: d.expiresAt || "" }, gifts: d.gifts || [] };
 }
 function showActivation(msg){
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I need an ownership code for: " + APP_NAME)}`;
@@ -350,8 +442,9 @@ function rentBanner(left){
   const d = document.createElement("div");
   d.style.cssText = "position:fixed;left:8px;right:8px;bottom:76px;z-index:9999;background:#fff3cd;color:#664d03;border:1px solid #ffda6a;border-radius:12px;padding:10px 38px 10px 12px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)";
   d.innerHTML = (left < 0 ? "Your rent has ended. Renew now to keep using the app. / Rent imeisha, lipia sasa." : left === 0 ? "Your rent ends today. / Rent inaisha leo." : "Your rent ends in " + left + " day" + (left === 1 ? "" : "s") + ". / Rent inaisha baada ya siku " + left + ".") +
-    ` <a style="color:#0a58ca" target="_blank" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I want to renew my rent for " + APP_NAME)}">Renew</a><button style="position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:#664d03" aria-label="Close">×</button>`;
+    ` <a id="rbn" href="#" style="color:#0a58ca">Renew / Lipia</a><button style="position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:#664d03" aria-label="Close">×</button>`;
   d.querySelector("button").onclick = () => d.remove();
+  d.querySelector("#rbn").onclick = e => { e.preventDefault(); subSheet((lsGet("ph_license", {}) || {}).code); };
   document.body.appendChild(d);
 }
 function showRenew(code){
@@ -359,9 +452,11 @@ function showRenew(code){
   root.innerHTML = `<div class="center"><div class="box"><div class="logo">⏳</div><h1>${esc(APP_NAME)}</h1>
     <p class="mut" style="margin:8px 0 6px"><b>Your rent has ended.</b><br>Renew to continue. Your data is safe and will be here when you renew.</p>
     <p class="mut small" style="margin:0 0 14px">Rent imeisha. Lipia ili uendelee. Data yako iko salama.</p>
-    <a class="btn pri" target="_blank" href="${wa}">Renew on WhatsApp / Lipia</a>
+    <button class="pri" id="rnp">Pay and renew here / Lipia hapa</button>
+    <a class="btn" target="_blank" href="${wa}" style="display:block;margin-top:8px">Renew on WhatsApp</a>
     <button class="ghost" onclick="location.reload()">I have paid, check again / Nimelipa</button>
     <p class="mut small" style="margin-top:18px">${t("poweredby")}</p></div></div>`;
+  document.getElementById("rnp").onclick = () => subSheet(code);
 }
 function showLocked(){
   root.innerHTML = `<div class="center"><div class="box"><div class="logo">📡</div><h1>${t("locked")}</h1>
@@ -376,7 +471,7 @@ async function gate(){
   try {
     const r = await checkLicense(lic.code, lic.staff ? { staff: true, key: lic.key } : null);
     if (r.rent) { showRenew(lic.code); return; }
-    if (r.ok) { lic.checkedAt = Date.now(); lic.hosted = !!r.hosted; lsSet("ph_license", lic); if (jm) { try { history.replaceState(null, "", location.pathname + location.search); } catch {} } rentBanner(r.rentLeft); afterGate(); return; }
+    if (r.ok) { lic.checkedAt = Date.now(); lic.hosted = !!r.hosted; lsSet("ph_license", lic); if (jm) { try { history.replaceState(null, "", location.pathname + location.search); } catch {} } SUB = r.sub || null; giftNotice(r.gifts); rentBanner(r.rentLeft); afterGate(); return; }
     try { localStorage.removeItem("ph_license"); } catch {}
     showActivation(r.msg);
   } catch (e) {
@@ -457,7 +552,7 @@ function shell(body){
     : [["jobs", "🔧", t("repairs")], ["stock", "📦", t("stock")], ["more", "☰", t("more")]];
   const active = ["expenses", "suppliers", "staff", "settings", "activity"].includes(S.view) ? "more" : S.view;
   return `${DEMO ? `<div class="banner demo">${t("demo")}</div>` : ""}
-  <header><div><b>📱 ${esc(DB.settings.name)}</b><small>${esc(S.user.name)} · ${t(r)}</small></div><div class="hr"><button class="sm ghost" data-a="lang">${lang === "en" ? "SW" : "EN"}</button></div></header>
+  <header><div><b>📱 ${esc(DB.settings.name)}</b><small>${esc(S.user.name)} · ${t(r)}</small>${subChip()}</div><div class="hr"><button class="sm ghost" data-a="lang">${lang === "en" ? "SW" : "EN"}</button></div></header>
   ${low ? `<div class="banner" data-a="alerts">⚠ ${low} ${t("lowstock")}</div>` : ""}
   <div class="wrap">${body}</div>
   <nav>${nav.map(n => `<button class="${active === n[0] ? "on" : ""}" data-a="nav" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>`;
@@ -971,7 +1066,7 @@ const actions = {
   newexp(){ expForm(); }, editexp(d){ expForm(DB.expenses.find(x => x.id === d.id)); },
   async delexp(d){ if (confirm(t("confirmDel"))) { const ex = DB.expenses.find(x => x.id === d.id); if (ex) await audit("Expense deleted", (ex.category || "") + " " + fmtMoney(ex.amount)); await remove("expenses", d.id); render(); } },
   newsup(){ supForm(); }, editsup(d){ supForm(DB.suppliers.find(x => x.id === d.id)); },
-  newstaff(){ staffForm(); }, stafflink(){ staffLinkModal(); }, resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
+  newstaff(){ staffForm(); }, stafflink(){ staffLinkModal(); }, sub(){ subSheet((lsGet("ph_license", {}) || {}).code); }, resetpin(d){ pinForm(DB.staff.find(s => s.id === d.id)); },
   async delstaff(d){ if (confirm(t("confirmDel"))) { const sf = DB.staff.find(x => x.id === d.id); if (sf) await audit("Staff removed", sf.name); await remove("staff", d.id); render(); } },
   async voidsale(d){
     if (!isOwner() || !confirm(t("confirmVoid"))) return;
