@@ -292,7 +292,8 @@ async function checkLicense(code){
   if (!snap.exists()) return { ok: false, msg: "Code not found" };
   const d = snap.data();
   if (d.status === "revoked") return { ok: false, msg: "This code has been revoked" };
-  if ((d.appName || "").toLowerCase() !== APP_NAME.toLowerCase()) return { ok: false, msg: "This code is for a different system" };
+  const nn = s => String(s || "").toLowerCase().replace(/\bmodern\b/g, "").replace(/\s+/g, " ").trim();
+  if (nn(d.appName) !== nn(APP_NAME)) return { ok: false, msg: "This code is for a different system" };
   let rentLeft = null;
   if (d.plan === "rent" && d.expiresAt) {
     rentLeft = Math.ceil((new Date(d.expiresAt + "T23:59:59") - Date.now()) / 864e5);
