@@ -103,7 +103,7 @@ input,select,textarea{border-radius:3px}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 /* ================= CONFIG ================= */
@@ -285,17 +285,118 @@ const roleKey = r => r === "barber" ? "barberrole" : r;
 
 
 /* ================= LICENSE GATE ================= */
-async function checkLicense(code){
+let SUB = null;
+const kesF = n => "KES " + Math.round(n || 0).toLocaleString("en-KE");
+const numAmt = x => parseFloat(String(x || "").replace(/[^\d.]/g, "")) || 0;
+const subEnd = () => (SUB && SUB.plan === "rent" && SUB.expiresAt) ? new Date(SUB.expiresAt + "T23:59:59").getTime() : 0;
+function leftText(ms) {
+  if (ms <= 0) return lang === "sw" ? "imeisha" : "ended";
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), mi = Math.floor(ms % 36e5 / 6e4);
+  return (d >= 1 ? d + (lang === "sw" ? "s " : "d ") + h + "h" : h + "h " + mi + "m") + (lang === "sw" ? " zimebaki" : " left");
+}
+function chipStyle(ms) {
+  const c = ms <= 864e5 ? ["#f8d7da", "#842029"] : ms <= 3 * 864e5 ? ["#fff3cd", "#664d03"] : ["#d1f7df", "#0f5132"];
+  return `background:${c[0]};color:${c[1]};border:0;border-radius:8px;padding:3px 9px;font:700 11px system-ui,sans-serif;margin-top:4px;cursor:pointer`;
+}
+function subChip() {
+  const end = subEnd(); if (!end || !isOwner()) return "";
+  const ms = end - Date.now();
+  return `<button id="subchip" data-a="sub" style="${chipStyle(ms)}">⏳ ${leftText(ms)} · ${lang === "sw" ? "Lipia" : "Renew"}</button>`;
+}
+setInterval(() => { const e = document.getElementById("subchip"), end = subEnd(); if (e && end) { const ms = end - Date.now(); e.style.cssText = chipStyle(ms); e.textContent = "⏳ " + leftText(ms) + " · " + (lang === "sw" ? "Lipia" : "Renew"); } }, 30000);
+function giftNotice(g) {
+  g = g || []; const seen = +lsGet("bbs_gifts", 0) || 0;
+  if (g.length > seen) {
+    const last = g[g.length - 1], tot = g.slice(seen).reduce((a, x) => a + (+x.days || 0), 0);
+    lsSet("bbs_gifts", g.length);
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:8px;right:8px;top:70px;z-index:9999;background:#d1f7df;color:#0f5132;border:1px solid #a3e6bd;border-radius:12px;padding:10px 38px 10px 12px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)";
+    d.innerHTML = "🎁 " + (lang === "sw" ? "24PCM imekupa siku " + tot + " za bure" : "24PCM gave you " + tot + " free day" + (tot === 1 ? "" : "s")) + (last.note ? ": " + esc(last.note) : "") + '<button style="position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px">×</button>';
+    d.querySelector("button").onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 15000);
+  }
+}
+const mpesaFrom = txt => { const m = String(txt || "").toUpperCase().match(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{10}\b/); return m ? m[0] : ""; };
+async function subSheet(code) {
+  const sw = lang === "sw", m = modal(`<h2 style="margin-top:0">⏳ ${sw ? "Malipo ya rent" : "Subscription"}</h2><p class="mut">${sw ? "Inapakia…" : "Loading…"}</p>`);
+  let d, ap = {}, pay = { number: "0740185347", name: "" };
+  try {
+    d = (await getDoc(doc(pdb, "codes", code))).data() || {};
+    try { ap = (await getDoc(doc(pdb, "apps", d.appId))).data() || {}; } catch {}
+    try { const pi = (await getDoc(doc(pdb, "apps", "_pay"))).data(); if (pi) pay = { number: pi.number || pay.number, name: pi.name || "" }; } catch {}
+  } catch (e) { console.error(e); m.firstElementChild.innerHTML = `<p>${sw ? "Imeshindwa kupakia. Angalia intaneti." : "Could not load. Check your internet."}</p><button class="ghost" id="sx">${t("cancel")}</button>`; m.querySelector("#sx").onclick = () => m.remove(); return; }
+  const PL = { week: [sw ? "Wiki" : "Weekly", 7, "rentWeek"], month: [sw ? "Mwezi" : "Monthly", 30, "rentMonth"], year: [sw ? "Mwaka" : "Yearly", 365, "rentYear"], days: [sw ? "Siku (unachagua)" : "Pay-as-you-go days", 1, "rentDay"] };
+  const plans = Object.entries(PL).filter(([k, v]) => numAmt(ap[v[2]]) > 0);
+  const end = d.expiresAt ? new Date(d.expiresAt + "T23:59:59").getTime() : 0, ms = end - Date.now();
+  const mine = lsGet("bbs_rr", []).filter(x => x.code === code);
+  const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I want to renew my rent for " + APP_NAME + ". Code: " + code)}`;
+  const draw = async () => {
+    m.firstElementChild.innerHTML = `<h2 style="margin-top:0">⏳ ${sw ? "Malipo ya rent" : "Subscription"}</h2>
+      <div class="card" style="margin-bottom:10px"><b>${ms > 0 ? leftText(ms) : (sw ? "Rent imeisha" : "Your rent has ended")}</b><div class="mut small">${sw ? "Inaisha" : "Ends"}: ${esc(d.expiresAt || "-")} · ${sw ? "Ukilipa kabla ya kuisha, siku mpya zinaongezwa juu ya zilizobaki." : "Pay before it ends and the new days are added on top of what is left."}</div></div>
+      ${plans.length ? `<label>${sw ? "1. Chagua mpango" : "1. Choose a plan"}</label><select id="sp">${plans.map(([k, v]) => `<option value="${k}">${v[0]} · ${kesF(numAmt(ap[v[2]]))}</option>`).join("")}</select>
+      <div id="sdw" style="display:none"><label>${sw ? "Siku ngapi?" : "How many days?"}</label><input id="sdd" type="number" inputmode="numeric" value="1"></div>
+      <div class="card" id="spay" style="margin:10px 0"></div>
+      <label>${sw ? "2. Bandika ujumbe wa M-Pesa (au andika msimbo)" : "2. Paste the M-Pesa message (or type the code)"}</label><textarea id="sm" rows="3" placeholder="SHK4X7Y2AB Confirmed. Ksh100.00 paid to..." style="text-transform:none"></textarea>
+      <div class="mut small" id="sf" style="margin:4px 0"></div>
+      <label>${sw ? "Jina lako" : "Your name"}</label><input id="sn" value="${esc(S.user ? S.user.name : "")}">
+      <label>${sw ? "Simu yako" : "Your phone"}</label><input id="sph" type="tel" value="${esc((DB.settings && DB.settings.phone) || "")}">
+      <button class="pri" id="sgo" style="width:100%;margin-top:10px">${sw ? "Tuma malipo" : "Send my payment"}</button>` : `<p class="mut">${sw ? "Bei za rent bado hazijawekwa. Wasiliana nasi WhatsApp." : "Prices are not set yet. Please contact us on WhatsApp."}</p>`}
+      <a class="btn" target="_blank" href="${wa}" style="display:block;text-align:center;margin-top:8px">WhatsApp</a>
+      <div id="smine"></div>
+      <button class="ghost" id="sx" style="width:100%;margin-top:8px">${t("cancel")}</button>`;
+    m.querySelector("#sx").onclick = () => m.remove();
+    if (plans.length) {
+      const cur = () => { const k = m.querySelector("#sp").value, days = k === "days" ? Math.max(1, Math.round(+m.querySelector("#sdd").value || 1)) : PL[k][1]; return { k, days, amount: numAmt(ap[PL[k][2]]) * (k === "days" ? days : 1) }; };
+      const upd = () => { const c = cur(); m.querySelector("#sdw").style.display = c.k === "days" ? "" : "none"; m.querySelector("#spay").innerHTML = (sw ? "Lipa" : "Pay") + ` <b>${kesF(c.amount)}</b> ` + (sw ? "kwa M-Pesa kwenda" : "by M-Pesa to") + ` <b>${esc(pay.number)}</b>${pay.name ? " (<b>" + esc(pay.name) + "</b>)" : ""}.`; };
+      m.querySelector("#sp").onchange = upd; m.querySelector("#sdd").oninput = upd; upd();
+      m.querySelector("#sm").oninput = () => { const c = mpesaFrom(m.querySelector("#sm").value); m.querySelector("#sf").innerHTML = c ? (sw ? "Msimbo uliopatikana: " : "Code found: ") + "<b>" + c + "</b>" : ""; };
+      m.querySelector("#sgo").onclick = async () => {
+        const c = cur(), txt = m.querySelector("#sm").value, mp = mpesaFrom(txt) || (/^[A-Z0-9]{10}$/i.test(txt.trim()) ? txt.trim().toUpperCase() : "");
+        if (!mp) return toast(sw ? "Msimbo wa M-Pesa haupatikani. Una herufi na namba 10." : "No M-Pesa code found. It has 10 letters and numbers.");
+        const nm = m.querySelector("#sn").value.trim(); if (!nm) return toast(sw ? "Weka jina" : "Enter your name");
+        const sum = (txt.match(/Ksh\s?([\d,]+(?:\.\d+)?)/i) || [])[1];
+        if (sum && Math.round(parseFloat(sum.replace(/,/g, ""))) !== Math.round(c.amount) && !confirm((sw ? "Ujumbe unaonyesha KES " : "The message shows KES ") + sum + (sw ? " lakini mpango ni " : " but this plan is ") + kesF(c.amount) + (sw ? ". Tuma hata hivyo?" : ". Send anyway?"))) return;
+        try {
+          await setDoc(doc(pdb, "rentReq", mp), { appId: d.appId || "", appName: d.appName || APP_NAME, plan: c.k, days: c.days, amount: c.amount, name: nm.slice(0, 80), phone: m.querySelector("#sph").value.trim().slice(0, 20), gmail: "", business: String((DB.settings && DB.settings.name) || "").slice(0, 80), deviceId: DEVICE, renewCode: code, mpesa: mp, provCode: "", status: "pending", createdAt: serverTimestamp() });
+        } catch (e) { console.error(e); return toast(sw ? "Msimbo huo ulishatumwa, au hakuna mtandao." : "That M-Pesa code was already sent, or there is no connection."); }
+        const l = lsGet("bbs_rr", []); l.push({ code, m: mp, at: Date.now(), plan: c.k, days: c.days, amount: c.amount }); lsSet("bbs_rr", l.slice(-20));
+        mine.push(l[l.length - 1]); toast(sw ? "Imetumwa. Tunakagua malipo." : "Sent. We are checking your payment."); draw();
+      };
+    }
+    const box = m.querySelector("#smine");
+    if (mine.length) {
+      box.innerHTML = `<h3 style="margin:14px 0 6px">${sw ? "Malipo yangu" : "My payments"}</h3>` + mine.slice().reverse().map(x => `<div class="card" style="margin-bottom:6px" data-pm="${esc(x.m)}"><b>${esc(x.m)}</b> · ${kesF(x.amount)} · ${esc(PL[x.plan] ? PL[x.plan][0] : x.plan)}${x.plan === "days" ? " (" + x.days + ")" : ""}<div class="mut small st">…</div></div>`).join("");
+      box.querySelectorAll("[data-pm]").forEach(async el => {
+        const st = el.querySelector(".st");
+        try {
+          const r = (await getDoc(doc(pdb, "rentReq", el.dataset.pm))).data() || {};
+          st.innerHTML = r.status === "approved" ? "✅ " + (sw ? "Imethibitishwa. Rent hadi " : "Confirmed. Active until ") + esc(r.until || d.expiresAt || "") : r.status === "rejected" ? "❌ " + (sw ? "Haikuthibitishwa" : "Not confirmed") + (r.note ? ": " + esc(r.note) : "") : "⏳ " + (sw ? "Tunakagua malipo yako" : "We are checking your payment");
+        } catch { st.textContent = "?"; }
+      });
+    }
+  };
+  draw();
+}
+
+async function checkLicense(code, opts){
   const snap = await withTimeout(getDoc(doc(pdb, "codes", code)), 9000);
   if (!snap.exists()) return { ok: false, msg: "Code not found" };
   const d = snap.data();
   if (d.status === "revoked") return { ok: false, msg: "This code has been revoked" };
-  if ((d.appName || "").toLowerCase() !== APP_NAME.toLowerCase()) return { ok: false, msg: "This code is for a different system" };
+  const nn = s => String(s || "").toLowerCase().replace(/\bmodern\b/g, "").replace(/\s+/g, " ").trim();
+  if (nn(d.appName) !== nn(APP_NAME)) return { ok: false, msg: "This code is for a different system" };
   let rentLeft = null;
   if (d.plan === "rent" && d.expiresAt) {
     rentLeft = Math.ceil((new Date(d.expiresAt + "T23:59:59") - Date.now()) / 864e5);
     if (rentLeft < -(d.graceDays == null ? 3 : d.graceDays)) return { ok: false, rent: true, msg: "Your rent has ended" };
   } else if (d.expiresAt && new Date(d.expiresAt + "T23:59:59") < new Date()) return { ok: false, msg: "This code has expired" };
+  if (opts && opts.staff) {
+    /* Staff invite link: no ownership code typed and no device slot used. The owner's link key must match. */
+    if (!d.hosted) return { ok: false, msg: "This invite link is not valid" };
+    const inv = await withTimeout(getDoc(doc(pdb, "tenants", code, "meta", "invite")), 9000);
+    if (!inv.exists() || inv.data().key !== opts.key) return { ok: false, msg: "This invite link is no longer valid. Ask the owner for a new one." };
+    HOST = code;
+    return { ok: true, rentLeft, hosted: true };
+  }
   const devices = d.devices || [], maxDev = Math.max(1, Math.min(10, +d.maxDevices || MAX_DEVICES));
   let list = devices;
   if (!devices.includes(DEVICE)) {
@@ -308,7 +409,7 @@ async function checkLicense(code){
   if (!info[DEVICE]) info[DEVICE] = { n: devName, t: Date.now() };
   await withTimeout(updateDoc(snap.ref, { status: "used", devices: list, devInfo: info, lastSeen: Date.now() }), 9000);
   if (d.hosted) HOST = code;
-  return { ok: true, rentLeft, hosted: !!d.hosted };
+  return { ok: true, rentLeft, hosted: !!d.hosted, sub: { plan: d.plan || "", expiresAt: d.expiresAt || "" }, gifts: d.gifts || [] };
 }
 function showActivation(msg){
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I need an ownership code for: " + APP_NAME)}`;
@@ -339,8 +440,9 @@ function rentBanner(left){
   const d = document.createElement("div");
   d.style.cssText = "position:fixed;left:8px;right:8px;bottom:76px;z-index:9999;background:#fff3cd;color:#664d03;border:1px solid #ffda6a;border-radius:12px;padding:10px 38px 10px 12px;font:600 13px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)";
   d.innerHTML = (left < 0 ? "Your rent has ended. Renew now to keep using the app. / Rent imeisha, lipia sasa." : left === 0 ? "Your rent ends today. / Rent inaisha leo." : "Your rent ends in " + left + " day" + (left === 1 ? "" : "s") + ". / Rent inaisha baada ya siku " + left + ".") +
-    ` <a style="color:#0a58ca" target="_blank" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent("Hello 24PCM, I want to renew my rent for " + APP_NAME)}">Renew</a><button style="position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:#664d03" aria-label="Close">×</button>`;
+    ` <a id="rbn" href="#" style="color:#0a58ca">Renew / Lipia</a><button style="position:absolute;right:6px;top:6px;border:0;background:none;font-size:18px;color:#664d03" aria-label="Close">×</button>`;
   d.querySelector("button").onclick = () => d.remove();
+  d.querySelector("#rbn").onclick = e => { e.preventDefault(); subSheet((lsGet("bbs_license", {}) || {}).code); };
   document.body.appendChild(d);
 }
 function showRenew(code){
@@ -348,9 +450,11 @@ function showRenew(code){
   root.innerHTML = `<div class="center"><div class="box"><div class="logo">⏳</div><h1>${esc(APP_NAME)}</h1>
     <p class="mut" style="margin:8px 0 6px"><b>Your rent has ended.</b><br>Renew to continue. Your data is safe and will be here when you renew.</p>
     <p class="mut small" style="margin:0 0 14px">Rent imeisha. Lipia ili uendelee. Data yako iko salama.</p>
-    <a class="btn pri" target="_blank" href="${wa}">Renew on WhatsApp / Lipia</a>
+    <button class="pri" id="rnp">Pay and renew here / Lipia hapa</button>
+    <a class="btn" target="_blank" href="${wa}" style="display:block;margin-top:8px">Renew on WhatsApp</a>
     <button class="ghost" onclick="location.reload()">I have paid, check again / Nimelipa</button>
     <p class="mut small" style="margin-top:18px">${t("poweredby")}</p></div></div>`;
+  document.getElementById("rnp").onclick = () => subSheet(code);
 }
 function showLocked(){
   root.innerHTML = `<div class="center"><div class="box"><div class="logo">📡</div><h1>${t("locked")}</h1>
@@ -358,12 +462,14 @@ function showLocked(){
 }
 async function gate(){
   pdb = getFirestore(initializeApp(PCM_CONFIG, "pcm"));
-  const lic = lsGet("bbs_license", null);
+  let lic = lsGet("bbs_license", null);
+  const jm = location.hash.match(/j=(PCM-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})\.([A-Za-z0-9]{8,24})/);
+  if (jm && !(lic && !lic.staff && lic.code === jm[1])) { lic = { code: jm[1], key: jm[2], staff: true, hosted: true, checkedAt: 0 }; lsSet("bbs_license", lic); }
   if (!lic) { showActivation(); return; }
   try {
-    const r = await checkLicense(lic.code);
+    const r = await checkLicense(lic.code, lic.staff ? { staff: true, key: lic.key } : null);
     if (r.rent) { showRenew(lic.code); return; }
-    if (r.ok) { lic.checkedAt = Date.now(); lic.hosted = !!r.hosted; lsSet("bbs_license", lic); rentBanner(r.rentLeft); afterGate(); return; }
+    if (r.ok) { lic.checkedAt = Date.now(); lic.hosted = !!r.hosted; lsSet("bbs_license", lic); if (jm) { try { history.replaceState(null, "", location.pathname + location.search); } catch {} } SUB = r.sub || null; giftNotice(r.gifts); rentBanner(r.rentLeft); afterGate(); return; }
     try { localStorage.removeItem("bbs_license"); } catch {}
     showActivation(r.msg);
   } catch (e) {
@@ -433,7 +539,7 @@ function showCreateOwner(msg){
 }
 function startApp(user){
   S.user = user; S.view = "sales"; if (user.role === "barber") S.barber = user.id;
-  render();
+  render(); if (user.role === "owner") bkAuto();
 }
 
 /* ================= RENDER ================= */
@@ -443,7 +549,7 @@ function shell(body){
     : [["sales", "✂️", t("sales")], ["queue", "🪑", t("queue")], ["customers", "👥", t("clients")], ["stock", "📦", t("stock")], ["more", "☰", t("more")]];
   const active = ["expenses", "reports", "staff", "settings"].includes(S.view) ? "more" : S.view;
   return `${DEMO ? `<div class="banner demo">${t("demo")}</div>` : ""}
-  <header><div><b>${esc(DB.settings.name)}</b><small>${esc(S.user.name)}</small></div>
+  <header><div><b>${esc(DB.settings.name)}</b><small>${esc(S.user.name)}</small>${subChip()}</div>
   <div class="hr"><button class="sm ghost" data-a="lang">${lang === "en" ? "SW" : "EN"}</button></div></header>
   ${low && role !== "barber" ? `<div class="banner">⚠ ${t("lowstock")}: ${lowItems().map(s => esc(s.name)).join(", ")}</div>` : ""}
   <nav>${navItems.map(n => `<button class="${active === n[0] ? "on" : ""}" data-a="nav" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}</button>`).join("")}</nav>
@@ -692,6 +798,8 @@ function vSet(){
     <label>${t("phone")}</label><input data-set="phone" type="tel" value="${esc(st.phone)}"><label>${t("loyalty")} (0 = off)</label><input data-set="loyaltyEvery" type="number" value="${esc(st.loyaltyEvery)}"></div>
   <div class="row sb"><h2 style="margin:0">${t("services")} / ${t("products")}</h2><button class="pri sm" data-a="newprod">+ ${t("add")}</button></div><div style="height:8px"></div>
   ${st.items.map(p => `<div class="card row sb"><div><b>${esc(p.name)}</b><div class="mut small">${fmtMoney(p.price)} · ${t(p.kind)}${p.stockId ? " · " + esc(stockItem(p.stockId)?.name || "") : ""}</div></div><button class="sm" data-a="editprod" data-id="${p.id}">${t("edit")}</button></div>`).join("")}
+    ${isOwner() && HOST ? `<div class="card"><b>👥 ${lang === "sw" ? "Kiungo cha wafanyakazi" : "Staff link"}</b><p class="mut small" style="margin:6px 0 10px">${lang === "sw" ? "Tuma kiungo kwa meneja au fundi. Wanafungua, wanachagua jina lao na kuweka PIN yao. Hawahitaji msimbo." : "Send this link to your manager or technician. They open it, tap their name and type their PIN. They do not need the ownership code."}</p><button class="pri" style="width:100%" data-a="stafflink">${lang === "sw" ? "Tuma kiungo" : "Share staff link"}</button></div>` : ""}
+    ${isOwner() ? `<div class="card"><b>💾 ${lang === "sw" ? "Hifadhi nakala" : "Backup and restore"}</b><p class="mut small" style="margin:6px 0 10px">${lang === "sw" ? "Nakala ya data ya duka lako, rudisha ukipoteza kitu." : "A safe copy of your shop data. Restore it if anything is lost."}</p><button class="pri" style="width:100%" data-a="backup">💾 ${lang === "sw" ? "Fungua" : "Open"}</button></div>` : ""}
   <button style="width:100%;margin-top:6px" data-a="csv">⬇ ${t("export")}</button>`;
 }
 function prodForm(p){
@@ -742,8 +850,111 @@ function showHelp(){
   m.querySelector("#hx").onclick = () => m.remove();
 }
 
+async function staffLinkModal(reset){
+  if (!HOST) return toast("Not available");
+  try {
+    const ref = doc(sdb, ...P("meta", "invite")); let key = null;
+    if (!reset) { const sn = await getDoc(ref); if (sn.exists()) key = sn.data().key; }
+    if (!key) { key = (uid() + uid()).replace(/[^a-z0-9]/gi, "").slice(0, 14); await setDoc(ref, { key, at: Date.now() }); }
+    const url = location.origin + location.pathname + "#j=" + HOST + "." + key, sw = lang === "sw";
+    const msg = (sw ? "Fungua kiungo hiki, chagua jina lako na uweke PIN yako: " : "Open this link, tap your name and type your PIN: ") + url;
+    const m = modal(`<h2 style="margin-top:0">${sw ? "Kiungo cha wafanyakazi" : "Staff link"}</h2>
+      <p class="mut small">${sw ? "Kwanza ongeza mfanyakazi na PIN yake kwenye Wafanyakazi. Kisha mtumie kiungo hiki. Hakitumii nafasi ya simu ya msimbo." : "First add the person and their PIN under Staff. Then send them this link. It does not use up a device slot on your code."}</p>
+      <input id="sl" readonly value="${esc(url)}" style="font-size:12px">
+      <div class="row" style="margin-top:8px"><a class="btn pri grow" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="grow" id="slc">${sw ? "Nakili" : "Copy"}</button></div>
+      <button class="bad" id="slr" style="width:100%;margin-top:10px">${sw ? "Tengeneza kiungo kipya (cha zamani kinaacha kufanya kazi)" : "Make a new link (the old link stops working)"}</button>
+      <button class="ghost" id="slx" style="width:100%;margin-top:6px">${t("cancel")}</button>`);
+    m.querySelector("#slx").onclick = () => m.remove();
+    m.querySelector("#slc").onclick = async () => { try { await navigator.clipboard.writeText(url); toast(sw ? "Imenakiliwa" : "Link copied"); } catch { m.querySelector("#sl").select(); toast(sw ? "Nakili mwenyewe" : "Copy it by hand"); } };
+    m.querySelector("#slr").onclick = () => { if (confirm(sw ? "Kiungo cha zamani kitaacha kufanya kazi kwa kila simu. Endelea?" : "The old link will stop working on every phone. Continue?")) { m.remove(); staffLinkModal(true); } };
+  } catch (e) { console.error(e); toast("Could not make the link. Check your internet."); }
+}
+
+
+/* ================= BACKUP AND RESTORE ================= */
+const BK_KEEP = 10, BK_CHUNK = 250000;
+const dayKey = () => new Date().toISOString().slice(0, 10);
+function bkSnapshot(){ const data = {}; COLS.forEach(c => data[c] = DB[c]); return JSON.stringify({ v: 1, app: "phone-shop", at: Date.now(), settings: DB.settings, data }); }
+function bkCounts(o){ const d = o.data || {}, r = {}; COLS.forEach(c => { if (c !== "staff" && c !== "audit") r[c] = (d[c] || []).length; }); return r; }
+const bkTxt = c => Object.entries(c || {}).map(([k, v]) => k + " " + v).join(" · ");
+async function bkWrite(key){
+  const json = bkSnapshot(), parts = Math.max(1, Math.ceil(json.length / BK_CHUNK)), at = Date.now(), cnt = bkCounts(JSON.parse(json));
+  for (let i = 0; i < parts; i++) await setDoc(doc(sdb, ...P("backups", key + "_" + i)), { key, part: i, of: parts, at, counts: cnt, json: json.slice(i * BK_CHUNK, (i + 1) * BK_CHUNK) });
+  return key;
+}
+async function bkList(){
+  const s = await getDocs(collection(sdb, ...P("backups"))), g = {};
+  s.docs.forEach(d => { const x = d.data(); (g[x.key] = g[x.key] || { key: x.key, at: x.at, of: x.of, counts: x.counts, parts: {} }).parts[x.part] = x.json; });
+  return Object.values(g).filter(b => Object.keys(b.parts).length === b.of).sort((a, b) => b.at - a.at);
+}
+async function bkPrune(){
+  try {
+    const s = await getDocs(collection(sdb, ...P("backups"))), keys = {};
+    s.docs.forEach(d => { const x = d.data(); keys[x.key] = Math.max(keys[x.key] || 0, x.at || 0); });
+    const old = Object.keys(keys).sort((a, b) => keys[b] - keys[a]).slice(BK_KEEP);
+    for (const d of s.docs) if (old.includes(d.data().key)) await deleteDoc(d.ref || doc(sdb, ...P("backups", d.id)));
+  } catch (e) { console.error(e); }
+}
+async function bkAuto(){
+  if (!HOST || MODE !== "cloud" || !sdb) return;
+  try {
+    const today = dayKey(), m = await getDoc(doc(sdb, ...P("meta", "lastBackup")));
+    if (m.exists() && m.data().day === today) return;
+    await bkWrite(today); await setDoc(doc(sdb, ...P("meta", "lastBackup")), { day: today, at: Date.now() }); await bkPrune();
+  } catch (e) { console.error("auto backup", e); }
+}
+async function bkApply(o){
+  const data = o.data || {};
+  if (MODE === "cloud") {
+    for (const c of COLS) {
+      const items = data[c] || [], ids = new Set(items.map(x => x.id));
+      for (const x of (DB[c] || [])) if (!ids.has(x.id)) await deleteDoc(doc(sdb, ...P(c, x.id)));
+      for (const x of items) await setDoc(doc(sdb, ...P(c, x.id)), x);
+    }
+    await setDoc(doc(sdb, ...P("meta", "settings")), o.settings || DB.settings);
+  } else if (MODE === "local") {
+    COLS.forEach(c => lsSet(lsKey(c), data[c] || [])); lsSet(lsKey("settings"), o.settings || DB.settings);
+  }
+  await loadAll();
+}
+function bkWhen(at){ return new Date(at).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+async function backupModal(){
+  const sw = lang === "sw", cloud = MODE === "cloud" && HOST;
+  const m = modal(`<h3 style="margin-top:0">💾 ${sw ? "Hifadhi nakala" : "Backup and restore"}</h3><div id="bkb" class="mut small">…</div>`);
+  const box = m.firstElementChild, body = () => box.querySelector("#bkb");
+  const draw = async (msg) => {
+    let list = [];
+    if (cloud) { try { list = await bkList(); } catch (e) { console.error(e); } }
+    body().innerHTML = `${msg ? `<div class="card" style="background:#e8f7ee;margin:0 0 10px">${esc(msg)}</div>` : ""}
+      <p class="small" style="margin:0 0 10px">${cloud ? (sw ? "Nakala huhifadhiwa kiotomatiki mara moja kwa siku unapofungua app (nakala " + BK_KEEP + " za mwisho). Pakua faili pia kama nakala yako binafsi." : "A copy is saved automatically once a day when you open the app (last " + BK_KEEP + " kept). Also download a file as your own private copy.") : (sw ? "Data iko kwenye simu hii tu. Pakua faili mara kwa mara." : "Your data is on this phone only. Download a file often.")}</p>
+      ${cloud ? `<button class="pri" style="width:100%;margin-bottom:8px" id="bkn">☁ ${sw ? "Hifadhi nakala sasa" : "Back up now"}</button>` : ""}
+      <button style="width:100%;margin-bottom:8px" id="bkd">⬇ ${sw ? "Pakua faili la nakala" : "Download backup file"}</button>
+      <button style="width:100%;margin-bottom:12px" id="bkf">⬆ ${sw ? "Rudisha kutoka faili" : "Restore from file"}</button><input type="file" id="bki" accept=".json,application/json" hidden>
+      ${cloud ? `<b class="small">${sw ? "Nakala zilizohifadhiwa" : "Saved backups"}</b>${list.length ? list.map(b => `<div class="card" style="margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${bkWhen(b.at)}</b><div class="mut small">${esc(bkTxt(b.counts))}</div></div><button class="sm" data-bk="${esc(b.key)}">${sw ? "Rudisha" : "Restore"}</button></div>`).join("") : `<p class="mut small">${sw ? "Bado hakuna nakala." : "No backups yet."}</p>`}` : ""}
+      <button class="ghost" style="width:100%;margin-top:10px" id="bkx">${t("cancel")}</button>`;
+    const b = body();
+    b.querySelector("#bkx").onclick = () => m.remove();
+    b.querySelector("#bkd").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([bkSnapshot()], { type: "application/json" })); a.download = "backup-" + (DB.settings.name || "shop").replace(/[^a-z0-9]+/gi, "-") + "-" + dayKey() + ".json"; a.click(); };
+    const n = b.querySelector("#bkn");
+    if (n) n.onclick = async () => { n.disabled = true; n.textContent = "…"; try { await bkWrite(dayKey() + "-m" + Date.now().toString(36)); await bkPrune(); draw(sw ? "Nakala imehifadhiwa ✓" : "Backup saved ✓"); } catch (e) { console.error(e); draw(sw ? "Imeshindwa kuhifadhi" : "Could not save the backup"); } };
+    const restore = async (o) => {
+      if (!o || !o.data) return draw(sw ? "Faili si sahihi" : "That file is not a valid backup");
+      const c = bkCounts(o);
+      if (!confirm((sw ? "Rudisha data ya " : "Restore data from ") + bkWhen(o.at || Date.now()) + "?\n" + bkTxt(c) + "\n\n" + (sw ? "Data ya sasa itabadilishwa." : "Current data will be replaced (a safety copy is saved first)."))) return;
+      body().innerHTML = `<p class="mut">…</p>`;
+      try { if (cloud) await bkWrite(dayKey() + "-before-restore-" + Date.now().toString(36)); await bkApply(o); render(); draw(sw ? "Imerudishwa ✓" : "Restored ✓"); }
+      catch (e) { console.error(e); draw(sw ? "Imeshindwa kurudisha" : "Restore failed"); }
+    };
+    b.querySelectorAll("[data-bk]").forEach(x => x.onclick = () => { const bk = list.find(q => q.key === x.dataset.bk); try { restore(JSON.parse(Object.keys(bk.parts).sort((a, c) => a - c).map(k => bk.parts[k]).join(""))); } catch { draw(sw ? "Nakala imeharibika" : "That backup is damaged"); } });
+    const fi = b.querySelector("#bki"); b.querySelector("#bkf").onclick = () => fi.click();
+    fi.onchange = () => { const f = fi.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { restore(JSON.parse(r.result)); } catch { draw(sw ? "Faili si sahihi" : "That file is not a valid backup"); } }; r.readAsText(f); };
+  };
+  draw();
+}
+
+
 const actions = {
-  sharereport(){ shareReport(); },
+  sharereport(){ shareReport(); }, stafflink(){ staffLinkModal(); }, backup(){ backupModal(); }, sub(){ subSheet((lsGet("bbs_license", {}) || {}).code); },
   help(){ showHelp(); },
   nav(d){ if (OWNER_ONLY.includes(d.v) && !isOwner()) return; S.view = d.v; render(); window.scrollTo(0, 0); },
   lang(){ lang = lang === "en" ? "sw" : "en"; lsSet("bbs_lang", lang); S.user ? render() : (S.pickId ? showPin(S.pickId) : location.reload()); },
