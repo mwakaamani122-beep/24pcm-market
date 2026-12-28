@@ -278,7 +278,7 @@ async function subSheet(code) {
       <div class="mut small" id="sf" style="margin:4px 0"></div>
       <label>${sw ? "Jina lako" : "Your name"}</label><input id="sn" value="${esc(S.user ? S.user.name : "")}">
       <label>${sw ? "Simu yako" : "Your phone"}</label><input id="sph" type="tel" value="${esc((DB.settings && DB.settings.phone) || "")}">
-      <button class="pri" id="sgo" style="width:100%;margin-top:10px">${sw ? "Tuma malipo" : "Send my payment"}</button>` : `<p class="mut">${sw ? "Bei za rent bado hazijawekwa. Wasiliana nasi WhatsApp." : "Prices are not set yet. Please contact us on WhatsApp."}</p>`}
+      <button class="pri" id="sgo" style="width:100%;margin-top:10px">${sw ? "Tuma malipo" : "Send my payment"}</button>` : `<div class="card" style="margin:10px 0">${sw ? "Lipa kwa M-Pesa kwenda" : "Pay by M-Pesa to"} <b>${esc(pay.number)}</b>${pay.name ? " (<b>" + esc(pay.name) + "</b>)" : ""}.<br><span class="mut small">${sw ? "Kisha tutumie ujumbe wa M-Pesa kwa WhatsApp hapa chini. Tutakuthibitishia." : "Then send us the M-Pesa message on WhatsApp below and we will confirm it."}</span></div>`}
       <a class="btn" target="_blank" href="${wa}" style="display:block;text-align:center;margin-top:8px">WhatsApp</a>
       <div id="smine"></div>
       <button class="ghost" id="sx" style="width:100%;margin-top:8px">${t("cancel")}</button>`;
